@@ -1071,6 +1071,16 @@ admin.get('/kalos/probe', async (req, res) => {
     res.json({ count: list.length, conEmail: list.filter((c) => c?.email).length, cross, vals });
   } catch (e) { res.status(409).json({ error: e.message }); }
 });
+// email dei clienti del coaching personalizzato su Kalos (ruolo user, senza piano low ticket): a loro niente email di UN-MEMBER
+admin.get('/kalos/coaching-emails', async (req, res) => {
+  if (req.role !== 'owner') return res.status(403).json({ error: 'Solo il proprietario' });
+  try {
+    const list = await fetchSalesClientsRaw(process.env.KALOS_EMAIL, process.env.KALOS_PASSWORD);
+    res.json([...new Set(list.filter((c) => c?.email && c.role === 'user' && !c.lowTicketPlan && !c.isLowTicket).map((c) => String(c.email).trim().toLowerCase()))]);
+  } catch (e) { res.status(409).json({ error: e.message }); }
+});
+// legge subito le email tornate indietro (di solito lo fa da solo ogni mattina)
+admin.post('/bounces/run', async (req, res) => { db.lastBounces = ''; await runBounces(); res.json({ bounced: Object.keys(db.bounced || {}) }); });
 admin.get('/kalos', (req, res) => {
   const k = db.kalos || { clients: {} };
   res.json({ configured: kalosConfigured(), hour: Number(db.settings.kalosHour ?? 7), last: k.last || null, running: kalosRunning,

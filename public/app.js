@@ -178,12 +178,13 @@ function openLocked(pid, w) {
   toast(`${lockText(w)}: una settimana nuova ogni 7 giorni 💪`);
 }
 // Contenuto bloccato in prova: spiega e porta al sito per l'abbonamento
-function lockedSheet() {
+function lockedSheet(kind) {
   document.querySelector('.locksheet')?.remove();
   const m = document.createElement('div');
   m.className = 'locksheet';
   m.innerHTML = `<div class="card"><div class="h1" style="font-size:24px;margin-top:0">🔒 Sblocca <em>tutto</em></div>
-    <p class="muted" style="margin-top:0">Nella settimana di prova puoi fare gli allenamenti di una settimana. Con l'abbonamento sblocchi tutti i programmi, tutte le settimane e i nuovi cicli.</p>
+    <p class="muted" style="margin-top:0">${kind === 'tutorial' ? "Nella settimana di prova puoi vedere il primo video di ogni masterclass. Con l'abbonamento sblocchi tutti i tutorial, tutti i programmi e i nuovi cicli."
+      : "Nella settimana di prova puoi fare gli allenamenti di una settimana. Con l'abbonamento sblocchi tutti i programmi, tutte le settimane e i nuovi cicli."}</p>
     ${plansHtml()}
     <button class="btn block" style="margin-top:8px" data-close>Continua la prova</button></div>`;
   m.onclick = (e) => { if (e.target === m || e.target.closest('[data-close]')) m.remove(); };
@@ -1182,8 +1183,8 @@ function tutAreas(list) {
   // prima l'area con il tutorial numero più basso (è quella "Inizia da qui")
   return [...m.entries()].map(([name, items]) => ({ name, items, first: Math.min(...items.map((t) => Number(t.order) || 999)) })).sort((a, b) => a.first - b.first || a.name.localeCompare(b.name));
 }
-const tutRow = (t, i, seen) => `<a class="tutrow" href="#/tutorial/${t.id}"><div class="tth">${tutThumb(t) ? `<img src="${esc(tutThumb(t))}" alt="" loading="lazy" onerror="this.remove()">` : ''}<span class="tplay">▶</span>${seen.has(t.id) ? '<span class="tok">✓</span>' : ''}${t.minutes ? `<span class="tdur">${esc(t.minutes)} min</span>` : ''}</div>
-  <div style="min-width:0">${i ? `<span class="tnum">${i}</span>` : ''}<b>${esc(t.title)}</b><div class="muted small">${[t.level !== 'Tutti' && t.level, seen.has(t.id) && 'visto'].filter(Boolean).map(esc).join(' · ') || esc(t.category || '')}</div></div></a>`;
+const tutRow = (t, i, seen) => `<a class="tutrow ${t.locked ? 'locked' : ''}" href="#/tutorial/${t.id}"><div class="tth">${tutThumb(t) ? `<img src="${esc(tutThumb(t))}" alt="" loading="lazy" onerror="this.remove()">` : ''}<span class="tplay">${t.locked ? '🔒' : '▶'}</span>${seen.has(t.id) ? '<span class="tok">✓</span>' : ''}${t.minutes ? `<span class="tdur">${esc(t.minutes)} min</span>` : ''}</div>
+  <div style="min-width:0">${i ? `<span class="tnum">${i}</span>` : ''}<b>${esc(t.title)}</b><div class="muted small">${t.locked ? "Con l'abbonamento" : [t.level !== 'Tutti' && t.level, seen.has(t.id) && 'visto'].filter(Boolean).map(esc).join(' · ') || esc(t.category || '')}</div></div></a>`;
 async function tutorialsView(cat) {
   const list = await api('/api/tutorials');
   const seen = new Set(ME.tutSeen || []);
@@ -1222,6 +1223,7 @@ async function landscapeFull(el) {
 async function tutorialView(id) {
   const list = await api('/api/tutorials'), t = list.find((x) => x.id === id);
   if (!t) throw new Error('Tutorial non trovato');
+  if (t.locked) { location.replace(`#/tutorials/${encodeURIComponent(t.category || 'Altro')}`); return lockedSheet('tutorial'); }
   const emb = embedUrl(t.videoUrl);
   const area = tutAreas(list).find((a) => a.name === (t.category || 'Altro'));
   const next = area && area.items[area.items.indexOf(area.items.find((x) => x.id === id)) + 1];

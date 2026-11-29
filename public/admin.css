@@ -94,3 +94,6 @@ input[type=search]:focus { border-color: var(--accent); }
 .srct th, .srct td { text-align: left; padding: 5px 6px; border-bottom: 1px solid var(--line); }
 .srct td + td, .srct th + th { text-align: right; min-width: 60px; }
 .daily .srct th { font-size: 11px; white-space: nowrap; }
+
+.coachrep { display: flex; gap: 6px; align-items: flex-end; margin: 6px 0 10px; }
+.coachrep textarea { flex: 1; min-height: 44px; }

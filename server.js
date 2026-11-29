@@ -348,9 +348,16 @@ app.get('/api/programs/:id', member, active, (req, res) => {
   res.json({ ...summary(p), ...p, workouts, trialWeek: tw, exercises: Object.fromEntries(used), tutorials });
 });
 
+// in prova si vede solo il primo tutorial di ogni area (masterclass): gli altri arrivano col lucchetto, senza video
+const ytThumb = (url) => { const id = (String(url || '').match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/|live\/)|youtu\.be\/)([\w-]{11})/) || [])[1]; return id ? `https://i.ytimg.com/vi/${id}/hqdefault.jpg` : ''; };
 app.get('/api/tutorials', member, active, (req, res) => {
   const ex = new Map(db.exercises.map((e) => [e.id, e.name]));
-  res.json(db.tutorials.filter((t) => t.published).map((t) => ({ ...t, exerciseName: ex.get(t.exerciseId) || '' })));
+  const list = db.tutorials.filter((t) => t.published).map((t) => ({ ...t, exerciseName: ex.get(t.exerciseId) || '' }));
+  const u = req.user;
+  if (!u || isAdmin(req) || isCoach(u) || hasAccess(u)) return res.json(list);
+  const first = new Map();
+  for (const t of list.slice().sort((a, b) => (Number(a.order) || 999) - (Number(b.order) || 999) || String(a.title).localeCompare(b.title))) if (!first.has(t.category || 'Altro')) first.set(t.category || 'Altro', t.id);
+  res.json(list.map((t) => (first.get(t.category || 'Altro') === t.id ? t : { ...t, cover: t.cover || ytThumb(t.videoUrl), videoUrl: '', locked: true })));
 });
 
 app.get('/api/board', member, active, (req, res) => {
@@ -1523,6 +1530,20 @@ async function pushTick() {
 }
 setInterval(() => { pushTick().catch((e) => console.error('pushTick', e.message)); }, 5 * 60 * 1000);
 setTimeout(() => { try { coachTick(); } catch {} }, 20 * 1000);
+// dal pannello: messaggio nella chat privata a nome del coach (UN-COACH), con la notifica come un messaggio normale
+admin.post('/coach-message', (req, res) => {
+  const coach = coachUser(), u = db.users.find((x) => x.id === String(req.body?.userId || ''));
+  const text = String(req.body?.text || '').trim().slice(0, 2000);
+  if (!coach) return res.status(400).json({ error: 'Account del coach non trovato' });
+  if (!u || u.id === coach.id) return res.status(404).json({ error: 'Membro non trovato' });
+  if (!text) return res.status(400).json({ error: 'Scrivi un messaggio' });
+  const key = dmKey(coach.id, u.id), m = { id: newId(), room: key, from: coach.id, text, ts: Date.now() };
+  db.messages.push(m);
+  (coach.lastRead ||= {})[`dm-${u.id}`] = m.ts;
+  save();
+  chatPush(coach, { key, other: u }, m);
+  res.json({ ok: true });
+});
 // ultime risposte dei membri al coach, per il pannello
 admin.get('/coach-replies', (req, res) => {
   const coach = coachUser();

@@ -97,7 +97,8 @@
 - **Allenamenti:** descrizione lunga (a capo) e `introUrl` (video spiegazione YouTube, verticale 9:16) mostrati nella pagina dell'allenamento; tasto "Inizia allenamento" sia in cima sia in fondo. Anche i programmi hanno `introUrl` facoltativo ("Guarda la presentazione"), senza link il riquadro non c'è.
 - **Orientamento:** l'app non è più bloccata in verticale (manifest `any`); tutorial col telefono girato a tutto schermo + tasto "Guarda in orizzontale" (fullscreen + `screen.orientation.lock`). L'app Android del Play è ancora bloccata in verticale (`orientation: 'portrait'` in `/home/user/android/twa/app/build.gradle`): serve una versione 3 se si vuole la rotazione libera.
 - **Audio col tasto silenzioso (iPhone):** `navigator.audioSession.type = 'playback'` nel player (iOS 17+); nell'app iOS `AVAudioSession .playback + .mixWithOthers` (serve nuova build sul Mac).
-- **Tutorial:** aree = `category`, ordine = `order`, copertina = `cover` o quella di YouTube in automatico; visti in `u.tutSeen`; ricerca.
+- **Tutorial (academy/masterclass):** aree = `category` (es. "Pull Up Mastery"), ordine = `order`, copertina = `cover` o quella di YouTube in automatico; visti in `u.tutSeen`; ricerca. **In prova si vede solo il primo video di ogni area** (gli altri arrivano dal server con `locked`, senza `videoUrl`); con l'abbonamento tutti.
+- **Rispondere come UN-COACH dal pannello:** Impostazioni → "Ultime risposte dei membri" → "Invia nella chat" (`POST /api/admin/coach-message {userId, text}`, con notifica). Anche da qui si può usare, sempre dopo l'ok di Alessio.
 - **Membri:** possono cancellare da soli l'account (Profilo → "Elimina il mio account").
 - **Traduzione automatica del browser:** bloccata (notranslate).
 

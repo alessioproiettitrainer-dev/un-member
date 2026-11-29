@@ -756,3 +756,6 @@ body.qt-open { overflow: hidden; }
 .tutrow b { display: block; font-size: 14.5px; }
 .tnum { color: var(--accent); font-weight: 900; font-size: 12px; }
 @media (min-width: 760px) and (orientation: landscape) { .tareas { grid-template-columns: repeat(3, 1fr); } .tarea.big { grid-column: span 3; aspect-ratio: 3 / 1; } }
+
+.tutrow.locked .tth img { filter: grayscale(.7) brightness(.55); }
+.tutrow.locked b { color: var(--muted); }

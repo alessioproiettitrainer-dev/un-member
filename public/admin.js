@@ -536,7 +536,8 @@ function settingsView() {
       <div class="f" style="margin-top:8px"><label>Benvenuto (subito, con il tasto del video di benvenuto)</label><textarea data-set="coachMsg0" rows="7">${esc(st.coachMsg0 || '')}</textarea></div>
       <div class="f"><label>3° giorno</label><textarea data-set="coachMsg3" rows="4">${esc(st.coachMsg3 || '')}</textarea></div>
       <div class="f"><label>6° giorno (solo a chi è ancora in prova)</label><textarea data-set="coachMsg6" rows="4">${esc(st.coachMsg6 || '')}</textarea></div>
-      ${S.coach?.replies?.length ? `<div class="lbl2" style="margin-top:6px">Ultime risposte dei membri</div>${S.coach.replies.map((r) => `<div class="muted small" style="margin:6px 0">${r.answered ? '✅' : '🟠'} <b>${esc(r.name)}</b> · ${new Date(r.ts).toLocaleString('it-IT', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}: ${esc(r.text.slice(0, 160))} · <a href="/#/chat/${esc(r.room)}" target="_blank">apri nell'app</a></div>`).join('')}<div class="muted small">🟠 = non hai ancora risposto</div>` : ''}</div>
+      ${S.coach?.replies?.length ? `<div class="lbl2" style="margin-top:6px">Ultime risposte dei membri</div>${S.coach.replies.map((r) => `<div class="muted small" style="margin:6px 0">${r.answered ? '✅' : '🟠'} <b>${esc(r.name)}</b> · ${new Date(r.ts).toLocaleString('it-IT', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}: ${esc(r.text.slice(0, 160))} · <a href="/#/chat/${esc(r.room)}" target="_blank">apri nell'app</a>
+        ${r.room.startsWith('dm-') ? `<div class="coachrep"><textarea rows="2" placeholder="Rispondi a ${esc(r.name)} come UN-COACH…" data-crtext="${esc(r.room.slice(3))}"></textarea><button class="sbtn acc" data-act="coach-reply" data-id="${esc(r.room.slice(3))}">Invia nella chat</button></div>` : ''}</div>`).join('')}<div class="muted small">🟠 = non hai ancora risposto</div>` : ''}</div>
     <div class="f" style="border:1px solid var(--line);border-radius:12px;padding:12px"><label>Consulenza gratuita (servizio personalizzato)</label>
       <div class="grid2"><div class="f" style="margin:0"><label>Link per prenotare la call</label><input type="text" data-set="consultUrl" value="${esc(st.consultUrl || '')}" placeholder="es. https://calendly.com/…"></div>
         <div class="f" style="margin:0"><label>Scritta del tasto</label><input type="text" data-set="consultLabel" value="${esc(st.consultLabel || '')}" placeholder="Prenota la consulenza gratuita"></div></div>
@@ -1006,6 +1007,12 @@ root.addEventListener('click', async (e) => {
         if (ban && !confirm('Escludere questo membro dalla community?')) return;
         await call('POST', `/api/admin/moderation/ban/${t.dataset.id}`, { banned: ban }); S.mod = await call('GET', '/api/admin/moderation');
         toast(ban ? 'Escluso dalla community' : 'Riammesso'); break;
+      }
+      case 'coach-reply': { // risposta nella chat privata a nome di UN-COACH
+        const ta = document.querySelector(`[data-crtext="${t.dataset.id}"]`), text = ta?.value.trim();
+        if (!text) return toast('Scrivi il messaggio', true);
+        await call('POST', '/api/admin/coach-message', { userId: t.dataset.id, text });
+        S.coach = await call('GET', '/api/admin/coach-replies'); toast('Messaggio inviato nella chat'); break;
       }
       case 'logout': localStorage.removeItem('adminKey'); localStorage.removeItem('staffToken'); KEY = ''; TOKEN = ''; return start();
       case 'set-save': S.settings = await call('PUT', '/api/admin/settings', S.settings); toast('Impostazioni salvate'); break;

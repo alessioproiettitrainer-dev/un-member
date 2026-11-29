@@ -4,6 +4,7 @@ const multer = require('multer');
 const fs = require('fs');
 const path = require('path');
 const { fetchLowTicketClients, fetchSalesClientsRaw } = require('./kalos');
+const inbox = require('./inbox');
 const mails = require('./mails');
 const followups = require('./followups');
 const mailer = require('./mailer');
@@ -1253,7 +1254,23 @@ async function runCampaigns() {
 // ---- cancellazione dalle email: link firmato con l'indirizzo, vale anche per chi non è iscritto all'app (campagne)
 const unsubTok = (email) => crypto.createHmac('sha256', process.env.UNSUB_SECRET || ADMIN_KEY).update(String(email).toLowerCase()).digest('hex').slice(0, 32);
 const unsubLink = (email) => `${PUBLIC_URL}/disiscriviti?e=${encodeURIComponent(String(email).toLowerCase())}&t=${unsubTok(email)}`;
-const isUnsub = (email) => (db.unsubscribed || []).includes(String(email || '').toLowerCase());
+// cancellati dalle email + indirizzi che non esistono (email tornate indietro): a tutti e due non si scrive più
+const isUnsub = (email) => { const e = String(email || '').toLowerCase(); return (db.unsubscribed || []).includes(e) || !!db.bounced?.[e]; };
+// una volta al giorno legge le email tornate indietro e segna gli indirizzi non validi
+async function runBounces() {
+  if (!inbox.configured()) return;
+  const n = romeNow();
+  if (db.lastBounces === n.date) return;
+  db.lastBounces = n.date;
+  try {
+    db.bounced ||= {};
+    let added = 0;
+    for (const b of await inbox.fetchBounces(db.bouncedOnce ? 7 : 60)) if (!db.bounced[b.email]) { db.bounced[b.email] = { date: b.date.slice(0, 10), status: b.status, reason: b.reason }; added++; }
+    db.bouncedOnce = true;
+    if (added) logMail({ kind: 'non-valide', label: 'Email non valide', sent: added, failed: 0 });
+    save();
+  } catch (e) { console.error('bounces', e.message); }
+}
 const unsubPage = (title, text, form) => `<!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title>
 <style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0c0c0e;color:#f4f4f5;font-family:Arial,Helvetica,sans-serif;padding:20px;box-sizing:border-box}.c{max-width:420px;background:#18181c;border-radius:18px;padding:26px;text-align:center}h1{font-size:22px;margin:0 0 10px}p{color:#a1a1aa;line-height:1.5}button{margin-top:10px;border:0;border-radius:12px;padding:14px 20px;font-weight:bold;font-size:15px;background:#ff7a00;color:#1a0c00;cursor:pointer}button.s{background:#2a2a30;color:#f4f4f5}</style></head><body><div class="c"><h1>${title}</h1><p>${text}</p>${form || ''}</div></body></html>`;
 app.get('/disiscriviti', (req, res) => {
@@ -1298,7 +1315,7 @@ app.post('/disiscriviti', express.urlencoded({ extended: false }), (req, res) =>
   save();
   res.send(req.query.undo ? unsubPage('Fatto 👍', 'Riceverai di nuovo le nostre email.') : unsubPage('Fatto, sei cancellato', 'Non riceverai più le nostre email. Se cambi idea, riapri il link dall\'ultima email.'));
 });
-// ---- email "ci manchi" a chi non apre l'app da più di 3 giorni: la prima dopo 4 giorni, poi una a settimana, massimo 6 di fila
+// ---- email "ci manchi" a chi non apre l'app da più di 3 giorni: la prima dopo 4 giorni, poi una a settimana, massimo 6 in tutto (6 testi diversi)
 const FU_GAP = 7, FU_MAX = 6;
 const daysBetween = (a, b) => Math.round((Date.parse(b + 'T12:00Z') - Date.parse(a + 'T12:00Z')) / 864e5);
 function fuInfo(u) {
@@ -1317,8 +1334,8 @@ function followupDue() {
     const seen = (u.lastSeen || u.joined || t).slice(0, 10), f = u.followup || {};
     if (daysBetween(seen, t) <= 3) return false;
     if (Object.values(u.trialMails || {}).some((d) => daysBetween(d, t) < 3)) return false; // appena ricevuta un'email della prova
-    const streak = f.last && seen > f.last ? 0 : f.streak || 0; // è tornato dopo l'ultima: si riparte
-    return streak < FU_MAX && (!f.last || daysBetween(f.last, t) >= FU_GAP);
+    // al massimo 6 "Ci manchi" in tutto, ognuna con un testo diverso: lo stesso testo non arriva mai due volte
+    return (f.n || 0) < FU_MAX && (!f.last || daysBetween(f.last, t) >= FU_GAP);
   });
 }
 async function runFollowups() {
@@ -1339,7 +1356,7 @@ admin.get('/followup', (req, res) => {
   const me = { name: 'Alessio', email: process.env.GMAIL_USER || 'prova@example.com' };
   const sample = (n, access) => followups.render(n, { ...fuInfo({ ...me, history: [] }), name: 'Alessio', access });
   res.json({ enabled: !!db.settings.followupMail, due: due.map((u) => ({ name: u.name, email: u.email, access: canUse(u), next: (u.followup?.n || 0) % followups.VARIANTS, lastSeen: (u.lastSeen || u.joined || '').slice(0, 10) })),
-    unsubscribed: db.unsubscribed || [], samples: Array.from({ length: followups.VARIANTS }, (_, n) => sample(n, true)), expiredSample: sample(0, false) });
+    unsubscribed: db.unsubscribed || [], bounced: Object.keys(db.bounced || {}), samples: Array.from({ length: followups.VARIANTS }, (_, n) => sample(n, true)), expiredSample: sample(0, false) });
 });
 admin.post('/followup/test', async (req, res) => {
   const n = Number(req.body?.n) || 0, access = req.body?.access !== false;
@@ -1351,7 +1368,7 @@ async function mailTick(force) {
   try {
     await runCampaigns();
     const n = romeNow(), hour = Number(db.settings.trialMailHour ?? 10);
-    if (force || (n.hour >= hour && db.lastTrialMails !== n.date)) { db.lastTrialMails = n.date; await runTrialMails(); await runFollowups(); }
+    if (force || (n.hour >= hour && db.lastTrialMails !== n.date)) { db.lastTrialMails = n.date; await runBounces(); await runTrialMails(); await runFollowups(); }
   } finally { mailBusy = false; }
 }
 setInterval(() => mailTick().catch(() => {}), 5 * 60 * 1000);
@@ -1594,7 +1611,7 @@ admin.post('/mail-token', (req, res) => {
 // Tutte le clip nuove (4:3) in un unico .zip, con il nome dell'esercizio: da salvare sul Drive.
 // Il pannello chiede un permesso valido 10 minuti, poi il telefono scarica il file direttamente (niente chiave nel link).
 // ---- risposte dei clienti (lette dalla Gmail via IMAP) e settimana gratis in più ----------------
-const inbox = require('./inbox');
+// (inbox richiesto in cima)
 admin.get('/replies', async (req, res) => {
   try {
     if (req.query.sent) return res.json(await inbox.fetchReplies(Math.min(60, Number(req.query.days) || 21), true));

@@ -73,7 +73,8 @@
 - **Clienti del coaching online personalizzato (Kalos): mai email di UN-MEMBER** (né campagne né inviti né "Ci manchi"), altrimenti si confondono. Le email/inviti Kalos vanno solo ai clienti low ticket (regola di Alessio del 26/11).
 - **Email automatiche** (partono dall'app ogni mattina alle 10, dalla Gmail uncoach.info):
   - prova: 2° giorno, 4° giorno, ultimo giorno, "tutto ok?" 2-4 giorni dopo la fine;
-  - "Ci manchi" a chi non apre l'app da più di 3 giorni: la prima dopo 4 giorni, poi ogni 7, al massimo 6 di fila, con 6 testi a rotazione (`followupMail` in Impostazioni);
+  - "Ci manchi" a chi non apre l'app da più di 3 giorni: la prima dopo 4 giorni, poi ogni 7, **al massimo 6 in tutto**, ognuna con un testo diverso (6 testi, mai lo stesso due volte; `followupMail` in Impostazioni) — richiesta di Alessio del 29/11;
+  - **email non valide:** ogni mattina prima degli invii il server legge le email tornate indietro (`inbox.fetchBounces`, solo errori definitivi 5.x.x) e le mette in `db.bounced`: a quegli indirizzi non parte più niente (`isUnsub`). Nel pannello, Email: "email non valide";
   - ogni email ha "Cancellati qui" (`/disiscriviti`, lista `db.unsubscribed`), che vale anche per le campagne.
 - **Email a gruppi:** si fanno con `POST /api/admin/campaign`. La stessa etichetta non arriva due volte alla stessa persona. **Mostra sempre il testo ad Alessio prima di inviare.**
 - **Risposte dei clienti:** si leggono da `GET /api/admin/replies` e si risponde con `POST /api/admin/reply`, sempre dopo l'ok di Alessio.

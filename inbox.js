@@ -40,4 +40,30 @@ async function fetchReplies(days = 21, sent = false) {
   } finally { lock.release(); await client.logout().catch(() => {}); }
   return list.sort((a, b) => b.date.localeCompare(a.date));
 }
-module.exports = { fetchReplies, configured };
+// email tornate indietro (mailer-daemon/postmaster): tiene solo gli errori definitivi (Action: failed, Status 5.x.x),
+// non quelli temporanei come "casella piena, riprovo"
+async function fetchBounces(days = 60) {
+  if (!configured()) throw new Error('Mancano GMAIL_USER e GMAIL_APP_PASSWORD su Render');
+  const client = new ImapFlow({ host: 'imap.gmail.com', port: 993, secure: true, logger: false,
+    auth: { user: process.env.GMAIL_USER, pass: process.env.GMAIL_APP_PASSWORD.replace(/\s+/g, '') } });
+  await client.connect();
+  const out = [];
+  const lock = await client.getMailboxLock('INBOX', { readOnly: true });
+  try {
+    const since = new Date(Date.now() - days * 864e5);
+    const uids = await client.search({ since, or: [{ from: 'mailer-daemon' }, { from: 'postmaster' }] }, { uid: true });
+    for await (const m of client.fetch(uids.slice(-300), { source: true, envelope: true }, { uid: true })) {
+      const src = m.source.toString('utf8');
+      if (!/Action:\s*failed/i.test(src)) continue;
+      const status = (src.match(/^Status:\s*(\d\.\d{1,3}\.\d{1,3})/im) || [])[1] || '';
+      if (!status.startsWith('5')) continue;
+      const rcpts = [...src.matchAll(/^(?:Final|Original)-Recipient:\s*rfc822;\s*<?([^\s>]+@[^\s>]+)>?/gim)].map((x) => x[1].toLowerCase());
+      const hdr = (src.match(/^X-Failed-Recipients:\s*(.+)$/im) || [])[1];
+      if (hdr) rcpts.push(...hdr.split(',').map((x) => x.trim().toLowerCase()));
+      const reason = (src.match(/^Diagnostic-Code:\s*(?:smtp;)?\s*(.+)$/im) || [])[1] || '';
+      for (const email of new Set(rcpts)) out.push({ email, status, reason: reason.slice(0, 160), date: (m.envelope.date || new Date()).toISOString() });
+    }
+  } finally { lock.release(); await client.logout().catch(() => {}); }
+  return out;
+}
+module.exports = { fetchReplies, fetchBounces, configured };

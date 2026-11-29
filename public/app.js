@@ -631,6 +631,7 @@ async function workoutView(pid, wid) {
   page('train', `<a class="back" href="#/p/${pid}">‹ ${esc(p.title)}</a>
     <div class="h1">${esc(w.title)}</div>
     <div class="row" style="margin:8px 0 14px"><span class="pill accent">~${Math.round(estimateSeconds(w) / 60)} min</span></div>
+    <a class="btn primary block" href="#/play/${pid}/${wid}" style="margin-bottom:14px">▶ Inizia allenamento</a>
     ${ytId(w.introUrl) || w.introUrl ? `<button class="introvid" id="introvid">${ytId(w.introUrl) ? `<img src="https://i.ytimg.com/vi/${ytId(w.introUrl)}/hqdefault.jpg" alt="" loading="lazy" onerror="this.remove()">` : ''}<span class="iv-play">▶</span><span class="iv-lab">Guarda la spiegazione</span></button>` : ''}
     ${w.description ? `<div class="card wdesc"><b>Come funziona</b><div class="txt">${esc(w.description)}</div></div>` : ''}
     ${mySubs.length ? `<div class="card subcard"><b>Le tue varianti</b><div class="muted small">Le hai scelte tu nel player con "più facile / più difficile":</div>

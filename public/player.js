@@ -119,6 +119,7 @@ export function stopPlayer() {
   P.wake?.release?.().catch(() => {});
   if (P.nosleep) { P.nosleep.pause(); P.nosleep.remove(); }
   window.speechSynthesis?.cancel?.();
+  try { if (navigator.audioSession) navigator.audioSession.type = 'auto'; } catch {}
   for (const v of [...(P.vcache || []), ...P.root.querySelectorAll('video')]) { v.pause(); v.removeAttribute('src'); v.load(); } // libera i video
   P = null;
 }
@@ -132,6 +133,8 @@ export async function startPlayer(root, program, workout, opts) {
     started: Date.now(), ladderStart: {}, focus: 0, lastBeep: null, amrap: {}, fortime: {}, scores: {}, awaiting: false, g: null, lastTick: performance.now(),
     subs: store.get('subs', {}), voice: store.get('voice', true), full: false, tz: Number(store.get('tz', 0)) || 0,
   };
+  // iPhone (iOS 17+): voce e bip si sentono anche col tasto silenzioso attivo
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch {}
   keepAwake();
   document.addEventListener('visibilitychange', onVisible);
   document.addEventListener('keydown', onKey); mediaKeys(true);

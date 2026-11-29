@@ -3,6 +3,7 @@
 // Il sito con ?app=ios nasconde prezzi e link di pagamento (regole di Apple).
 import UIKit
 import WebKit
+import AVFoundation
 import UserNotifications
 
 let HOST = "un-member.onrender.com"
@@ -15,6 +16,8 @@ final class AppDelegate: UIResponder, UIApplicationDelegate, UNUserNotificationC
 
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
         UNUserNotificationCenter.current().delegate = self
+        // voce e bip del player si sentono anche col tasto silenzioso; la musica dell'utente continua (mix)
+        try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .default, options: [.mixWithOthers])
         // aperta toccando una notifica: dopo il caricamento va alla pagina giusta (es. la chat)
         if let n = launchOptions?[.remoteNotification] as? [AnyHashable: Any], let url = n["url"] as? String {
             WebVC.shared.pendingPath = url

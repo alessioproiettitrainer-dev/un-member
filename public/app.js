@@ -143,9 +143,12 @@ function avatar(src, name, size = 40) {
 const meAvatar = () => `<a href="#/profile" class="meav" aria-label="Profilo">${avatar(ME.community?.avatar, ME.name, 38)}</a>`;
 let POLL = null;
 const stopPoll = () => { clearInterval(POLL); POLL = null; };
+// clienti del coaching online: scheda personale, tutorial, chat con il coach (niente community, niente prova/abbonamento)
+const COACHING = () => !!ME?.coaching?.on;
 function tabbar(on) {
   const t = (h, k, label, ico) => `<a href="${h}" class="${on === k ? 'on' : ''}"><span>${ico}</span>${label}</a>`;
-  return `<nav class="tabbar">${t('#/', 'home', 'Oggi', ICONS.home)}${t('#/train', 'train', 'Allenamenti', ICONS.train)}${t('#/community', 'community', 'Community<i class="badge" id="cbadge" hidden></i>', ICONS.community)}${t('#/progress', 'progress', 'Progressi', ICONS.progress)}${t('#/food', 'food', 'Cibo', ICONS.food)}</nav>`;
+  const mid = COACHING() ? t(`#/chat/dm-${ME.coaching.coachId}`, 'coach', 'Coach<i class="badge" id="cbadge" hidden></i>', ICONS.community) : t('#/community', 'community', 'Community<i class="badge" id="cbadge" hidden></i>', ICONS.community);
+  return `<nav class="tabbar">${t('#/', 'home', 'Oggi', ICONS.home)}${t('#/train', 'train', 'Allenamenti', ICONS.train)}${mid}${t('#/progress', 'progress', 'Progressi', ICONS.progress)}${t('#/food', 'food', 'Cibo', ICONS.food)}</nav>`;
 }
 const previewBar = () => (ME?.id === 'admin-preview' ? `<div class="pvbar">Anteprima admin: qui le modifiche non vengono salvate. <a href="#/register">Iscriviti come membro</a> o <a href="#/login">accedi</a> per usare l'app come i tuoi clienti.</div>` : '');
 // Piani di abbonamento: ognuno apre direttamente il suo link di pagamento (se non ci sono piani, il link del sito)
@@ -198,7 +201,7 @@ async function coachInfo() {
   try { return await (await fetch('/api/community/unread')).json(); } catch { return {}; }
 }
 async function refreshBadge() {
-  if (!ME?.active || !ME.community?.joined) return;
+  if (!ME?.active || (!ME.community?.joined && !COACHING())) return;
   try {
     const { dm } = await (await fetch('/api/community/unread')).json();
     const b = document.getElementById('cbadge');
@@ -227,6 +230,13 @@ async function route() {
     if (!ME) return authView('register', true, true);
     location.replace('#/'); return;
   }
+  // link personale del coaching online (mandato da Alessio): registrazione o accesso, poi entra nel coaching
+  if (parts[0] === 'coaching' && parts[1]) {
+    ls.set('coachInvite', parts[1]);
+    if (!ME) { const r = await fetch('/api/me', { credentials: 'same-origin' }); if (r.ok) ME = await r.json(); }
+    if (!ME) return authView('register');
+    location.replace('#/'); return;
+  }
   if (parts[0] === 'login' || parts[0] === 'register') return authView(parts[0], ls.get('wantTrial', false));
   if (parts[0] === 'forgot') return forgotView();
   if (parts[0] === 'reset' && parts[1]) return resetView(parts[1]);
@@ -238,6 +248,13 @@ async function route() {
     ls.set('wantTrial', false);
     if (ME.trialAvailable) { try { ME = await api('/api/me/trial', 'POST'); progCache.clear(); toast(`Settimana di prova attiva: buon allenamento!`); } catch (err) { toast(err.message, true); } }
   }
+  if (ls.get('coachInvite', '')) {
+    const token = ls.get('coachInvite', ''); ls.set('coachInvite', '');
+    try { ME = await api('/api/me/coaching-join', 'POST', { token }); progCache.clear(); toast('Benvenuto nel coaching online 💪'); } catch (err) { toast(err.message, true); }
+  }
+  if (COACHING() && parts[0] === 'community') return (location.hash = `#/chat/dm-${ME.coaching.coachId}`);
+  // coaching: ogni 2 settimane si apre il check (si può rimandare, ricompare alla prossima apertura dell'app)
+  if (COACHING() && ME.coaching.checkDue && parts[0] !== 'play' && !document.querySelector('.checksheet')) { let later = false; try { later = sessionStorage.getItem('checkLater') === '1'; } catch {} if (!later) setTimeout(checkSheet, 300); }
   if (parts[0] === 'abbonati') return STORE ? (location.hash = '#/') : plansView();
   if (!hasAccessNow()) { progCache.clear(); return paywallView(); } // prova finita o scaduto: solo la schermata per abbonarsi
   try {
@@ -263,7 +280,8 @@ function authView(mode, trial = false, landing = false) {
   const days = Number(SETTINGS.trialDays) || 7;
   landing = landing && reg && trial && SETTINGS.trialEnabled;
   const tm = SETTINGS.provaTestimonial || {}; // testimonianza vera: compare solo quando c'è il testo
-  const trialCard = trial && SETTINGS.trialEnabled ? `<div class="card trialcard" style="margin-bottom:12px"><b>Settimana di prova gratuita</b><div class="muted small">${reg ? 'Crea il tuo account' : 'Accedi'} e hai ${days} giorni di allenamenti gratis, senza pagamento.</div></div>` : '';
+  const coachCard = ls.get('coachInvite', '') ? `<div class="card trialcard" style="margin-bottom:12px"><b>🏋️ Coaching online con Alessio</b><div class="muted small">${reg ? 'Crea il tuo account' : 'Accedi'} con la tua email: entri subito nella tua area coaching. Hai già un account? <a href="#/login">Accedi</a>.</div></div>` : '';
+  const trialCard = coachCard || (trial && SETTINGS.trialEnabled ? `<div class="card trialcard" style="margin-bottom:12px"><b>Settimana di prova gratuita</b><div class="muted small">${reg ? 'Crea il tuo account' : 'Accedi'} e hai ${days} giorni di allenamenti gratis, senza pagamento.</div></div>` : '');
   const form = `<form class="card form">
       <div class="h2" style="margin-top:0">${reg ? 'Crea il tuo account' : 'Accedi'}</div>
       ${reg ? '<label>Nome<input name="name" autocomplete="given-name" autocapitalize="words" enterkeyhint="next" required></label>' : ''}
@@ -442,7 +460,7 @@ async function homeView() {
   coachInfo().then((c) => { const el = document.getElementById('coachcard'); if (el && c.coach) el.innerHTML = `<a class="card coachmsg" href="#/chat/${c.coachRoom}"><span class="cm-ico">💬</span><div style="flex:1"><b>Alessio ti ha scritto</b><div class="muted small">${c.coach === 1 ? 'Hai un messaggio nuovo' : `Hai ${c.coach} messaggi nuovi`}: tocca per leggere</div></div><span class="badge">${c.coach}</span></a>`; });
   const wc = document.getElementById('wclose');
   if (wc) wc.onclick = () => welcomeDone();
-  if (SETTINGS.quiz !== false && !ME.seen?.quiz && ME.id !== 'admin-preview' && !document.querySelector('.quizsheet')) quizSheet(list);
+  if (!COACHING() && SETTINGS.quiz !== false && !ME.seen?.quiz && ME.id !== 'admin-preview' && !document.querySelector('.quizsheet')) quizSheet(list);
 }
 
 // ---- questionario del primo accesso: 5 domande, poi il programma consigliato -------------
@@ -462,6 +480,48 @@ function quizRecommend(a, list) {
   const bw = all.base.find((p) => canDo(p, eq) && (p.equipment || []).length && !(p.equipment || []).some((x) => x.startsWith('kb')));
   if (bw) return { p: bw, why: `Con l'attrezzatura che hai puoi partire da <b>${esc(bw.title)}</b>.` };
   return { p: all.base[0], why: 'Per allenarti con i programmi dell\'app ti serve <b>almeno un kettlebell</b> (presto arrivano anche i programmi con il TRX). Intanto ti consiglio di partire da <b>Kettlebell Volume 1</b>.' };
+}
+// ---- coaching online: check ogni 2 settimane (le risposte arrivano ad Alessio nella chat Coach) ------------------
+function checkSheet() {
+  const m = document.createElement('div');
+  m.className = 'tutmodal introsheet quizsheet checksheet';
+  const scale = (k, lab, lo, hi) => `<div class="qlab">${lab}</div><div class="qchips">${[1, 2, 3, 4, 5].map((n) => `<button type="button" class="qchip" data-k="${k}" data-v="${n}">${n}</button>`).join('')}</div><div class="muted small" style="display:flex;justify-content:space-between;margin-top:4px"><span>${lo}</span><span>${hi}</span></div>`;
+  const chips = (k, lab, opts) => `<div class="qlab">${lab}</div><div class="qchips">${opts.map((o) => `<button type="button" class="qchip" data-k="${k}" data-v="${esc(o)}">${esc(o)}</button>`).join('')}</div>`;
+  const txt = (k, lab, ph) => `<div class="qlab">${lab}</div><textarea class="ckin" data-t="${k}" rows="2" placeholder="${esc(ph)}"></textarea>`;
+  m.innerHTML = `<div class="sc-box" style="width:100%;max-width:480px">
+    <div class="h1" style="font-size:24px;margin-top:0">📋 Il tuo <em>check</em></div>
+    <div class="muted">Sono passate 2 settimane: raccontami come è andata. Ci vogliono 2 minuti e mi serve per sistemarti la scheda.</div>
+    <div class="qlab">Peso di oggi (kg)</div><input class="ckin" data-t="weight" inputmode="decimal" placeholder="es. 78,5">
+    ${chips('workouts', 'Quanti allenamenti hai fatto in queste 2 settimane?', ['0-2', '3-4', '5-6', '7-8', 'Più di 8'])}
+    ${chips('program', 'Sei riuscito a seguire la scheda?', ['Sempre', 'Quasi sempre', 'A metà', 'Poco'])}
+    ${scale('food', 'Alimentazione: quanto hai seguito il piano?', 'Per niente', 'Alla perfezione')}
+    ${scale('energy', 'Energia durante il giorno', 'Scarico', 'A mille')}
+    ${scale('sleep', 'Qualità del sonno', 'Pessima', 'Ottima')}
+    ${scale('stress', 'Stress', 'Tranquillo', 'Altissimo')}
+    ${txt('pain', 'Dolori o fastidi?', 'es. spalla destra sul press, niente…')}
+    ${txt('good', 'Cosa è andato bene?', 'es. più ripetizioni nello swing')}
+    ${txt('hard', 'Cosa è stato difficile?', 'es. trovare il tempo il weekend')}
+    <div class="qlab">Foto (facoltative: fronte, lato, dietro)</div><label class="btn block" id="ckphl">📷 Aggiungi foto<input type="file" accept="image/*" multiple id="ckph" hidden></label><div class="muted small" id="ckphn"></div>
+    ${txt('note', 'Domande o note per Alessio', 'Scrivi qui quello che vuoi')}
+    <button class="btn primary block" id="cksend" style="margin-top:16px">Invia il check ad Alessio</button>
+    <button class="btn block" id="cklater" style="margin-top:8px">Più tardi</button></div>`;
+  const a = {}; let photos = [];
+  m.querySelectorAll('.qchip').forEach((b) => (b.onclick = () => { a[b.dataset.k] = b.dataset.v; m.querySelectorAll(`.qchip[data-k="${b.dataset.k}"]`).forEach((x) => x.classList.toggle('on', x === b)); }));
+  m.querySelector('#ckph').onchange = async (e) => {
+    const files = [...e.target.files].slice(0, 3 - photos.length); e.target.value = '';
+    for (const f of files) {
+      try { const fd = new FormData(); fd.append('file', await shrinkPhoto(f), 'foto.jpg'); fd.append('kind', 'check'); photos.push((await api('/api/me/photos', 'POST', fd)).file); } catch (err) { toast(err.message, true); }
+    }
+    m.querySelector('#ckphn').textContent = photos.length ? `${photos.length} foto caricate ✓ (le trovi anche in Progressi)` : '';
+  };
+  m.querySelector('#cklater').onclick = () => { try { sessionStorage.setItem('checkLater', '1'); } catch {} m.remove(); };
+  m.querySelector('#cksend').onclick = async (e) => {
+    m.querySelectorAll('[data-t]').forEach((x) => { if (x.value.trim()) a[x.dataset.t] = x.value.trim(); });
+    if (Object.keys(a).length < 3) return toast('Rispondi almeno a qualche domanda 🙂', true);
+    e.target.disabled = true;
+    try { ME = await api('/api/me/check', 'POST', { ...a, photos }); m.remove(); toast('Check inviato ad Alessio, grazie! 💪'); route(); } catch (err) { toast(err.message, true); e.target.disabled = false; }
+  };
+  document.body.append(m);
 }
 function quizSheet(list) {
   const a = { equipment: [] };
@@ -549,6 +609,9 @@ async function onChallenge(e) {
 // ---- allenamenti ---------------------------------------------------------------
 async function trainView() {
   const list = await api('/api/programs');
+  if (COACHING()) return page('train', `<div class="h1">La tua <em>scheda</em></div>${trainTabs('programs')}
+    ${list.length ? list.map((p) => programCard(p, p.id === ME.activeProgramId || list.length === 1 ? '<span class="pill ok">Coaching online</span>' : '')).join('')
+      : '<div class="card"><b>Alessio sta preparando la tua scheda 💪</b><div class="muted small" style="margin-top:4px">Appena è pronta la trovi qui. Intanto scrivigli nella chat Coach per qualsiasi cosa.</div></div>'}`);
   const { current, past, base } = sortPrograms(list);
   const mine = (p) => (p.id === (ME.activeProgramId || (current[0] || base[0])?.id) ? '<span class="pill ok">Il tuo programma</span>' : '');
   // programmi fissi raggruppati per attrezzo; quelli che chiedono un attrezzo che il membro non ha finiscono in fondo
@@ -1173,7 +1236,7 @@ function paywallView() {
 }
 
 // ---- tutorial --------------------------------------------------------------------
-const trainTabs = (on) => `<div class="seg"><a href="#/train" class="${on === 'programs' ? 'on' : ''}">Programmi</a><a href="#/tutorials" class="${on === 'tutorials' ? 'on' : ''}">Tutorial</a></div>`;
+const trainTabs = (on) => `<div class="seg"><a href="#/train" class="${on === 'programs' ? 'on' : ''}">${COACHING() ? 'La tua scheda' : 'Programmi'}</a><a href="#/tutorials" class="${on === 'tutorials' ? 'on' : ''}">Tutorial</a></div>`;
 // ---- tutorial: aree con copertina (dalla categoria), percorso numerato, visti ✓, ricerca --------------
 const tutThumb = (t) => t.cover || (ytId(t.videoUrl) ? `https://i.ytimg.com/vi/${ytId(t.videoUrl)}/hqdefault.jpg` : '');
 const tutSort = (a, b) => (Number(a.order) || 999) - (Number(b.order) || 999) || String(a.title).localeCompare(b.title);
@@ -1362,6 +1425,36 @@ async function memberView(id) {
 }
 
 // Foto per la chat: ridotte sul telefono (lato lungo 1280 px, JPEG ~80%) prima di caricarle
+// video del coaching: se è grande lo rifà a 720p sul telefono (MediaRecorder), così parte leggero e il server non deve comprimere.
+// Massimo 75 secondi. Se il telefono non ci riesce manda l'originale (se sta sotto gli 80 MB).
+async function shrinkClip(file, onp) {
+  if (file.size < 15 * 1024 * 1024 || !window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream) return file;
+  const url = URL.createObjectURL(file);
+  try {
+    const v = document.createElement('video');
+    v.src = url; v.muted = true; v.playsInline = true;
+    await new Promise((ok, ko) => { v.onloadedmetadata = ok; v.onerror = () => ko(new Error('Video non leggibile')); });
+    if (v.duration > 75) throw new Error('Video troppo lungo: massimo 1 minuto');
+    const k = Math.min(1, 720 / Math.min(v.videoWidth, v.videoHeight));
+    const c = document.createElement('canvas');
+    c.width = Math.round(v.videoWidth * k / 2) * 2; c.height = Math.round(v.videoHeight * k / 2) * 2;
+    const g = c.getContext('2d'), st = c.captureStream(30);
+    const type = ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'].find((t) => MediaRecorder.isTypeSupported(t));
+    if (!type) return file;
+    const rec = new MediaRecorder(st, { mimeType: type, videoBitsPerSecond: 2_500_000 }), parts = [];
+    rec.ondataavailable = (e) => e.data.size && parts.push(e.data);
+    const done = new Promise((ok) => (rec.onstop = ok));
+    rec.start(1000); await v.play();
+    await new Promise((ok) => {
+      const draw = () => { g.drawImage(v, 0, 0, c.width, c.height); onp?.(v.currentTime / v.duration); if (v.ended) return ok(); (v.requestVideoFrameCallback ? v.requestVideoFrameCallback(draw) : requestAnimationFrame(draw)); };
+      draw(); v.onended = ok;
+    });
+    rec.stop(); await done;
+    const out = new Blob(parts, { type: type.split(';')[0] });
+    return out.size && out.size < file.size ? out : file;
+  } catch (err) { if (/lungo/.test(err.message)) throw err; return file; }
+  finally { URL.revokeObjectURL(url); }
+}
 function shrinkPhoto(file) {
   return new Promise((resolve, reject) => {
     const url = URL.createObjectURL(file), img = new Image();
@@ -1455,6 +1548,7 @@ async function chatView(room) {
   let last = 0, replyTo = null;
   const first = await api(`/api/community/chat/${room}`);
   const other = first.other, topic = first.topic, joined = !!ME.community?.joined;
+  const coachChat = !group && (COACHING() || ME.coach); // coaching: si possono mandare anche i video degli esercizi
   $app.innerHTML = `<div class="chat">
     <div class="chat-top"><a class="icon" href="${!joined ? '#/' : group ? '#/community/chat' : '#/community/messages'}" aria-label="Indietro">‹</a>
       ${group ? `<div style="flex:1;min-width:0"><b class="ell" style="display:block;font-size:17px">${esc(topic?.emoji || '💬')} ${esc(topic?.title || 'Gruppo')}</b>${topic?.desc ? `<div class="muted small ell">${esc(topic.desc)}</div>` : ''}</div>`
@@ -1462,8 +1556,9 @@ async function chatView(room) {
     <div class="msgs" id="msgs"></div>
     ${first.blocked ? '<div class="chat-in muted small" style="justify-content:center">Hai bloccato questo membro.</div>'
       : `<div class="replybar" id="replybar" hidden><div style="flex:1;min-width:0"><b id="rbname"></b><div class="muted small ell" id="rbtext"></div></div><button type="button" class="icon" id="rbx" aria-label="Annulla risposta">✕</button></div>
-      <form class="chat-in" id="cform"><label class="btn photobtn" aria-label="Manda una foto">📷<input type="file" accept="image/*" id="cphoto" hidden></label><textarea id="ctext" rows="1" maxlength="1000" placeholder="Scrivi un messaggio…"></textarea><button class="btn primary" aria-label="Invia">➤</button></form>`}
-  </div>${tabbar('community')}`;
+      ${COACHING() ? '<div class="coachhint muted small">🎥 Mandami il video dell\'esecuzione con il tasto qui sotto (max 1 minuto): ti rispondo con le correzioni. I video restano 30 giorni.</div>' : ''}
+      <form class="chat-in" id="cform"><label class="btn photobtn" aria-label="Manda una foto">📷<input type="file" accept="image/*" id="cphoto" hidden></label>${coachChat ? '<label class="btn photobtn clipbtn" aria-label="Manda un video">🎥<input type="file" accept="video/*" id="cclip" hidden></label>' : ''}<textarea id="ctext" rows="1" maxlength="1000" placeholder="Scrivi un messaggio…"></textarea><button class="btn primary" aria-label="Invia">➤</button></form>`}
+  </div>${tabbar(COACHING() ? 'coach' : 'community')}`;
   refreshBadge();
   const box = document.getElementById('msgs');
   keepComposerVisible($app.querySelector('.chat'), box);
@@ -1473,6 +1568,7 @@ async function chatView(room) {
     return `${mine || !group ? '' : `<a href="#/community/u/${m.from}">${avatar(m.avatar, m.name, 30)}</a>`}<div class="bub">${!mine && group ? `<b class="who">${esc(m.name)}</b>` : ''}
       ${m.reply ? `<button type="button" class="quote" data-goto="${m.reply.id}"><b>${esc(m.reply.name)}</b><span>${esc(m.reply.text)}</span></button>` : ''}
       ${m.photo ? `<img class="cphoto" src="${esc(m.photo)}" alt="Foto" loading="lazy" data-photo="${esc(m.photo)}">` : ''}
+      ${m.clip === 'gone' ? '<div class="muted small">🎥 Video scaduto (si tengono 30 giorni)</div>' : m.clip ? `<video class="cclip" src="${esc(m.clip)}#t=0.1" controls playsinline preload="metadata" disableremoteplayback x-webkit-airplay="deny"></video>` : ''}
       ${m.deleted ? '<div class="txt"><i class="muted">Messaggio eliminato</i></div>' : m.text ? `<div class="txt">${esc(m.text)}</div>` : ''}${m.video && welcomeSrc() ? '<button class="btn primary wvid" data-wvideo>▶ Guarda il video</button>' : ''}
       <span class="tm">${when(m.ts)}${m.deleted ? '' : ` · <button data-reply="${m.id}">Rispondi</button>${!mine ? ` · <button data-rep="${m.id}">Segnala</button>` : ''}`}</span></div>
       ${m.deleted ? '' : `<button type="button" class="heart ${liked ? 'on' : ''} ${n ? 'has' : ''}" data-like="${m.id}" aria-label="Mi piace">${liked ? '❤️' : '🤍'}${n ? `<i>${n}</i>` : ''}</button>`}`;
@@ -1550,6 +1646,25 @@ async function chatView(room) {
         add([m]);
       } catch (err) { toast(err.message, true); }
       btn.classList.remove('busy');
+    };
+    const clipIn = document.getElementById('cclip');
+    if (clipIn) clipIn.onchange = async (e) => {
+      const file = e.target.files[0]; e.target.value = '';
+      if (!file) return;
+      const btn = form.querySelector('.clipbtn');
+      btn.classList.add('busy');
+      try {
+        const small = await shrinkClip(file, (p) => { btn.dataset.p = `${Math.round(p * 100)}%`; });
+        if (small.size > 80 * 1024 * 1024) throw new Error('Video troppo lungo: taglialo a 1 minuto e riprova');
+        const fd = new FormData();
+        fd.append('file', small, small.type.includes('webm') ? 'video.webm' : 'video.mp4');
+        fd.append('text', ta.value.trim());
+        const m = await api(`/api/community/chat/${room}/clip`, 'POST', fd);
+        if (box.querySelector('.empty')) box.innerHTML = '';
+        ta.value = ''; ta.style.height = 'auto';
+        add([m]); toast('Video inviato');
+      } catch (err) { toast(err.message, true); }
+      btn.classList.remove('busy'); delete btn.dataset.p;
     };
     form.onsubmit = async (e) => {
       e.preventDefault();

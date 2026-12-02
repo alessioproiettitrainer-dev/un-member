@@ -118,9 +118,9 @@ function exLadder(id) {
 function render() {
   root.innerHTML = `<div class="adm">
     <header><div class="h1">${esc(S.settings.appName || 'Admin')} <em style="color:var(--accent);font-style:normal">admin</em></div>
-      <div class="tabs">${(S.role === 'owner' ? [['programs', 'Programmi'], ['exercises', 'Esercizi & video'], ['tutorials', 'Tutorial'], ['board', 'Bacheca'], ['users', 'Membri'], ['moderation', `Moderazione${S.mod.reports.length ? ` (${S.mod.reports.length})` : ''}`], ['staff', 'Staff'], ['kalos', 'Kalos'], ['email', 'Email'], ['settings', 'Impostazioni']] : [['users', 'Membri'], ['moderation', `Moderazione${S.mod.reports.length ? ` (${S.mod.reports.length})` : ''}`]]).map(([k, l]) => `<button data-tab="${k}" class="${S.tab === k ? 'on' : ''}">${l}</button>`).join('')}</div>
+      <div class="tabs">${(S.role === 'owner' ? [['programs', 'Programmi'], ['exercises', 'Esercizi & video'], ['tutorials', 'Tutorial'], ['board', 'Bacheca'], ['users', 'Membri'], ['coaching', 'Coaching'], ['moderation', `Moderazione${S.mod.reports.length ? ` (${S.mod.reports.length})` : ''}`], ['staff', 'Staff'], ['kalos', 'Kalos'], ['email', 'Email'], ['settings', 'Impostazioni']] : [['users', 'Membri'], ['moderation', `Moderazione${S.mod.reports.length ? ` (${S.mod.reports.length})` : ''}`]]).map(([k, l]) => `<button data-tab="${k}" class="${S.tab === k ? 'on' : ''}">${l}</button>`).join('')}</div>
       <span class="muted small">${esc(S.me)}</span><button class="sbtn" data-act="logout">Esci</button>${S.role === 'owner' ? '<a class="sbtn" href="/" target="_blank">Apri app ↗</a>' : ''}</header>
-    ${({ exercises: exercisesView, tutorials: tutorialsView, board: boardView, users: usersView, kalos: kalosView, email: emailView, moderation: moderationView, staff: staffView, settings: settingsView }[S.tab] || programsView)()}
+    ${({ exercises: exercisesView, tutorials: tutorialsView, board: boardView, users: usersView, coaching: coachingView, kalos: kalosView, email: emailView, moderation: moderationView, staff: staffView, settings: settingsView }[S.tab] || programsView)()}
   </div>`;
   if (S.tab === 'moderation') loadModPhotos();
 }
@@ -267,6 +267,31 @@ function dailyTable() {
     <div style="overflow-x:auto"><table class="srct"><tr><th>Giorno</th>${cols.map((k) => `<th>${esc(k)}</th>`).join('')}<th>Totale</th></tr>
     ${days.map((d) => { const n = recent.filter((u) => u.joined === d).length; return `<tr><td>${new Date(d + 'T12:00').toLocaleDateString('it-IT', { weekday: 'short', day: 'numeric', month: 'short' })}</td>${cols.map((k) => `<td>${cell(d, k) || ''}</td>`).join('')}<td><b>${n || ''}</b></td></tr>`; }).join('')}
     <tr><td><b>Totale</b></td>${cols.map((k) => `<td><b>${tot[k]}</b></td>`).join('')}<td><b>${recent.length}</b></td></tr></table></div></details>`;
+}
+// ---- coaching online: link d'invito, clienti, schede, video, check ----------------------------------
+function coachingView() {
+  const C = S.coaching;
+  if (!C) return '<div class="muted">Carico…</div>';
+  const when = (d) => (d ? new Date(d).toLocaleDateString('it-IT', { day: 'numeric', month: 'short' }) : '—');
+  const L = { weight: 'Peso', workouts: 'Allenamenti', program: 'Scheda seguita', food: 'Alimentazione', energy: 'Energia', sleep: 'Sonno', stress: 'Stress', pain: 'Dolori', good: 'Bene', hard: 'Difficile', note: 'Note' };
+  return `<div class="card" style="max-width:900px">
+    <div class="h2" style="margin-top:0">Coaching online</div>
+    <div class="muted small">Chi entra con un link personale vede solo: la sua scheda, i tutorial, la chat "Coach" con te (anche video degli esercizi, tenuti 30 giorni), Progressi e Cibo. Niente community, niente prova né abbonamento, niente email automatiche. Ogni 2 settimane gli si apre il check.</div>
+    <div class="row" style="margin:12px 0;gap:8px;flex-wrap:wrap"><input id="cinote" placeholder="Per chi è il link (es. Mario Rossi)" style="flex:1;min-width:200px"><button class="sbtn acc" data-act="ci-new">+ Crea link d'invito</button></div>
+    ${C.invites.length ? `<div class="lbl2">Link non ancora usati</div>${C.invites.map((i) => `<div class="small" style="margin:6px 0"><b>${esc(i.note || 'Senza nome')}</b> · <code style="user-select:all">${esc(i.url)}</code> <button class="sbtn" data-act="ci-copy" data-url="${esc(i.url)}">Copia</button></div>`).join('')}<div class="muted small">Ogni link vale per una persona sola: mandalo in privato (WhatsApp, Instagram…).</div>` : ''}
+  </div>
+  ${C.clients.length ? '' : '<div class="muted" style="margin:12px 4px">Nessun cliente coaching ancora: crea un link e mandalo.</div>'}
+  ${C.clients.map((c) => `<div class="card" style="max-width:900px;margin-top:12px">
+    <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:6px"><div><b style="font-size:17px">${esc(c.name)}</b> <span class="muted small">${esc(c.email)} · dal ${when(c.since)} · ultimo accesso ${when(c.lastSeen)} · ${c.workouts} allenamenti${c.lastWorkout ? ` (ultimo ${when(c.lastWorkout)})` : ''}</span></div>
+      <div>${c.waiting ? `<span class="pill" style="background:#ff7a00;color:#000">🟠 ${c.waiting} da leggere${c.clipsWaiting ? ` · ${c.clipsWaiting} video` : ''}</span>` : '<span class="muted small">✅ Hai risposto</span>'} ${c.checkDue ? '<span class="pill">📋 Check in arrivo</span>' : ''}</div></div>
+    <div class="row" style="gap:6px;margin:10px 0;flex-wrap:wrap"><a class="sbtn acc" href="/#/chat/dm-${esc(c.id)}" target="_blank">💬 Apri la chat nell'app</a>
+      ${c.programs.map((p) => `<button class="sbtn" data-act="cp-open" data-id="${esc(p.id)}">📝 ${esc(p.title)} (${p.workouts} allenamenti)</button>`).join('')}
+      <button class="sbtn" data-act="cp-new" data-id="${esc(c.id)}">+ Nuova scheda</button>
+      <button class="sbtn" data-act="cc-off" data-id="${esc(c.id)}">Togli dal coaching</button></div>
+    <div class="coachrep"><textarea rows="2" placeholder="Scrivi a ${esc(c.name)}…" data-crtext="${esc(c.id)}"></textarea><button class="sbtn acc" data-act="coach-reply" data-id="${esc(c.id)}">Invia nella chat</button></div>
+    ${c.clips.length ? `<div class="lbl2" style="margin-top:8px">Ultimi video (si cancellano dopo 30 giorni)</div><div class="row" style="gap:8px;flex-wrap:wrap">${c.clips.map((v) => `<div style="width:180px"><video src="${esc(v.url)}#t=0.1" controls playsinline preload="metadata" style="width:100%;border-radius:10px;background:#000"></video><div class="muted small">${when(v.ts)}${v.text ? ` · ${esc(v.text)}` : ''}</div></div>`).join('')}</div>` : ''}
+    ${c.checks.length ? `<details style="margin-top:8px"><summary class="small" style="cursor:pointer"><b>Check</b> · ultimo ${when(c.checks[0].date)} (${c.checks.length})</summary>${c.checks.map((k) => `<div class="small" style="margin:8px 0;padding:8px 10px;border-left:3px solid var(--accent)"><b>${when(k.date)}</b><br>${Object.entries(k.answers).map(([q, v]) => `${esc(L[q] || q)}: <b>${esc(v)}</b>`).join(' · ')}${k.photos?.length ? ` · 📷 ${k.photos.length} foto` : ''}</div>`).join('')}</details>` : '<div class="muted small" style="margin-top:6px">Nessun check ancora (il primo arriva dopo 2 settimane).</div>'}
+  </div>`).join('')}`;
 }
 function usersView() {
   const q = S.uq.toLowerCase();
@@ -565,7 +590,8 @@ function programsView() {
   const item = (x) => { const ci = cycleInfo(x); return `<button class="it ${x.id === S.progId ? 'on' : ''}" data-prog="${x.id}"><div><div style="font-weight:800">${esc(x.title)}</div>
     <div class="meta">${x.published ? '● Pubblicato' : '○ Bozza'} · ${ci ? `${esc(fmtDate(x.startDate))} → ${esc(fmtDate(ci.last))}` : x.kind === 'cycle' ? 'ciclo senza data' : 'base'} · ${(x.workouts || []).length} allenamenti</div></div></button>`; };
   const groups = { base: [], now: [], next: [], past: [] };
-  for (const x of S.programs) { const ci = cycleInfo(x); groups[x.kind === 'cycle' ? (ci ? ci.state : 'next') : 'base'].push(x); }
+  groups.client = [];
+  for (const x of S.programs) { const ci = cycleInfo(x); groups[x.clientId ? 'client' : x.kind === 'cycle' ? (ci ? ci.state : 'next') : 'base'].push(x); }
   groups.next.sort((a, b) => (a.startDate || '').localeCompare(b.startDate || ''));
   groups.past.sort((a, b) => b.startDate.localeCompare(a.startDate));
   // archivio raggruppato per mese di partenza, dal più recente
@@ -574,7 +600,7 @@ function programsView() {
   const sec = (title, list, note = '') => (list.length ? `<div class="lbl2" style="margin:12px 4px 6px">${title}</div>${note}${list.map(item).join('')}` : '');
   return `<div class="cols ${p ? 'has-sel' : ''}">
     <div class="side"><button class="btn primary add" data-act="p-new">+ Nuovo programma</button>
-      ${sec('Programmi fissi', groups.base)}${sec('Programma del mese · in corso', groups.now)}${sec('Programma del mese · in arrivo', groups.next)}
+      ${sec('Programmi fissi', groups.base)}${sec('Schede coaching online (le vede solo il cliente)', groups.client)}${sec('Programma del mese · in corso', groups.now)}${sec('Programma del mese · in arrivo', groups.next)}
       ${groups.past.length ? `<div class="lbl2" style="margin:16px 4px 2px">Archivio cicli</div><div class="muted small" style="margin:0 4px 6px">Finiti: i membri non li vedono più. Puoi duplicarli e riusarli con nuove date.</div>
         ${[...byMonth].map(([m, list]) => `<div class="small" style="margin:8px 4px 4px;font-weight:800">${esc(m)}</div>${list.map(item).join('')}`).join('')}` : ''}
       ${S.programs.length ? '' : '<div class="muted small" style="padding:8px">Nessun programma ancora.</div>'}
@@ -843,6 +869,7 @@ root.addEventListener('click', async (e) => {
     }
     if (t.dataset.tab) {
       S.tab = t.dataset.tab;
+      if (S.tab === 'coaching') { S.coaching = null; render(); S.coaching = await call('GET', '/api/admin/coaching'); }
       if (S.tab === 'kalos') { S.kalos = null; render(); S.kalos = await call('GET', '/api/admin/kalos'); }
       if (S.tab === 'email') { S.mail = null; render(); [S.mail, S.kalos] = await Promise.all([call('GET', '/api/admin/mail').catch(() => null), call('GET', '/api/admin/kalos').catch(() => ({ clients: [] }))]); }
       if (S.tab === 'settings') { S.mail = null; render(); [S.mail, S.coach, S.fu] = await Promise.all([call('GET', '/api/admin/mail').catch(() => null), call('GET', '/api/admin/coach-replies').catch(() => null), call('GET', '/api/admin/followup').catch(() => null)]); }
@@ -1008,11 +1035,17 @@ root.addEventListener('click', async (e) => {
         await call('POST', `/api/admin/moderation/ban/${t.dataset.id}`, { banned: ban }); S.mod = await call('GET', '/api/admin/moderation');
         toast(ban ? 'Escluso dalla community' : 'Riammesso'); break;
       }
+      case 'ci-new': { const r = await call('POST', '/api/admin/coaching/invite', { note: document.getElementById('cinote')?.value || '' }); try { await navigator.clipboard.writeText(r.url); toast('Link creato e copiato: mandalo in privato'); } catch { toast('Link creato'); } S.coaching = await call('GET', '/api/admin/coaching'); break; }
+      case 'ci-copy': try { await navigator.clipboard.writeText(t.dataset.url); toast('Link copiato'); } catch { prompt('Copia il link:', t.dataset.url); } return;
+      case 'cp-new': { const x = await call('POST', `/api/admin/coaching/${t.dataset.id}/program`, {}); S.programs.push(x); S.tab = 'programs'; S.progId = x.id; S.draft = structuredClone(x); S.dirty = false; S.openWk = {}; render(); window.scrollTo(0, 0); return; }
+      case 'cp-open': { const x = S.programs.find((y) => y.id === t.dataset.id); if (!x) return; S.tab = 'programs'; S.progId = x.id; S.draft = structuredClone(x); S.dirty = false; render(); window.scrollTo(0, 0); return; }
+      case 'cc-off': if (!confirm('Togliere questo cliente dal coaching online? Non vedrà più la sua scheda e la chat Coach.')) return; await call('POST', `/api/admin/users/${t.dataset.id}/coaching`, { on: false }); S.coaching = await call('GET', '/api/admin/coaching'); toast('Tolto dal coaching'); break;
       case 'coach-reply': { // risposta nella chat privata a nome di UN-COACH
         const ta = document.querySelector(`[data-crtext="${t.dataset.id}"]`), text = ta?.value.trim();
         if (!text) return toast('Scrivi il messaggio', true);
         await call('POST', '/api/admin/coach-message', { userId: t.dataset.id, text });
-        S.coach = await call('GET', '/api/admin/coach-replies'); toast('Messaggio inviato nella chat'); break;
+        if (S.tab === 'coaching') S.coaching = await call('GET', '/api/admin/coaching'); else S.coach = await call('GET', '/api/admin/coach-replies');
+        toast('Messaggio inviato nella chat'); break;
       }
       case 'logout': localStorage.removeItem('adminKey'); localStorage.removeItem('staffToken'); KEY = ''; TOKEN = ''; return start();
       case 'set-save': S.settings = await call('PUT', '/api/admin/settings', S.settings); toast('Impostazioni salvate'); break;

@@ -63,8 +63,12 @@ function trialKey(email) {
   if (domain === 'gmail.com') user = user.replace(/\./g, '');
   return `${user}@${domain}`;
 }
-const inTrial = (u) => !hasAccess(u) && !!u.trialUntil && u.trialUntil >= today();
-const canUse = (u) => hasAccess(u) || inTrial(u);
+// clienti del coaching online (attivati da Alessio con un link personale): app senza abbonamento né prova, niente community
+const isClient = (u) => !!u?.coaching?.on;
+const inTrial = (u) => !hasAccess(u) && !isClient(u) && !!u.trialUntil && u.trialUntil >= today();
+const canUse = (u) => hasAccess(u) || isClient(u) || inTrial(u);
+const CHECK_DAYS = 14;
+const checkDue = (u) => { if (!isClient(u)) return false; const last = (u.checks || []).at(-1)?.date || u.coaching.since || today(); return Math.round((Date.parse(today()) - Date.parse(last)) / 864e5) >= CHECK_DAYS; };
 const trialAvailable = (u) => !!db.settings.trialEnabled && !hasAccess(u) && !u.trialUntil && !db.trialEmails.includes(trialKey(u.email));
 // In prova si vede una sola settimana: la settimana 1 dei programmi base, la settimana in corso dei cicli.
 // Fasi: un programma può essere diviso in fasi (es. p.stages = [4, 4, 4] = tre fasi da 4 settimane).
@@ -181,7 +185,7 @@ const qtTester = (u) => isCoach(u) || QT_TESTERS.has(crypto.createHash('sha256')
 const publicUser = (u) => {
   const { password, accessLog, ...rest } = u;
   const c = u.community || {};
-  return { ...rest, nutrition: { ...DEFAULT_NUTRITION, ...(u.nutrition || {}) }, active: canUse(u), paid: hasAccess(u), trial: inTrial(u), trialAvailable: trialAvailable(u), trialUsed: !hasAccess(u) && !u.trialUntil && db.trialEmails.includes(trialKey(u.email)), coach: isCoach(u), qtest: qtTester(u),
+  return { ...rest, nutrition: { ...DEFAULT_NUTRITION, ...(u.nutrition || {}) }, active: canUse(u), paid: hasAccess(u), trial: inTrial(u), trialAvailable: trialAvailable(u), trialUsed: !hasAccess(u) && !u.trialUntil && db.trialEmails.includes(trialKey(u.email)), coach: isCoach(u), qtest: qtTester(u), coaching: isClient(u) ? { on: true, coachId: coachUser()?.id || '', checkDue: checkDue(u), lastCheck: (u.checks || []).at(-1)?.date || '' } : null,
     community: { joined: !!c.joined, bio: c.bio || '', avatar: c.avatar ? `/api/avatars/${c.avatar}` : '', blocked: c.blocked || [], banned: !!c.banned } };
 };
 // Contenuti riservati a chi ha l'abbonamento attivo (l'admin passa sempre).
@@ -293,7 +297,7 @@ const addWeeks = (d, w) => new Date(new Date(d).getTime() + w * 7 * 864e5).toISO
 // fine del ciclo (giorno dopo l'ultimo): la data scelta nel pannello, altrimenti inizio + settimane
 const cycleEnd = (p) => (p.kind !== 'cycle' || !p.startDate ? '' : p.endDate ? addWeeks(p.endDate, 1 / 7) : addWeeks(p.startDate, Number(p.weeks) || 4));
 const summary = (p) => ({
-  id: p.id, title: p.title, subtitle: p.subtitle, level: p.level, weeks: p.weeks, kind: p.kind || 'base',
+  id: p.id, title: p.title, subtitle: p.subtitle, clientId: p.clientId || '', level: p.level, weeks: p.weeks, kind: p.kind || 'base',
   startDate: p.startDate || '', endDate: cycleEnd(p),
   description: p.description, cover: p.cover, workoutCount: (p.workouts || []).length,
   equipment: p.equipment || [], category: p.category || 'kettlebell', alsoIn: p.alsoIn || [],
@@ -302,13 +306,16 @@ const summary = (p) => ({
 app.get('/api/programs', member, active, (req, res) => {
   const t = today();
   // i cicli si vedono solo nel loro periodo: prima della partenza sono nascosti, finiti vanno in archivio (solo admin)
-  res.json(db.programs.filter((p) => p.published && !(p.kind === 'cycle' && (p.startDate > t || (cycleEnd(p) && cycleEnd(p) <= t)))).map(summary));
+  const u = req.user && !isAdmin(req) ? req.user : null;
+  if (u && isClient(u)) return res.json(db.programs.filter((p) => p.clientId === u.id).map(summary)); // coaching: solo la sua scheda
+  res.json(db.programs.filter((p) => p.published && !p.clientId && !(p.kind === 'cycle' && (p.startDate > t || (cycleEnd(p) && cycleEnd(p) <= t)))).map(summary));
 });
 
 // Il programma arriva con tutti gli esercizi che usa (anche le varianti), così il player lavora offline.
 app.get('/api/programs/:id', member, active, (req, res) => {
   const p = db.programs.find((x) => x.id === req.params.id);
-  if (!p || (!p.published && !isAdmin(req))) return res.status(404).json({ error: 'Programma non trovato' });
+  if (!p || (!p.published && !p.clientId && !isAdmin(req))) return res.status(404).json({ error: 'Programma non trovato' });
+  if (!isAdmin(req) && (p.clientId ? req.user?.id !== p.clientId : isClient(req.user))) return res.status(404).json({ error: 'Programma non trovato' });
   const byId = new Map(db.exercises.map((e) => [e.id, e]));
   const used = new Map();
   const add = (id) => {
@@ -325,7 +332,8 @@ app.get('/api/programs/:id', member, active, (req, res) => {
   const u = !isAdmin(req) && req.user && req.user.id !== 'admin-preview' ? req.user : null;
   const trial = u && inTrial(u), tw = trial ? stageOf(p, trialWeek(p)) : 0;
   let open = () => true, why = () => '', unlockDate = () => '';
-  if (trial) { open = (wk) => wk === tw; why = () => 'trial'; }
+  if (p.clientId) { /* scheda personale: tutto aperto */ }
+  else if (trial) { open = (wk) => wk === tw; why = () => 'trial'; }
   else if (u && p.kind === 'cycle' && p.startDate) { const cw = stageOf(p, trialWeek(p)); open = (wk) => wk <= cw; why = () => 'cycle'; }
   else if (u && db.settings.dripWeeks !== false) {
     const starts = (u.programStarts ||= {});
@@ -355,7 +363,7 @@ app.get('/api/tutorials', member, active, (req, res) => {
   const ex = new Map(db.exercises.map((e) => [e.id, e.name]));
   const list = db.tutorials.filter((t) => t.published).map((t) => ({ ...t, exerciseName: ex.get(t.exerciseId) || '' }));
   const u = req.user;
-  if (!u || isAdmin(req) || isCoach(u) || hasAccess(u)) return res.json(list);
+  if (!u || isAdmin(req) || isCoach(u) || hasAccess(u) || isClient(u)) return res.json(list);
   const first = new Map();
   for (const t of list.slice().sort((a, b) => (Number(a.order) || 999) - (Number(b.order) || 999) || String(a.title).localeCompare(b.title))) if (!first.has(t.category || 'Altro')) first.set(t.category || 'Altro', t.id);
   res.json(list.map((t) => (first.get(t.category || 'Altro') === t.id ? t : { ...t, cover: t.cover || ytThumb(t.videoUrl), videoUrl: '', locked: true })));
@@ -379,6 +387,41 @@ me.use((req, res, next) => {
   next();
 });
 me.get('/', (req, res) => res.json(publicUser(req.user)));
+// ---- coaching online: entra con il link personale mandato da Alessio (vale una volta sola) --------------------------
+me.post('/coaching-join', (req, res) => {
+  const t = String(req.body?.token || ''), inv = (db.coachInvites || {})[t];
+  if (!inv) return res.status(404).json({ error: 'Link non valido: chiedi ad Alessio un link nuovo' });
+  if (inv.usedBy && inv.usedBy !== req.user.id) return res.status(409).json({ error: 'Questo link è già stato usato: chiedi ad Alessio un link nuovo' });
+  inv.usedBy = req.user.id; inv.usedAt = new Date().toISOString();
+  req.user.coaching = { on: true, since: req.user.coaching?.since || today() };
+  if (inv.programId && db.programs.some((p) => p.id === inv.programId && !p.clientId)) db.programs.find((p) => p.id === inv.programId).clientId = req.user.id;
+  const mine = db.programs.find((p) => p.clientId === req.user.id);
+  if (mine) req.user.activeProgramId = mine.id;
+  (req.user.seen ||= {}).quiz = true; // niente questionario: la scheda la fa Alessio
+  save();
+  res.json(publicUser(req.user));
+});
+// check ogni 2 settimane: le risposte vanno nella chat con il coach (così Alessio le legge e risponde lì) e nello storico
+const CHECK_Q = ['weight', 'workouts', 'program', 'food', 'energy', 'sleep', 'stress', 'pain', 'good', 'hard', 'note'];
+me.post('/check', (req, res) => {
+  const u = req.user, coach = coachUser();
+  if (!isClient(u)) return res.status(403).json({ error: 'Solo per il coaching online' });
+  const a = {};
+  for (const k of CHECK_Q) { const v = String(req.body?.[k] ?? '').trim().slice(0, 1000); if (v) a[k] = v; }
+  const c = { id: newId(), date: today(), answers: a, photos: (Array.isArray(req.body?.photos) ? req.body.photos : []).filter((f) => u.photos.some((p) => p.file === f)).slice(0, 3) };
+  (u.checks ||= []).push(c);
+  const kg = parseFloat(String(a.weight || '').replace(',', '.'));
+  if (kg > 30 && kg < 300) u.weights.push({ date: today(), kg });
+  if (coach) {
+    const L = { weight: 'Peso', workouts: 'Allenamenti fatti', program: 'Programma seguito', food: 'Alimentazione', energy: 'Energia', sleep: 'Sonno', stress: 'Stress', pain: 'Dolori o fastidi', good: 'Cosa è andato bene', hard: 'Cosa è stato difficile', note: 'Note per Alessio' };
+    const text = `📋 CHECK DI ${new Date().toLocaleDateString('it-IT', { day: 'numeric', month: 'long' }).toUpperCase()}\n` + CHECK_Q.filter((k) => a[k]).map((k) => `${L[k]}: ${a[k]}`).join('\n') + (c.photos.length ? `\n📷 ${c.photos.length} foto nei Progressi` : '');
+    const m = { id: newId(), room: dmKey(coach.id, u.id), from: u.id, text: text.slice(0, 3000), ts: Date.now(), check: c.id };
+    db.messages.push(m);
+    notifyCoach(u, { key: m.room, other: coach }, m);
+  }
+  save();
+  res.json(publicUser(u));
+});
 // tutorial visti dal membro (spunta ✓ e barra di avanzamento delle aree)
 me.post('/tutorial-seen/:id', (req, res) => {
   if (!db.tutorials.some((t) => t.id === req.params.id)) return res.status(404).end();
@@ -630,6 +673,7 @@ function community(req, res, next) {
   if (req.user.community?.banned) return res.status(403).json({ error: 'Sei stato escluso dalla community' });
   const coach = coachUser();
   const coachRoute = coach && (req.path === '/unread' || req.path.startsWith(`/chat/dm-${coach.id}`));
+  if (isClient(req.user) && !coachRoute) return res.status(403).json({ error: 'La community non è inclusa nel coaching' });
   if (!inCommunity(req.user) && !coachRoute) return res.status(409).json({ error: 'Entra prima nella community', notJoined: true });
   next();
 }
@@ -663,7 +707,7 @@ const msgOut = (m) => { const u = db.users.find((x) => x.id === m.from);
   // risposta a un messaggio (come WhatsApp): nome e inizio del messaggio citato
   const q = m.replyTo && db.messages.find((x) => x.id === m.replyTo), qu = q && db.users.find((x) => x.id === q.from);
   const reply = q ? { id: q.id, name: qu?.name || 'Ex membro', text: q.deleted ? 'Messaggio eliminato' : (q.photo ? `📷 ${q.text || 'Foto'}` : q.text).slice(0, 120) } : null;
-  return { id: m.id, ts: m.ts, text: m.deleted ? '' : m.text, deleted: !!m.deleted, photo: m.photo && !m.deleted ? `/api/chatphotos/${m.photo}` : '', video: !!m.video, from: m.from, name: u?.name || 'Ex membro', avatar: u?.community?.avatar ? `/api/avatars/${u.community.avatar}` : '', reply, likes: m.likes || [] }; };
+  return { id: m.id, ts: m.ts, text: m.deleted ? '' : m.text, deleted: !!m.deleted, photo: m.photo && !m.deleted ? `/api/chatphotos/${m.photo}` : '', video: !!m.video, clip: m.clip ? (m.clipGone ? 'gone' : `/api/coachclips/${m.clip}`) : '', from: m.from, name: u?.name || 'Ex membro', avatar: u?.community?.avatar ? `/api/avatars/${u.community.avatar}` : '', reply, likes: m.likes || [] }; };
 cm.get('/rooms', (req, res) => {
   const me_ = req.user.id, lr = req.user.lastRead || {};
   const rooms = new Map([['general', { room: 'general', title: 'Generale', emoji: '💬', group: true, last: null, unread: 0 }]]);
@@ -748,6 +792,44 @@ app.get('/api/chatphotos/:file', (req, res) => {
   res.set('Cache-Control', 'private, max-age=604800');
   res.sendFile(path.join(PHOTO_DIR, path.basename(req.params.file)), (err) => err && res.status(404).end());
 });
+// ---- coaching: video dell'esecuzione nella chat con il coach (il telefono lo rimpicciolisce prima), si cancellano dopo 30 giorni
+const CLIP_DIR = path.join(PRIVATE, 'coachclips'), CLIP_DAYS = 30;
+const clipUpload = multer({
+  storage: multer.diskStorage({ destination: (req, file, cb) => { fs.mkdirSync(CLIP_DIR, { recursive: true }); cb(null, CLIP_DIR); },
+    filename: (req, file, cb) => cb(null, crypto.randomBytes(12).toString('hex') + (/webm/.test(file.mimetype) ? '.webm' : '.mp4')) }),
+  limits: { fileSize: 80 * 1024 * 1024 },
+  fileFilter: (req, file, cb) => cb(null, /^video\//.test(file.mimetype)),
+});
+cm.post('/chat/:room/clip', clipUpload.single('file'), (req, res) => {
+  const drop = () => req.file && fs.rm(req.file.path, () => {});
+  const r = resolveRoom(req, res);
+  if (!r) return drop();
+  const coach = coachUser();
+  if (!r.other || !coach || ![req.user.id, r.other.id].includes(coach.id)) { drop(); return res.status(403).json({ error: 'I video si mandano solo nella chat del coaching' }); }
+  if (!req.file) return res.status(400).json({ error: 'Video troppo grande o formato non valido (max 80 MB)' });
+  const m = { id: newId(), room: r.key, from: req.user.id, text: String(req.body?.text || '').trim().slice(0, 1000), clip: req.file.filename, ts: Date.now() };
+  db.messages.push(m);
+  (req.user.lastRead ||= {})[req.params.room] = m.ts;
+  save();
+  res.json(msgOut(m));
+  notifyCoach(req.user, r, { ...m, text: `🎥 Video${m.text ? `: ${m.text}` : ''}` });
+  chatPush(req.user, r, { ...m, text: `🎥 Video${m.text ? `: ${m.text}` : ''}` });
+});
+// solo chi è nella chat (cliente e coach) e l'admin
+app.get('/api/coachclips/:file', (req, res) => {
+  const f = path.basename(req.params.file), m = db.messages.find((x) => x.clip === f && !x.clipGone);
+  const u = currentUser(req);
+  if (!m || !(isAdmin(req) || (u && m.room.split(':').includes(u.id)))) return res.status(404).end();
+  res.sendFile(path.join(CLIP_DIR, f), (err) => err && res.status(404).end());
+});
+function clipCleanup() {
+  const limit = Date.now() - CLIP_DAYS * 864e5;
+  let n = 0;
+  for (const m of db.messages) if (m.clip && !m.clipGone && m.ts < limit) { fs.rm(path.join(CLIP_DIR, m.clip), () => {}); m.clipGone = true; n++; }
+  if (n) save();
+}
+setInterval(() => { try { clipCleanup(); } catch {} }, 6 * 3600e3);
+setTimeout(() => { try { clipCleanup(); } catch {} }, 60e3);
 // ❤️ mi piace (come Instagram): metti/togli; a chi ha scritto arriva la notifica (una volta sola per persona)
 cm.post('/like/:id', (req, res) => {
   const m = db.messages.find((x) => x.id === req.params.id && !x.deleted);
@@ -1079,6 +1161,44 @@ admin.get('/kalos/coaching-emails', async (req, res) => {
     res.json([...new Set(list.filter((c) => c?.email && c.role === 'user' && !c.lowTicketPlan && !c.isLowTicket).map((c) => String(c.email).trim().toLowerCase()))]);
   } catch (e) { res.status(409).json({ error: e.message }); }
 });
+// ---- coaching online: link d'invito, clienti, schede personali ------------------------------------------------
+admin.post('/coaching/invite', (req, res) => {
+  const t = crypto.randomBytes(9).toString('base64url');
+  (db.coachInvites ||= {})[t] = { created: new Date().toISOString(), note: String(req.body?.note || '').slice(0, 80) };
+  save();
+  res.json({ token: t, url: `${PUBLIC_URL}/#/coaching/${t}` });
+});
+admin.get('/coaching', (req, res) => {
+  const coach = coachUser();
+  const clients = db.users.filter(isClient).map((u) => {
+    const room = coach ? dmKey(coach.id, u.id) : '', msgs = db.messages.filter((m) => m.room === room);
+    const lastCoach = Math.max(0, ...msgs.filter((m) => m.from === coach?.id).map((m) => m.ts));
+    const waiting = msgs.filter((m) => m.from === u.id && m.ts > lastCoach);
+    return { id: u.id, name: u.name, email: u.email, since: u.coaching.since, lastSeen: u.lastSeen || '', workouts: u.history.length, lastWorkout: u.history.at(-1)?.date || '',
+      waiting: waiting.length, clipsWaiting: waiting.filter((m) => m.clip).length, checkDue: checkDue(u), checks: (u.checks || []).slice(-6).reverse(),
+      programs: db.programs.filter((p) => p.clientId === u.id).map((p) => ({ id: p.id, title: p.title, workouts: (p.workouts || []).length })),
+      clips: msgs.filter((m) => m.clip && !m.clipGone).slice(-10).reverse().map((m) => ({ url: `/api/coachclips/${m.clip}`, text: m.text, ts: m.ts })) };
+  });
+  const invites = Object.entries(db.coachInvites || {}).filter(([, i]) => !i.usedBy).map(([t, i]) => ({ token: t, url: `${PUBLIC_URL}/#/coaching/${t}`, created: i.created, note: i.note || '' }));
+  res.json({ clients, invites, coachId: coach?.id || '' });
+});
+admin.post('/users/:id/coaching', (req, res) => {
+  const u = db.users.find((x) => x.id === req.params.id);
+  if (!u) return res.status(404).end();
+  if (req.body?.on) u.coaching = { on: true, since: u.coaching?.since || today() }; else if (u.coaching) u.coaching.on = false;
+  save();
+  res.json({ ok: true });
+});
+// scheda personale nuova per un cliente: si apre nel costruttore dei programmi
+admin.post('/coaching/:id/program', (req, res) => {
+  const u = db.users.find((x) => x.id === req.params.id);
+  if (!u || !isClient(u)) return res.status(404).json({ error: 'Cliente non trovato' });
+  const p = { id: newId(), title: `Scheda di ${String(u.name || '').split(/\s+/)[0]}`, subtitle: 'Coaching online', kind: 'base', level: 'Personale', weeks: 4, description: '', cover: '', published: true, clientId: u.id, workouts: [] };
+  db.programs.push(p);
+  if (!u.activeProgramId || !db.programs.some((x) => x.id === u.activeProgramId && x.clientId === u.id)) u.activeProgramId = p.id;
+  save();
+  res.json(p);
+});
 // legge subito le email tornate indietro (di solito lo fa da solo ogni mattina)
 admin.post('/bounces/run', async (req, res) => { db.lastBounces = ''; await runBounces(); res.json({ bounced: Object.keys(db.bounced || {}) }); });
 admin.get('/kalos', (req, res) => {
@@ -1197,7 +1317,7 @@ function trialDue() {
   const t = today(), days = Math.max(1, Number(db.settings.trialDays) || 7);
   // in prova, oppure prova finita da pochi giorni senza abbonamento (email "tutto ok?", se attivata in Impostazioni)
   const ended = (u) => db.settings.afterTrialMail && !hasAccess(u) && !!u.trialUntil && u.trialUntil < t;
-  return db.users.filter((u) => (inTrial(u) || ended(u)) && !u.community?.banned && !isUnsub(u.email)).map((u) => {
+  return db.users.filter((u) => (inTrial(u) || ended(u)) && !isClient(u) && !u.community?.banned && !isUnsub(u.email)).map((u) => {
     const st = mails.dueStage(u, t, days);
     return st && { userId: u.id, stage: st.key, day: st.day, to: u.email, ...mails.render(st.key, mails.firstName(u.name), PUBLIC_URL, db.settings) };
   }).filter(Boolean);
@@ -1340,7 +1460,7 @@ function fuInfo(u) {
 function followupDue() {
   const t = today(), coach = coachUser();
   return db.users.filter((u) => {
-    if (u.id === coach?.id || u.community?.banned || isUnsub(u.email) || inTrial(u)) return false;
+    if (u.id === coach?.id || isClient(u) || u.community?.banned || isUnsub(u.email) || inTrial(u)) return false;
     const seen = (u.lastSeen || u.joined || t).slice(0, 10), f = u.followup || {};
     if (daysBetween(seen, t) <= 3) return false;
     if (Object.values(u.trialMails || {}).some((d) => daysBetween(d, t) < 3)) return false; // appena ricevuta un'email della prova
@@ -1393,7 +1513,7 @@ function coachTick() {
   if (n.hour < 8 || n.hour >= 21) return;
   let changed = false;
   for (const u of db.users) {
-    if (u.id === coach.id || !u.joined || u.joined < db.coachMsgsFrom || u.community?.banned) continue;
+    if (u.id === coach.id || isClient(u) || !u.joined || u.joined < db.coachMsgsFrom || u.community?.banned) continue; // coaching: niente messaggi automatici (parlano della community)
     const day = Math.round((Date.parse(n.date) - Date.parse(u.joined)) / 864e5), sent = (u.coachMsgs ||= {});
     for (const st of COACH_STAGES) {
       if (sent[st.key] || day < st.from) continue;

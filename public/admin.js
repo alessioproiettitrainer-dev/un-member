@@ -118,9 +118,9 @@ function exLadder(id) {
 function render() {
   root.innerHTML = `<div class="adm">
     <header><div class="h1">${esc(S.settings.appName || 'Admin')} <em style="color:var(--accent);font-style:normal">admin</em></div>
-      <div class="tabs">${(S.role === 'owner' ? [['programs', 'Programmi'], ['exercises', 'Esercizi & video'], ['tutorials', 'Tutorial'], ['board', 'Bacheca'], ['users', 'Membri'], ['coaching', 'Coaching'], ['moderation', `Moderazione${S.mod.reports.length ? ` (${S.mod.reports.length})` : ''}`], ['staff', 'Staff'], ['kalos', 'Kalos'], ['email', 'Email'], ['settings', 'Impostazioni']] : [['users', 'Membri'], ['moderation', `Moderazione${S.mod.reports.length ? ` (${S.mod.reports.length})` : ''}`]]).map(([k, l]) => `<button data-tab="${k}" class="${S.tab === k ? 'on' : ''}">${l}</button>`).join('')}</div>
+      <div class="tabs">${(S.role === 'owner' ? [['programs', 'Programmi'], ['exercises', 'Esercizi & video'], ['tutorials', 'Tutorial'], ['board', 'Bacheca'], ['users', 'Membri'], ['funnel', 'Funnel'], ['coaching', 'Coaching'], ['moderation', `Moderazione${S.mod.reports.length ? ` (${S.mod.reports.length})` : ''}`], ['staff', 'Staff'], ['kalos', 'Kalos'], ['email', 'Email'], ['settings', 'Impostazioni']] : [['users', 'Membri'], ['moderation', `Moderazione${S.mod.reports.length ? ` (${S.mod.reports.length})` : ''}`]]).map(([k, l]) => `<button data-tab="${k}" class="${S.tab === k ? 'on' : ''}">${l}</button>`).join('')}</div>
       <span class="muted small">${esc(S.me)}</span><button class="sbtn" data-act="logout">Esci</button>${S.role === 'owner' ? '<a class="sbtn" href="/" target="_blank">Apri app ↗</a>' : ''}</header>
-    ${({ exercises: exercisesView, tutorials: tutorialsView, board: boardView, users: usersView, coaching: coachingView, kalos: kalosView, email: emailView, moderation: moderationView, staff: staffView, settings: settingsView }[S.tab] || programsView)()}
+    ${({ exercises: exercisesView, tutorials: tutorialsView, board: boardView, users: usersView, funnel: funnelView, coaching: coachingView, kalos: kalosView, email: emailView, moderation: moderationView, staff: staffView, settings: settingsView }[S.tab] || programsView)()}
   </div>`;
   if (S.tab === 'moderation') loadModPhotos();
 }
@@ -267,6 +267,44 @@ function dailyTable() {
     <div style="overflow-x:auto"><table class="srct"><tr><th>Giorno</th>${cols.map((k) => `<th>${esc(k)}</th>`).join('')}<th>Totale</th></tr>
     ${days.map((d) => { const n = recent.filter((u) => u.joined === d).length; return `<tr><td>${new Date(d + 'T12:00').toLocaleDateString('it-IT', { weekday: 'short', day: 'numeric', month: 'short' })}</td>${cols.map((k) => `<td>${cell(d, k) || ''}</td>`).join('')}<td><b>${n || ''}</b></td></tr>`; }).join('')}
     <tr><td><b>Totale</b></td>${cols.map((k) => `<td><b>${tot[k]}</b></td>`).join('')}<td><b>${recent.length}</b></td></tr></table></div></details>`;
+}
+// ---- funnel della prova: acceso/spento, passi, statistiche, testi modificabili ----------------------------
+function funnelView() {
+  const F = S.funnel;
+  if (!F) return '<div class="muted">Carico…</div>';
+  const SEG = { zero: 'Mai allenato', some: '1-2 allenamenti', active: '3+ allenamenti' };
+  const CH = { email: '✉️ Email', push: '🔔 Notifica', chat: '💬 Chat' };
+  const pct = (a, b) => (b ? Math.round((100 * a) / b) + '%' : '—');
+  const totT = F.cohorts.reduce((s, c) => s + c.trials, 0), totC = F.cohorts.reduce((s, c) => s + c.conv, 0);
+  return `<div class="card" style="max-width:1000px">
+    <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px"><div class="h2" style="margin:0">Funnel della prova (7 giorni)</div>
+      <button class="sbtn ${F.on ? '' : 'acc'}" data-act="fn-toggle">${F.on ? '⏸ Spegni il funnel' : '▶ Accendi il funnel'}</button></div>
+    <div class="muted small" style="margin-top:6px">${F.on ? `Acceso dal ${esc(F.from)}: vale per chi attiva la prova da quel giorno (gli altri finiscono con le email di prima).` : 'Spento: chi è in prova riceve le email di prima.'}
+      Regola fissa: <b>al massimo un contatto al giorno</b> per persona (email, notifica o chat, compresi "Ci manchi" e promemoria). Si ferma da solo appena si abbona.</div>
+    <div class="row" style="gap:18px;flex-wrap:wrap;margin-top:12px">
+      <div><div class="lbl2">Prove (ultime 16 settimane)</div><b style="font-size:22px">${totT}</b></div>
+      <div><div class="lbl2">Abbonati dalla prova</div><b style="font-size:22px">${totC}</b> <span class="muted">(${pct(totC, totT)})</span></div>
+      <div><div class="lbl2">Hanno guardato i piani</div><b style="font-size:22px">${F.plansViews}</b></div>
+      <div><div class="lbl2">Ancora abbonati dopo 30 / 60 / 90 giorni</div><b>${F.retention.d30.pct}% · ${F.retention.d60.pct}% · ${F.retention.d90.pct}%</b> <span class="muted small">(su ${F.retention.d30.base} / ${F.retention.d60.base} / ${F.retention.d90.base})</span></div>
+      <div><div class="lbl2">Incasso mensile stimato (Kalos)</div><b style="font-size:22px">${F.mrr} €</b></div>
+    </div></div>
+  <div class="card" style="max-width:1000px;margin-top:12px;overflow-x:auto"><div class="lbl2">Passi del funnel</div>
+    <table class="ftab"><tr><th>Giorno</th><th>Canale</th><th>Passo</th><th>Inviati</th><th>Aperti</th><th>Click</th><th>Per tipo (mai / 1-2 / 3+)</th><th></th></tr>
+    ${F.steps.map((s) => `<tr><td>${s.day}</td><td>${CH[s.ch]}</td><td>${esc(s.name)}</td><td>${s.sent}</td><td>${s.ch === 'email' ? pct(s.opened, s.sent) : '—'}</td><td>${s.ch === 'email' ? pct(s.clicked, s.sent) : '—'}</td><td>${s.bySeg.join(' / ')}</td>
+      <td><label class="chk small"><input type="checkbox" data-act="fn-step" data-id="${s.key}" ${F.off[s.key] ? '' : 'checked'}> attivo</label></td></tr>`).join('')}</table>
+    <div class="muted small">"Aperti" è indicativo (alcune app di posta lo segnano da sole), i click sono affidabili. Il giorno 0 parte il benvenuto del coach in chat, col video.</div></div>
+  <div class="card" style="max-width:1000px;margin-top:12px;overflow-x:auto"><div class="lbl2">Per settimana di inizio prova</div>
+    <table class="ftab"><tr><th>Settimana</th><th>Prove</th><th>In corso</th><th>≥1 allen.</th><th>≥3 allen.</th><th>Media allen.</th><th>Visto piani</th><th>Abbonati</th><th>Conv.</th><th>entro 7/14/30 gg</th><th>Conv. chi si allena</th></tr>
+    ${F.cohorts.map((c) => `<tr><td>${esc(c.week)}${c.funnel ? ' <span class="pill">funnel</span>' : ''}</td><td>${c.trials}</td><td>${c.running}</td><td>${c.w1}%</td><td>${c.w3}%</td><td>${c.avgW}</td><td>${c.plans}</td><td>${c.conv}</td><td><b>${c.convPct}%</b></td><td>${c.c7} / ${c.c14} / ${c.c30}</td><td>${c.convActive}%</td></tr>`).join('')}</table></div>
+  <div class="card" style="max-width:1000px;margin-top:12px"><div class="lbl2">Perché non si sono abbonati (email del giorno 8)</div>
+    ${Object.keys(F.reasons).length ? Object.entries(F.reasons).sort((x, y) => y[1] - x[1]).map(([k, n]) => `<div class="small">${esc(F.reasonLabels[k] || k)}: <b>${n}</b></div>`).join('') : '<div class="muted small">Ancora nessuna risposta.</div>'}</div>
+  <div class="card" style="max-width:1000px;margin-top:12px"><div class="lbl2">Testi</div>
+    <div class="muted small">Segnaposto: {nome} · {piani} (prezzi e link presi dalle Impostazioni) · {recensioni} (le frasi vere della landing) · {motivi} (i bottoni del feedback). Una riga da sola tra parentesi quadre, es. [Fai il tuo primo workout], diventa un bottone. Le notifiche usano l'oggetto come titolo.</div>
+    ${F.steps.map((s) => Object.entries(F.texts[s.key]).map(([g, t]) => `<details style="margin-top:8px"><summary class="small" style="cursor:pointer"><b>Giorno ${s.day} · ${CH[s.ch]} · ${esc(s.name)}</b> — ${SEG[g]}${F.custom[s.key]?.[g] ? ' <span class="pill">modificato</span>' : ''}</summary>
+      ${s.ch !== 'chat' ? `<div class="f"><label>${s.ch === 'push' ? 'Titolo' : 'Oggetto'}</label><input type="text" data-fns="${s.key}.${g}" value="${esc(t.subject)}"></div>` : ''}
+      <div class="f"><label>Testo</label><textarea rows="10" data-fnb="${s.key}.${g}">${esc(t.body)}</textarea></div>
+      <div class="row" style="gap:6px"><button class="sbtn acc" data-act="fn-save" data-id="${s.key}.${g}">Salva</button>${s.ch === 'email' ? `<button class="sbtn" data-act="fn-prev" data-id="${s.key}.${g}">👁 Anteprima</button><button class="sbtn" data-act="fn-test" data-id="${s.key}.${g}">Mandami una prova</button>` : ''}${F.custom[s.key]?.[g] ? `<button class="sbtn" data-act="fn-reset" data-id="${s.key}.${g}">Torna al testo di partenza</button>` : ''}</div></details>`).join('')).join('')}
+  </div>`;
 }
 // ---- coaching online: link d'invito, clienti, schede, video, check ----------------------------------
 function coachingView() {
@@ -871,6 +909,7 @@ root.addEventListener('click', async (e) => {
     }
     if (t.dataset.tab) {
       S.tab = t.dataset.tab;
+      if (S.tab === 'funnel') { S.funnel = null; render(); S.funnel = await call('GET', '/api/admin/funnel'); }
       if (S.tab === 'coaching') { S.coaching = null; render(); S.coaching = await call('GET', '/api/admin/coaching'); }
       if (S.tab === 'kalos') { S.kalos = null; render(); S.kalos = await call('GET', '/api/admin/kalos'); }
       if (S.tab === 'email') { S.mail = null; render(); [S.mail, S.kalos] = await Promise.all([call('GET', '/api/admin/mail').catch(() => null), call('GET', '/api/admin/kalos').catch(() => ({ clients: [] }))]); }
@@ -1037,6 +1076,18 @@ root.addEventListener('click', async (e) => {
         await call('POST', `/api/admin/moderation/ban/${t.dataset.id}`, { banned: ban }); S.mod = await call('GET', '/api/admin/moderation');
         toast(ban ? 'Escluso dalla community' : 'Riammesso'); break;
       }
+      case 'fn-toggle': { const on = !S.funnel.on; if (on && !confirm('Accendere il funnel? Da oggi chi attiva la prova riceve la nuova sequenza (un contatto al giorno al massimo).')) return;
+        await call('PUT', '/api/admin/settings', { funnelOn: on }); S.funnel = await call('GET', '/api/admin/funnel'); toast(on ? 'Funnel acceso' : 'Funnel spento'); break; }
+      case 'fn-step': { const off = { ...(S.funnel.off || {}) }; if (t.checked) delete off[t.dataset.id]; else off[t.dataset.id] = true;
+        await call('PUT', '/api/admin/settings', { funnelOff: off }); S.funnel = await call('GET', '/api/admin/funnel'); toast('Salvato'); break; }
+      case 'fn-save': case 'fn-reset': { const [k, g] = t.dataset.id.split('.'), all = structuredClone(S.funnel.custom || {});
+        if (act === 'fn-reset') { if (all[k]) delete all[k][g]; } else {
+          const subj = document.querySelector(`[data-fns="${k}.${g}"]`)?.value || '', body = document.querySelector(`[data-fnb="${k}.${g}"]`)?.value || '';
+          if (!body.trim()) return toast('Il testo è vuoto', true);
+          (all[k] ||= {})[g] = { subject: subj, body }; }
+        await call('PUT', '/api/admin/settings', { funnelTexts: all }); S.funnel = await call('GET', '/api/admin/funnel'); toast(act === 'fn-reset' ? 'Testo di partenza ripristinato' : 'Testo salvato'); break; }
+      case 'fn-prev': { const [k, g] = t.dataset.id.split('.'); const r = await fetch(`/api/admin/funnel/preview?step=${k}&seg=${g}`, { headers: authHeaders() }); const w = window.open('', '_blank'); if (w) { w.document.write(await r.text()); w.document.close(); } return; }
+      case 'fn-test': { const [k, g] = t.dataset.id.split('.'); await call('POST', '/api/admin/funnel/test', { step: k, seg: g }); toast('Email di prova mandata alla Gmail del coach'); return; }
       case 'ci-new': { const r = await call('POST', '/api/admin/coaching/invite', { note: document.getElementById('cinote')?.value || '' }); try { await navigator.clipboard.writeText(r.url); toast('Link creato e copiato: mandalo in privato'); } catch { toast('Link creato'); } S.coaching = await call('GET', '/api/admin/coaching'); break; }
       case 'ci-copy': try { await navigator.clipboard.writeText(t.dataset.url); toast('Link copiato'); } catch { prompt('Copia il link:', t.dataset.url); } return;
       case 'cp-new': { const x = await call('POST', `/api/admin/coaching/${t.dataset.id}/program`, {}); S.programs.push(x); S.tab = 'programs'; S.progId = x.id; S.draft = structuredClone(x); S.dirty = false; S.openWk = {}; render(); window.scrollTo(0, 0); return; }

@@ -7,6 +7,7 @@ const { fetchLowTicketClients, fetchSalesClientsRaw } = require('./kalos');
 const inbox = require('./inbox');
 const mails = require('./mails');
 const followups = require('./followups');
+const funnel = require('./funnel');
 const mailer = require('./mailer');
 const crypto = require('crypto');
 
@@ -917,6 +918,7 @@ admin.get('/live', (req, res) => {
   res.json({ inApp: l.length, inWorkout: l.filter((x) => x.workout).length, users: l });
 });
 admin.put('/settings', (req, res) => {
+  if (req.body?.funnelOn && !db.settings.funnelOn) db.funnelFrom = today(); // il funnel vale per le prove che iniziano da oggi
   db.settings = { ...db.settings, ...req.body };
   save();
   res.json(db.settings);
@@ -1322,7 +1324,7 @@ function trialDue() {
   const t = today(), days = Math.max(1, Number(db.settings.trialDays) || 7);
   // in prova, oppure prova finita da pochi giorni senza abbonamento (email "tutto ok?", se attivata in Impostazioni)
   const ended = (u) => db.settings.afterTrialMail && !hasAccess(u) && !!u.trialUntil && u.trialUntil < t;
-  return db.users.filter((u) => (inTrial(u) || ended(u)) && !isClient(u) && !u.community?.banned && !isUnsub(u.email)).map((u) => {
+  return db.users.filter((u) => (inTrial(u) || ended(u)) && !isClient(u) && !funnelUser(u) && !contactedToday(u) && !u.community?.banned && !isUnsub(u.email)).map((u) => {
     const st = mails.dueStage(u, t, days);
     return st && { userId: u.id, stage: st.key, day: st.day, to: u.email, ...mails.render(st.key, mails.firstName(u.name), PUBLIC_URL, db.settings) };
   }).filter(Boolean);
@@ -1354,17 +1356,178 @@ async function sendOne(m) {
   await mailer.send({ ...m, headers: { 'List-Unsubscribe': `<${link}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' } });
   db.mailDay.count++;
 }
+// ---- un contatto automatico al giorno al massimo (email, notifica o messaggio del coach): regola di Alessio del 3/12
+const contactedToday = (u) => u.lastContact === romeToday();
+const markContact = (u) => { u.lastContact = romeToday(); };
+// funnel della prova attivo per questo utente (solo prove iniziate da quando è stato acceso)
+const funnelUser = (u) => !!db.settings.funnelOn && !!db.funnelFrom && !!u.trialStart && u.trialStart >= db.funnelFrom && !isClient(u) && !u.community?.banned && u.id !== coachUser()?.id;
 const logMail = (entry) => { (db.mailLog ||= []).unshift({ date: new Date().toISOString(), ...entry }); db.mailLog.length = Math.min(db.mailLog.length, 60); };
 let mailBusy = false;
 async function runTrialMails() {
   const due = trialDue(); let sent = 0, failed = 0, lastErr = '';
   for (const m of due) {
     if (!canSendToday()) break;
-    try { await sendOne(m); const u = db.users.find((x) => x.id === m.userId); (u.trialMails ||= {})[m.stage] = today(); sent++; } catch (e) { failed++; lastErr = e.message; }
+    try { await sendOne(m); const u = db.users.find((x) => x.id === m.userId); (u.trialMails ||= {})[m.stage] = today(); markContact(u); sent++; } catch (e) { failed++; lastErr = e.message; }
   }
   logMail({ kind: 'prova', sent, failed, left: trialDue().length, error: lastErr });
   save();
 }
+// ---- funnel della prova (testi e passi in funnel.js) ------------------------------------------------------
+const fsig = (x) => crypto.createHmac('sha256', process.env.UNSUB_SECRET || ADMIN_KEY).update('f:' + x).digest('hex').slice(0, 16);
+const fLink = (step, u, to) => `${PUBLIC_URL}/go/${step}/${u.id}/${fsig(step + u.id)}?to=${encodeURIComponent(to)}`;
+const escH = (t) => String(t || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+// {nome}: se il nome manca, si toglie anche la virgola ("Bella {nome}!" → "Bella!", "{nome}, il primo…" → "Il primo…")
+function fillName(x, nome) {
+  let r = String(x || '');
+  r = nome ? r.replace(/\{nome\}/gi, nome) : r.replace(/ ?\{nome\},? ?/gi, ' ').replace(/^ +/gm, '').replace(/ +([!?.,])/g, '$1');
+  return r.replace(/^[a-zà-ù]/gm, (c) => c.toUpperCase());
+}
+// trasforma il testo del pannello in email: {nome}, {piani}, {recensioni}, {motivi}, [Bottone] su una riga da sola
+function funnelEmail(u, step, seg) {
+  const t = funnel.textFor(step, seg, db.settings), nome = mails.firstName(u.name);
+  const fillN = (x) => fillName(x, nome);
+  const plans = (db.settings.plans || []).filter((p) => p.url && p.title);
+  const revs = String(db.settings.reviewsText || '').split('\n').map((l) => { const i = l.indexOf('|'); return i > 0 ? { n: l.slice(0, i).trim(), t: l.slice(i + 1).trim() } : null; }).filter((r) => r && r.t).slice(0, 3);
+  const target = (label) => (/programm/i.test(label) ? '/#/train' : '/#/');
+  const btnH = (label, href) => `<p style="margin:22px 0"><a href="${escH(href)}" style="background:#ff7a00;color:#ffffff;text-decoration:none;font-weight:bold;padding:13px 22px;border-radius:10px;display:inline-block">${escH(label)}</a></p>`;
+  const html = [], text = [];
+  for (const para of fillN(t.body).split(/\n\s*\n/)) {
+    const p = para.trim();
+    if (!p) continue;
+    const b = p.match(/^\[(.+)\]$/);
+    if (b) { const href = fLink(step, u, target(b[1])); html.push(btnH(b[1], href)); text.push(`${b[1]}: ${href}`); continue; }
+    if (p === '{piani}') {
+      html.push(plans.map((x, i) => `<div style="border:1px solid ${x.best ? '#ff7a00' : '#e3e3e3'};border-radius:12px;padding:12px 14px;margin:8px 0"><b>${escH(x.title)}</b>${x.best ? ' <span style="color:#ff7a00;font-size:12px;font-weight:bold">· consigliato</span>' : ''}<br><span style="font-size:18px;font-weight:bold">${escH(x.price)}</span> <span style="color:#777">${escH(x.period)}</span>${x.note ? `<br><span style="color:#777;font-size:13px">${escH(x.note)}</span>` : ''}<br><a href="${escH(fLink(step, u, 'plan:' + i))}" style="display:inline-block;margin-top:8px;background:${x.best ? '#ff7a00' : '#1a1a1a'};color:#ffffff;text-decoration:none;font-weight:bold;padding:9px 16px;border-radius:9px">Scegli questo piano</a></div>`).join(''));
+      text.push(plans.map((x, i) => `• ${x.title}: ${x.price} ${x.period} → ${fLink(step, u, 'plan:' + i)}`).join('\n'));
+      continue;
+    }
+    if (p === '{motivi}') {
+      html.push(Object.entries(funnel.REASONS).map(([k, l]) => `<a href="${escH(`${PUBLIC_URL}/fb/${u.id}/${fsig('fb' + u.id)}/${k}`)}" style="display:block;margin:6px 0;padding:11px 14px;border:1px solid #e3e3e3;border-radius:10px;color:#1a1a1a;text-decoration:none;font-weight:bold">${escH(l)}</a>`).join(''));
+      text.push(Object.entries(funnel.REASONS).map(([k, l]) => `• ${l}: ${PUBLIC_URL}/fb/${u.id}/${fsig('fb' + u.id)}/${k}`).join('\n'));
+      continue;
+    }
+    if (p.includes('{recensioni}')) {
+      if (!revs.length) continue;
+      html.push(revs.map((r) => `<div style="border-left:3px solid #ff7a00;padding:6px 12px;margin:8px 0;color:#333"><i>"${escH(r.t)}"</i><br><b style="font-size:13px">${escH(r.n)}</b></div>`).join(''));
+      text.push(revs.map((r) => `"${r.t}" (${r.n})`).join('\n'));
+      continue;
+    }
+    html.push(`<p>${escH(p).replace(/\n/g, '<br>')}</p>`); text.push(p);
+  }
+  const pixel = `<img src="${PUBLIC_URL}/o/${step}/${u.id}/${fsig(step + u.id)}.gif" width="1" height="1" alt="" style="display:block;border:0">`;
+  return { subject: fillN(t.subject), body: text.join('\n\n'), htmlBody: `<div style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.6;color:#1a1a1a;max-width:560px">${html.join('')}${pixel}</div>` };
+}
+const fState = (u) => (u.funnel ||= { sent: {}, seg: {}, opened: {}, clicked: {} });
+async function runFunnel() {
+  if (!db.settings.funnelOn) return;
+  const t = today(), coach = coachUser();
+  let sent = 0, failed = 0, lastErr = '';
+  for (const u of db.users) {
+    if (!funnelUser(u) || contactedToday(u)) continue;
+    for (let tries = 0; tries < 2; tries++) { // se un passo si salta (es. niente notifiche) si prova subito il successivo valido
+    const st = funnel.dueStep(u, { today: t, workouts: u.history.length, converted: hasAccess(u) }, db.settings);
+    if (!st) break;
+    const f = fState(u), mark = (how) => { f.sent[st.key] = t; f.seg[st.key] = how || st.seg; };
+    try {
+      if (st.ch === 'email') {
+        if (isUnsub(u.email)) { mark('cancellato'); continue; }
+        if (!canSendToday()) { tries = 9; break; }
+        await sendOne({ to: u.email, ...funnelEmail(u, st.key, st.seg) }); sent++;
+      } else if (st.ch === 'push') {
+        const txt = funnel.textFor(st.key, st.seg, db.settings), nome = mails.firstName(u.name);
+        const ok = await pushTo(u, { title: fillName(txt.subject, nome), body: fillName(txt.body, nome), url: '/#/', tag: 'funnel' }, 'workout');
+        if (!ok) { mark('niente notifiche'); continue; } // senza notifiche attive il passo si salta (non si recupera con un altro canale lo stesso giorno)
+      } else if (st.ch === 'chat') {
+        if (!coach) { mark('niente coach'); continue; }
+        const text = fillName(funnel.textFor(st.key, st.seg, db.settings).body, mails.firstName(u.name));
+        const m = { id: newId(), room: dmKey(coach.id, u.id), from: coach.id, text, ts: Date.now() };
+        db.messages.push(m);
+        pushTo(u, { title: '💬 Alessio ti ha scritto', body: text.slice(0, 120), url: `/#/chat/dm-${coach.id}`, tag: 'coach' }, 'chat');
+      }
+      mark(); markContact(u);
+    } catch (e) { failed++; lastErr = e.message; }
+    break;
+    }
+    save();
+  }
+  if (sent || failed) logMail({ kind: 'funnel', label: 'Funnel prova', sent, failed, error: lastErr });
+}
+// click sui bottoni delle email del funnel (poi apre l'app o il pagamento) e aperture (immagine invisibile)
+app.get('/go/:step/:uid/:sig', (req, res) => {
+  const u = db.users.find((x) => x.id === req.params.uid), ok = u && req.params.sig === fsig(req.params.step + req.params.uid);
+  let to = String(req.query.to || '/#/');
+  const pm = /^plan:(\d+)$/.exec(to), plan = pm && (db.settings.plans || []).filter((p) => p.url && p.title)[Number(pm[1])];
+  if (ok) { const f = fState(u); f.clicked[req.params.step] ||= new Date().toISOString(); if (plan) f.planClick ||= new Date().toISOString(); activityDirty = true; }
+  if (plan) return res.redirect(302, plan.url);
+  if (!/^\/(#\/[\w/-]*)?$/.test(to)) to = '/#/'; // solo pagine dell'app
+  res.redirect(302, PUBLIC_URL + to);
+});
+const GIF = Buffer.from('R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7', 'base64');
+app.get('/o/:step/:uid/:sig.gif', (req, res) => {
+  const u = db.users.find((x) => x.id === req.params.uid);
+  if (u && req.params.sig === fsig(req.params.step + req.params.uid)) { fState(u).opened[req.params.step] ||= new Date().toISOString(); activityDirty = true; }
+  res.set({ 'Content-Type': 'image/gif', 'Cache-Control': 'no-store' }).send(GIF);
+});
+// motivo del mancato acquisto (email del giorno 8): un tocco e basta
+app.get('/fb/:uid/:sig/:reason', (req, res) => {
+  const u = db.users.find((x) => x.id === req.params.uid), r = funnel.REASONS[req.params.reason];
+  if (u && r && req.params.sig === fsig('fb' + req.params.uid)) { fState(u).feedback = { reason: req.params.reason, date: today() }; save(); }
+  res.send(unsubPage('Grazie! 🙏', r ? `Ho segnato: <b>${escH(r)}</b>.<br>Se vuoi dirmi di più, rispondi pure all'email: la leggo io. Daje!` : 'Grazie del feedback!', ''));
+});
+// l'app segnala quando un membro guarda i piani o tocca un piano (per le statistiche del funnel)
+me.post('/event', (req, res) => {
+  const e = String(req.body?.e || ''), f = fState(req.user);
+  if (e === 'plans') f.plansViewed = f.plansViewed || new Date().toISOString(), f.plansViews = (f.plansViews || 0) + 1;
+  if (e === 'plan') f.planClick ||= new Date().toISOString();
+  activityDirty = true;
+  res.json({ ok: true });
+});
+// statistiche del funnel per il pannello: passi, coorti per settimana di inizio prova, motivi, ricavo mensile stimato
+admin.get('/funnel', (req, res) => {
+  const t = today(), trials = db.users.filter((u) => u.trialStart && !isClient(u) && u.id !== coachUser()?.id);
+  const steps = funnel.STEPS.map((s) => {
+    const got = trials.filter((u) => u.funnel?.sent?.[s.key] && !/cancellato|niente/.test(u.funnel.seg?.[s.key] || ''));
+    return { ...s, sent: got.length, opened: got.filter((u) => u.funnel.opened?.[s.key]).length, clicked: got.filter((u) => u.funnel.clicked?.[s.key]).length,
+      bySeg: ['zero', 'some', 'active'].map((g) => got.filter((u) => u.funnel.seg[s.key] === g).length) };
+  });
+  const wk = (d) => { const x = new Date(d + 'T12:00Z'); x.setUTCDate(x.getUTCDate() - ((x.getUTCDay() + 6) % 7)); return x.toISOString().slice(0, 10); };
+  const inTrialWorkouts = (u) => u.history.filter((h) => String(h.date).slice(0, 10) >= u.trialStart && String(h.date).slice(0, 10) <= (u.trialUntil || t)).length;
+  const coh = new Map();
+  for (const u of trials) { const k = wk(u.trialStart); if (!coh.has(k)) coh.set(k, []); coh.get(k).push(u); }
+  const pct = (a, b) => (b ? Math.round((100 * a) / b) : 0);
+  const cohorts = [...coh.entries()].sort((a, b) => b[0].localeCompare(a[0])).slice(0, 16).map(([week, us]) => {
+    const conv = us.filter((u) => u.convertedFromTrial), inDays = (d) => conv.filter((u) => funnel.daysBetween(u.trialStart, u.convertedFromTrial) <= d).length;
+    const w = us.map(inTrialWorkouts);
+    return { week, trials: us.length, running: us.filter(inTrial).length, funnel: us.filter(funnelUser).length, w1: pct(w.filter((x) => x >= 1).length, us.length), w3: pct(w.filter((x) => x >= 3).length, us.length),
+      avgW: us.length ? Math.round((10 * w.reduce((a, b) => a + b, 0)) / us.length) / 10 : 0, plans: us.filter((u) => u.funnel?.plansViewed || u.funnel?.planClick).length,
+      conv: conv.length, convPct: pct(conv.length, us.length), c7: inDays(7), c14: inDays(14), c30: inDays(30),
+      convActive: pct(conv.filter((u) => inTrialWorkouts(u) >= 1).length, w.filter((x) => x >= 1).length) };
+  });
+  const reasons = {};
+  for (const u of trials) if (u.funnel?.feedback) reasons[u.funnel.feedback.reason] = (reasons[u.funnel.feedback.reason] || 0) + 1;
+  // dopo quanti giorni dall'abbonamento hanno ancora accesso (solo chi si è abbonato da almeno quei giorni)
+  const ret = (d) => { const base = trials.filter((u) => u.convertedFromTrial && funnel.daysBetween(u.convertedFromTrial, t) >= d); return { base: base.length, pct: pct(base.filter((u) => u.accessUntil && u.accessUntil >= addWeeks(u.convertedFromTrial, d / 7)).length, base.length) }; };
+  const mrr = Object.values(db.kalos?.clients || {}).filter((c) => c.status === 'attivo').reduce((a, c) => { const n = parseFloat(String(c.plan).replace(',', '.')) || 0; return a + (/anno/.test(c.plan) ? n / 12 : n); }, 0);
+  res.json({ on: !!db.settings.funnelOn, from: db.funnelFrom || '', off: db.settings.funnelOff || {}, steps, cohorts, reasons, reasonLabels: funnel.REASONS,
+    retention: { d30: ret(30), d60: ret(60), d90: ret(90) }, mrr: Math.round(mrr), plansViews: trials.filter((u) => u.funnel?.plansViewed).length,
+    texts: Object.fromEntries(funnel.STEPS.map((s) => [s.key, Object.fromEntries(['zero', 'some', 'active'].filter((g) => funnel.DEFAULTS[s.key][g]).map((g) => [g, funnel.textFor(s.key, g, db.settings)]))])),
+    custom: db.settings.funnelTexts || {} });
+});
+// anteprima di un'email del funnel (si apre dal pannello)
+admin.get('/funnel/preview', (req, res) => {
+  const step = String(req.query.step || ''), seg = String(req.query.seg || 'zero');
+  if (!funnel.DEFAULTS[step]) return res.status(400).end();
+  const m = funnelEmail({ id: 'anteprima', name: String(req.query.nome || 'Marco') }, step, seg);
+  res.send(`<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><body style="margin:0;background:#f2f2f2"><div style="max-width:600px;margin:0 auto;background:#fff;padding:18px 18px 10px"><div style="font:13px Arial;color:#777;border-bottom:1px solid #eee;padding-bottom:8px;margin-bottom:8px">Da: Alessio · UN-MEMBER<br>Oggetto: <b style="color:#111">${escH(m.subject)}</b></div>${m.htmlBody}</div></body>`);
+});
+// email di prova di un passo del funnel, mandata alla Gmail del coach
+admin.post('/funnel/test', async (req, res) => {
+  const step = String(req.body?.step || ''), seg = String(req.body?.seg || 'zero');
+  if (!funnel.DEFAULTS[step]) return res.status(400).json({ error: 'Passo non valido' });
+  const me_ = coachUser() || { id: 'prova', name: 'Alessio', email: process.env.GMAIL_USER };
+  const m = funnelEmail({ ...me_, name: 'Alessio' }, step, seg);
+  try { await mailer.send({ to: process.env.GMAIL_USER, subject: `[PROVA ${step}/${seg}] ${m.subject}`, body: m.body, htmlBody: m.htmlBody }); res.json({ ok: true }); } catch (e) { res.status(500).json({ error: e.message }); }
+});
 // campagne (es. un evento): una email personalizzata con {nome} a un elenco, una volta sola per indirizzo
 async function runCampaigns() {
   for (const c of Object.values(db.campaigns || {})) {
@@ -1378,7 +1541,7 @@ async function runCampaigns() {
         const t = String(x || '').replace(/,?[ \t]*\{nome\}[ \t]*,?[ \t]*/gi, ' ').replace(/ +([!?.,])/g, '$1').replace(/^ +| +$/gm, '');
         return t.charAt(0).toUpperCase() + t.slice(1);
       };
-      try { await sendOne({ to: r.email, subject: fill(c.subject), body: fill(c.body), htmlBody: fill(c.htmlBody) }); r.sent = new Date().toISOString(); } catch (e) { r.error = e.message; }
+      try { await sendOne({ to: r.email, subject: fill(c.subject), body: fill(c.body), htmlBody: fill(c.htmlBody) }); r.sent = new Date().toISOString(); const cu = db.users.find((x) => x.email === r.email); if (cu) markContact(cu); } catch (e) { r.error = e.message; }
       save();
     }
     c.done = new Date().toISOString();
@@ -1468,8 +1631,9 @@ function followupDue() {
   return db.users.filter((u) => {
     if (u.id === coach?.id || isClient(u) || u.community?.banned || isUnsub(u.email) || inTrial(u)) return false;
     const seen = (u.lastSeen || u.joined || t).slice(0, 10), f = u.followup || {};
-    if (daysBetween(seen, t) <= 3) return false;
-    if (Object.values(u.trialMails || {}).some((d) => daysBetween(d, t) < 3)) return false; // appena ricevuta un'email della prova
+    if (daysBetween(seen, t) <= 3 || contactedToday(u)) return false;
+    if (funnelUser(u) && funnel.inFunnel(u, t)) return false; // durante il funnel della prova niente "Ci manchi"
+    if (Object.values(u.trialMails || {}).some((d) => daysBetween(d, t) < 3) || Object.values(u.funnel?.sent || {}).some((d) => daysBetween(d, t) < 3)) return false; // appena ricevuta un'email della prova
     // al massimo 6 "Ci manchi" in tutto, ognuna con un testo diverso: lo stesso testo non arriva mai due volte
     return (f.n || 0) < FU_MAX && (!f.last || daysBetween(f.last, t) >= FU_GAP);
   });
@@ -1482,7 +1646,7 @@ async function runFollowups() {
     const f = (u.followup ||= { n: 0, streak: 0, last: '' });
     const seen = (u.lastSeen || u.joined || '').slice(0, 10);
     if (f.last && seen > f.last) f.streak = 0;
-    try { await sendOne({ to: u.email, hasFooter: true, ...followups.render(f.n || 0, fuInfo(u)) }); f.n = (f.n || 0) + 1; f.streak = (f.streak || 0) + 1; f.last = today(); sent++; } catch (e) { failed++; lastErr = e.message; }
+    try { await sendOne({ to: u.email, hasFooter: true, ...followups.render(f.n || 0, fuInfo(u)) }); f.n = (f.n || 0) + 1; f.streak = (f.streak || 0) + 1; f.last = today(); markContact(u); sent++; } catch (e) { failed++; lastErr = e.message; }
   }
   if (sent || failed) logMail({ kind: 'ci-manchi', label: 'Ci manchi', sent, failed, error: lastErr });
   save();
@@ -1504,7 +1668,7 @@ async function mailTick(force) {
   try {
     await runCampaigns();
     const n = romeNow(), hour = Number(db.settings.trialMailHour ?? 10);
-    if (force || (n.hour >= hour && db.lastTrialMails !== n.date)) { db.lastTrialMails = n.date; await runBounces(); await runTrialMails(); await runFollowups(); }
+    if (force || (n.hour >= hour && db.lastTrialMails !== n.date)) { db.lastTrialMails = n.date; await runBounces(); await runFunnel(); await runTrialMails(); await runFollowups(); }
   } finally { mailBusy = false; }
 }
 setInterval(() => mailTick().catch(() => {}), 5 * 60 * 1000);
@@ -1523,6 +1687,8 @@ function coachTick() {
     const day = Math.round((Date.parse(n.date) - Date.parse(u.joined)) / 864e5), sent = (u.coachMsgs ||= {});
     for (const st of COACH_STAGES) {
       if (sent[st.key] || day < st.from) continue;
+      if (st.key !== 'w' && funnelUser(u)) { sent[st.key] = 'funnel'; changed = true; continue; } // 3° e 6° giorno li fa il funnel
+      if (contactedToday(u)) break; // oggi ha già ricevuto qualcosa: riprova domani (se è ancora nella finestra)
       if (day > st.to || (st.trialOnly && !inTrial(u)) || (st.key !== 'w' && !sent.w)) { sent[st.key] = 'skip'; changed = true; continue; }
       const name = String(u.name || '').trim().split(/\s+/)[0];
       const text = String(db.settings[st.text] || EMPTY.settings[st.text]).replace(/\{nome\}/gi, name).trim();
@@ -1530,7 +1696,7 @@ function coachTick() {
       if (st.video && (db.settings.welcomeVideo || db.settings.welcomeUrl)) m.video = true;
       db.messages.push(m);
       pushTo(u, { title: '💬 Alessio ti ha scritto', body: text.slice(0, 120), url: `/#/chat/dm-${coach.id}`, tag: 'coach' }, 'chat');
-      sent[st.key] = new Date().toISOString(); changed = true;
+      sent[st.key] = new Date().toISOString(); markContact(u); changed = true;
       break; // un messaggio alla volta
     }
   }
@@ -1663,6 +1829,7 @@ async function pushTick() {
   for (const u of db.users) {
     const p = u.push;
     if ((!p?.subs?.length && !p?.ios?.length) || !canUse(u) || n.hour !== (p.hour ?? 9) || p.lastDay === n.date) continue;
+    if (contactedToday(u) || (funnelUser(u) && funnel.dueStep(u, { today: n.date, workouts: u.history.length, converted: hasAccess(u) }, db.settings))) { p.lastDay = n.date; continue; }
     const last = lastWorkoutDate(u), gap = last ? daysBetween(last, n.date) : daysBetween(u.joined, n.date);
     if (last === n.date) continue; // già allenato oggi
     const nome = String(u.name || '').trim().split(/\s+/)[0] || '', train = (u.profile?.trainingDays || [1, 3, 5]).includes(wd);
@@ -1677,7 +1844,7 @@ async function pushTick() {
     }
     if (gap < 3) p.missedRow = 0; // si è allenato di recente: i promemoria "che fine hai fatto" ripartono da capo
     p.lastDay = n.date;
-    if (msg) await pushTo(u, { title: msg.title, body: msg.body, url: '/#/', tag: msg.kind }, msg.kind);
+    if (msg && await pushTo(u, { title: msg.title, body: msg.body, url: '/#/', tag: msg.kind }, msg.kind)) markContact(u);
     save();
   }
 }

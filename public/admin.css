@@ -97,3 +97,7 @@ input[type=search]:focus { border-color: var(--accent); }
 
 .coachrep { display: flex; gap: 6px; align-items: flex-end; margin: 6px 0 10px; }
 .coachrep textarea { flex: 1; min-height: 44px; }
+
+.ftab { border-collapse: collapse; width: 100%; font-size: 13px; margin: 6px 0; }
+.ftab th, .ftab td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line, #2a2a2e); white-space: nowrap; }
+.ftab th { color: var(--muted, #a1a1aa); font-weight: 700; }

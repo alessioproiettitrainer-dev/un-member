@@ -16,3 +16,4 @@ ios/*.xcodeproj/
 ios/build/
 tools/trailer/out/
 landing-dist/
+data/mail-dryrun.jsonl

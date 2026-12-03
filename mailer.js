@@ -2,7 +2,9 @@
 // Le email partono dall'app stessa: risultano inviate dalla casella e restano nella Posta inviata.
 const nodemailer = require('nodemailer');
 
-const configured = () => !!(process.env.GMAIL_USER && process.env.GMAIL_APP_PASSWORD);
+// MAIL_DRYRUN=1 (solo per le prove in locale): niente invio vero, le email finiscono in data/mail-dryrun.jsonl
+const DRY = process.env.MAIL_DRYRUN === '1';
+const configured = () => DRY || !!(process.env.GMAIL_USER && process.env.GMAIL_APP_PASSWORD);
 let transport = null;
 function tx() {
   if (!transport) {
@@ -15,6 +17,7 @@ function tx() {
 }
 
 async function send({ to, subject, body, htmlBody, inReplyTo, references, headers }) {
+  if (DRY) { require('fs').appendFileSync(require('path').join(__dirname, 'data', 'mail-dryrun.jsonl'), JSON.stringify({ at: new Date().toISOString(), to, subject, body, htmlBody }) + '\n'); return; }
   if (!configured()) throw new Error('Mancano GMAIL_USER e GMAIL_APP_PASSWORD su Render');
   const from = `${process.env.MAIL_FROM_NAME || 'Alessio · UN-MEMBER'} <${process.env.GMAIL_USER}>`;
   await tx().sendMail({ from, to, subject, text: body, html: htmlBody, ...(headers ? { headers } : {}), ...(inReplyTo ? { inReplyTo, references: references || inReplyTo } : {}) });

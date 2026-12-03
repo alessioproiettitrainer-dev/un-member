@@ -1191,7 +1191,11 @@ function profileView() {
 }
 
 // ---- piani di abbonamento ---------------------------------------------------------
+// statistiche del funnel: ha guardato i piani / ha toccato un piano (solo per il conteggio, nessun dato in più)
+const planEvent = (e) => { if (ME && ME.id !== 'admin-preview' && !STORE) fetch('/api/me/event', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ e }) }).catch(() => {}); };
+document.addEventListener('click', (ev) => { if (ev.target.closest?.('a.plan')) planEvent('plan'); });
 function plansView() {
+  planEvent('plans');
   page('', `<a class="back" href="#/">‹ Indietro</a><div class="h1">Scegli il tuo <em>piano</em></div>
     <div class="muted" style="margin-bottom:14px">Tocca un piano: si apre la pagina di pagamento. Usa la stessa email dell'app (<b>${esc(ME.email)}</b>): entro 24 ore attiviamo il tuo accesso.</div>
     ${plansHtml()}
@@ -1200,6 +1204,7 @@ function plansView() {
 
 // ---- abbonamento non attivo -----------------------------------------------------
 function paywallView() {
+  if (!STORE && plans().length) planEvent('plans');
   const expired = !!ME.accessUntil, trialOver = !expired && (!!ME.trialUntil || !!ME.trialUsed);
   const days = Number(SETTINGS.trialDays) || 7;
   stopPoll();

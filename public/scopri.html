@@ -276,7 +276,10 @@ footer{border-top:1px solid #1d1d22;padding:28px 0 40px;color:var(--muted);font-
   var q = new URLSearchParams(location.search), keep = new URLSearchParams();
   ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'fbclid', 'ttclid', 'gclid'].forEach(function (k) { if (q.get(k)) keep.set(k, q.get(k)); });
   if (!keep.get('utm_source') && !keep.get('fbclid') && !keep.get('ttclid') && !keep.get('gclid')) { keep.set('utm_source', 'landing'); keep.set('utm_medium', 'web'); }
-  document.querySelectorAll('a.cta').forEach(function (a) { a.href = '/?' + keep.toString() + '#/prova'; });
+  // sul dominio della landing (www.un-member.com) i bottoni portano all'app su app.un-member.com
+  var APP = /(^|\.)un-member\.com$/.test(location.hostname) && !/^app\./.test(location.hostname) ? 'https://app.un-member.com' : '';
+  document.querySelectorAll('a.cta').forEach(function (a) { a.href = APP + '/?' + keep.toString() + '#/prova'; });
+  if (APP) document.querySelectorAll('footer a[href^="/#"]').forEach(function (a) { a.href = APP + a.getAttribute('href'); });
   // bottone fisso in basso sul telefono, dopo la prima schermata
   var st = document.getElementById('sticky');
   addEventListener('scroll', function () { st.classList.toggle('on', scrollY > innerHeight * 0.8 && innerHeight + scrollY < document.body.scrollHeight - 300); }, { passive: true });

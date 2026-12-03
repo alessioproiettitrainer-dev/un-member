@@ -130,6 +130,8 @@ app.get('/thumbs/:name', (req, res) => {
   thumbQ.push({ src, out, done: (ok) => (ok ? send() : res.status(404).end()) });
   thumbNext();
 });
+// dominio: www.un-member.com e un-member.com aprono la landing; app.un-member.com (e il vecchio indirizzo onrender) l'app
+app.get('/', (req, res, next) => (/^(www\.)?un-member\.com$/i.test(req.hostname) ? res.sendFile(path.join(__dirname, 'public', 'scopri.html')) : next()));
 app.use(express.static(path.join(__dirname, 'public')));
 // riconoscimento dei movimenti per il Quality Test (gira sul telefono): libreria da node_modules, niente CDN esterni
 app.use('/vendor/mediapipe', express.static(path.join(__dirname, 'node_modules/@mediapipe/tasks-vision'), { maxAge: '30d' }));

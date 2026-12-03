@@ -501,6 +501,8 @@ function settingsView() {
   return `<div class="panel" style="max-width:620px">
     <div class="f"><label>Nome dell'app</label><input type="text" data-set="appName" value="${esc(st.appName)}"></div>
     <div class="f"><label>Frase sotto il logo</label><input type="text" data-set="tagline" value="${esc(st.tagline)}"></div>
+    <div class="f"><label>"Cosa dicono di noi" (landing /scopri): una recensione per riga, nome | frase</label><textarea data-set="reviewsText" rows="6" placeholder="Alessandro B. | Trovo l'app fantastica, chiara ed esaustiva.">${esc(st.reviewsText || '')}</textarea>
+      <div class="muted small">Solo frasi vere, con l'ok della persona. Vuoto = la sezione non si vede.</div></div>
     <div class="f"><label>Link al sito per comprare l'abbonamento</label><input type="text" data-set="shopUrl" value="${esc(st.shopUrl)}" placeholder="https://tuosito.it/abbonamento">
       <div class="muted small">Ci arriva chi tocca "Abbonati": dalla prova gratuita, dagli allenamenti bloccati e dal profilo.</div></div>
     <div class="f" style="border:1px solid var(--line);border-radius:12px;padding:12px"><label>Piani di abbonamento</label>

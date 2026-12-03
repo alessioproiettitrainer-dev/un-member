@@ -286,6 +286,7 @@ function funnelView() {
       <div><div class="lbl2">Abbonati dalla prova</div><b style="font-size:22px">${totC}</b> <span class="muted">(${pct(totC, totT)})</span></div>
       <div><div class="lbl2">Hanno guardato i piani</div><b style="font-size:22px">${F.plansViews}</b></div>
       <div><div class="lbl2">Ancora abbonati dopo 30 / 60 / 90 giorni</div><b>${F.retention.d30.pct}% · ${F.retention.d60.pct}% · ${F.retention.d90.pct}%</b> <span class="muted small">(su ${F.retention.d30.base} / ${F.retention.d60.base} / ${F.retention.d90.base})</span></div>
+      <div><div class="lbl2">Riattivati con la settimana regalata</div><b style="font-size:22px">${F.reactivated?.n || 0}</b> <span class="muted small">(si sono allenati ${F.reactivated?.trained || 0} · abbonati ${F.reactivated?.conv || 0})</span></div>
       <div><div class="lbl2">Incasso mensile stimato (Kalos)</div><b style="font-size:22px">${F.mrr} €</b></div>
     </div></div>
   <div class="card" style="max-width:1000px;margin-top:12px;overflow-x:auto"><div class="lbl2">Passi del funnel</div>

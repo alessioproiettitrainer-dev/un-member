@@ -1452,6 +1452,20 @@ async function runFunnel() {
   }
   if (sent || failed) logMail({ kind: 'funnel', label: 'Funnel prova', sent, failed, error: lastErr });
 }
+// ---- "te regalo un'altra settimana": link personale per chi ha fatto la prova senza allenarsi (max 2 settimane extra)
+const riprovaLink = (u) => `${PUBLIC_URL}/riprova/${u.id}/${fsig('rp' + u.id)}`;
+app.get('/riprova/:uid/:sig', (req, res) => {
+  const u = db.users.find((x) => x.id === req.params.uid);
+  if (!u || req.params.sig !== fsig('rp' + req.params.uid)) return res.redirect(302, PUBLIC_URL + '/#/');
+  const can = !hasAccess(u) && !isClient(u) && !inTrial(u) && (u.extraWeeks || 0) < 2;
+  if (can) {
+    if (u.funnel) u.funnelPrev = u.funnel;
+    u.funnel = { sent: {}, seg: {}, opened: {}, clicked: {} };
+    u.trialStart = today(); u.trialUntil = addWeeks(today(), 6 / 7); u.extraWeeks = (u.extraWeeks || 0) + 1; u.reactivated = today();
+    save();
+  }
+  res.redirect(302, PUBLIC_URL + '/#/');
+});
 // click sui bottoni delle email del funnel (poi apre l'app o il pagamento) e aperture (immagine invisibile)
 app.get('/go/:step/:uid/:sig', (req, res) => {
   const u = db.users.find((x) => x.id === req.params.uid), ok = u && req.params.sig === fsig(req.params.step + req.params.uid);
@@ -1508,7 +1522,9 @@ admin.get('/funnel', (req, res) => {
   // dopo quanti giorni dall'abbonamento hanno ancora accesso (solo chi si è abbonato da almeno quei giorni)
   const ret = (d) => { const base = trials.filter((u) => u.convertedFromTrial && funnel.daysBetween(u.convertedFromTrial, t) >= d); return { base: base.length, pct: pct(base.filter((u) => u.accessUntil && u.accessUntil >= addWeeks(u.convertedFromTrial, d / 7)).length, base.length) }; };
   const mrr = Object.values(db.kalos?.clients || {}).filter((c) => c.status === 'attivo').reduce((a, c) => { const n = parseFloat(String(c.plan).replace(',', '.')) || 0; return a + (/anno/.test(c.plan) ? n / 12 : n); }, 0);
-  res.json({ on: !!db.settings.funnelOn, from: db.funnelFrom || '', off: db.settings.funnelOff || {}, steps, cohorts, reasons, reasonLabels: funnel.REASONS,
+  const re = trials.filter((u) => u.reactivated);
+  const reactivated = { n: re.length, trained: re.filter((u) => u.history.some((h) => String(h.date).slice(0, 10) >= u.reactivated)).length, conv: re.filter((u) => u.convertedFromTrial && u.convertedFromTrial >= u.reactivated).length };
+  res.json({ on: !!db.settings.funnelOn, from: db.funnelFrom || '', reactivated, off: db.settings.funnelOff || {}, steps, cohorts, reasons, reasonLabels: funnel.REASONS,
     retention: { d30: ret(30), d60: ret(60), d90: ret(90) }, mrr: Math.round(mrr), plansViews: trials.filter((u) => u.funnel?.plansViewed).length,
     texts: Object.fromEntries(funnel.STEPS.map((s) => [s.key, Object.fromEntries(['zero', 'some', 'active'].filter((g) => funnel.DEFAULTS[s.key][g]).map((g) => [g, funnel.textFor(s.key, g, db.settings)]))])),
     custom: db.settings.funnelTexts || {} });
@@ -1536,7 +1552,9 @@ async function runCampaigns() {
       if (r.sent || r.error) continue;
       if (isUnsub(r.email)) { r.error = 'cancellato dalle email'; continue; }
       if (!canSendToday()) return save();
-      const fill = (x) => {
+      const ru = db.users.find((x) => x.email === r.email);
+      const fill0 = (x) => String(x || '').replace(/\{riprova\}/g, ru ? riprovaLink(ru) : PUBLIC_URL + '/#/');
+      const fill = (x) => { x = fill0(x);
         if (r.name) return String(x || '').replace(/\{nome\}/gi, r.name);
         const t = String(x || '').replace(/,?[ \t]*\{nome\}[ \t]*,?[ \t]*/gi, ' ').replace(/ +([!?.,])/g, '$1').replace(/^ +| +$/gm, '');
         return t.charAt(0).toUpperCase() + t.slice(1);

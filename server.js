@@ -109,6 +109,9 @@ const DEFAULT_NUTRITION = { kcal: '', p: 30, c: 40, f: 30, by: 'user', note: '' 
 
 const app = express();
 app.use(express.json({ limit: '2mb' }));
+// video e miniature chiesti dal vecchio indirizzo (app degli store, icone salvate prima del dominio): li mandiamo su
+// app.un-member.com, dove Cloudflare ne tiene una copia → molto meno traffico pagato su Render (0,15 $/GB)
+app.use(['/uploads', '/thumbs'], (req, res, next) => (/\.onrender\.com$/i.test(req.hostname) ? res.redirect(302, 'https://app.un-member.com' + req.originalUrl) : next()));
 app.use('/uploads', express.static(UPLOADS, { maxAge: '7d' }));
 // miniature delle liste: una foto piccola presa dal video (fatta la prima volta e poi tenuta), invece di caricare il video intero
 const THUMBS = path.join(UPLOADS, 'thumbs');

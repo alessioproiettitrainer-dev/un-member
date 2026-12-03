@@ -23,6 +23,7 @@
 - **Server:** Node ≥18 + Express (`server.js`). Database: un file JSON, `data/db.json`, sul disco persistente di Render.
 - **Frontend:** JavaScript vanilla, senza framework né build. È una PWA con service worker.
 - **Hosting:** Render, piano starter con disco. Ogni push su `main` viene pubblicato in automatico in 2-3 minuti.
+- **Dominio** `un-member.com` (Namecheap, comprato il 3/12, DNS: CNAME app/www → un-member.onrender.com, A @ → 216.24.57.1): `www.un-member.com` = landing (server.js manda `/` a scopri.html per www e dominio nudo, che Render reindirizza su www), `app.un-member.com` = app. `PUBLIC_URL`/`APP_URL` = https://app.un-member.com. Il vecchio `un-member.onrender.com` resta attivo (app degli store, link vecchi). Chiave API di Render salvata nell'ambiente della sessione (header iniettato dal proxy su api.render.com): servizio `srv-db9qaue1egvs7388269g`. Prossimi passi proposti: Cloudflare davanti al dominio, landing staccata come sito statico.
 - **Email:** Gmail via nodemailer (SMTP) e imapflow + mailparser per leggere le risposte (`mailer.js`, `inbox.js`).
 - **Kalos:** solo lettura (`kalos.js`).
 - **Video:** mp4 caricati in `data/uploads`. Strumenti di taglio in Python/ffmpeg in `tools/video/` (faster-whisper, opencv).

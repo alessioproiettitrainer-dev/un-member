@@ -1,0 +1,8 @@
+#!/bin/bash
+# landing come sito statico a parte (Render Static Site → www.un-member.com): copia i file da public/
+set -e
+rm -rf landing-dist && mkdir -p landing-dist/img landing-dist/media
+cp public/scopri.html landing-dist/index.html
+cp public/img/coach.webp public/img/prova-*.webp landing-dist/img/
+cp public/media/trailer.mp4 public/media/trailer.jpg landing-dist/media/
+cp public/icon-192.png landing-dist/

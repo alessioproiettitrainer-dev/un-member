@@ -15,3 +15,4 @@ AppStore/
 ios/*.xcodeproj/
 ios/build/
 tools/trailer/out/
+landing-dist/

@@ -277,9 +277,11 @@ footer{border-top:1px solid #1d1d22;padding:28px 0 40px;color:var(--muted);font-
   ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'fbclid', 'ttclid', 'gclid'].forEach(function (k) { if (q.get(k)) keep.set(k, q.get(k)); });
   if (!keep.get('utm_source') && !keep.get('fbclid') && !keep.get('ttclid') && !keep.get('gclid')) { keep.set('utm_source', 'landing'); keep.set('utm_medium', 'web'); }
   // sul dominio della landing (www.un-member.com) i bottoni portano all'app su app.un-member.com
-  var APP = /(^|\.)un-member\.com$/.test(location.hostname) && !/^app\./.test(location.hostname) ? 'https://app.un-member.com' : '';
+  // la landing vive su un sito a parte (www.un-member.com): i bottoni portano all'app su app.un-member.com
+  var APP = /^(app\.un-member\.com|un-member\.onrender\.com|localhost)$/.test(location.hostname) ? '' : 'https://app.un-member.com';
   document.querySelectorAll('a.cta').forEach(function (a) { a.href = APP + '/?' + keep.toString() + '#/prova'; });
-  if (APP) document.querySelectorAll('footer a[href^="/#"]').forEach(function (a) { a.href = APP + a.getAttribute('href'); });
+  if (APP) document.querySelectorAll('footer a[href^="/"]').forEach(function (a) { a.href = APP + a.getAttribute('href'); });
+  window.__APP = APP;
   // bottone fisso in basso sul telefono, dopo la prima schermata
   var st = document.getElementById('sticky');
   addEventListener('scroll', function () { st.classList.toggle('on', scrollY > innerHeight * 0.8 && innerHeight + scrollY < document.body.scrollHeight - 300); }, { passive: true });
@@ -296,7 +298,7 @@ footer{border-top:1px solid #1d1d22;padding:28px 0 40px;color:var(--muted);font-
     requestAnimationFrame(loop);
   })(t0);
   // piani dal pannello (prezzi e note sempre aggiornati)
-  fetch('/api/settings').then(function (r) { return r.json(); }).then(function (s) {
+  fetch((window.__APP || '') + '/api/settings').then(function (r) { return r.json(); }).then(function (s) {
     // recensioni vere dal pannello (Impostazioni): "nome | frase", una per riga
     var revs = String(s.reviewsText || '').split('\n').map(function (l) { var i = l.indexOf('|'); return i > 0 ? { n: l.slice(0, i).trim(), t: l.slice(i + 1).trim() } : null; }).filter(function (r) { return r && r.n && r.t; });
     var esc0 = function (t) { return String(t || '').replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };

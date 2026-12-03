@@ -284,7 +284,7 @@ app.post('/api/auth/logout', (req, res) => {
 
 // ---- contenuti per i membri -------------------------------------------------
 // impostazioni pubbliche (le legge l'app): senza la lista email dei beta tester
-app.get('/api/settings', (req, res) => { const { trialBonus, ...pub } = db.settings; res.json(pub); });
+app.get('/api/settings', (req, res) => { const { trialBonus, ...pub } = db.settings; res.set('Access-Control-Allow-Origin', '*'); res.json(pub); }); // pubblico: lo legge anche la landing (sito a parte)
 // registro degli errori dei telefoni (ultimi 300), per capire i problemi segnalati dai clienti
 app.post('/api/log', express.text({ type: '*/*', limit: '4kb' }), (req, res) => {
   let b = req.body && typeof req.body === 'object' ? req.body : {}; if (typeof req.body === 'string') try { b = JSON.parse(req.body); } catch {}
@@ -1420,7 +1420,8 @@ const infoPage = (title, html) => `<!doctype html><html lang="it"><head><meta ch
 <style>body{margin:0;background:#0c0c0e;color:#f4f4f5;font-family:Arial,Helvetica,sans-serif;padding:20px;line-height:1.55}.c{max-width:720px;margin:0 auto}h1{font-size:26px}h2{font-size:17px;margin-top:26px;color:#ff7a00}p,li{color:#c9c9cf}a{color:#ff7a00}</style></head><body><div class="c">${html}</div></body></html>`;
 const contact = () => escHtml(db.settings.supportEmail || process.env.GMAIL_USER || '');
 // landing della app (link per Instagram, pubblicità, bio): public/scopri.html
-app.get(['/scopri', '/app'], (req, res) => res.sendFile(path.join(__dirname, 'public', 'scopri.html')));
+// ora la landing è un sito a parte su www.un-member.com: i vecchi link /scopri e /app ci portano lì (con gli utm)
+app.get(['/scopri', '/app'], (req, res) => res.redirect(301, 'https://www.un-member.com/' + (req.originalUrl.includes('?') ? req.originalUrl.slice(req.originalUrl.indexOf('?')) : '')));
 app.get('/privacy', (req, res) => res.send(infoPage('Privacy', `<h1>Informativa privacy di UN-MEMBER</h1>
 <p>UN-MEMBER è l'app di allenamento di Alessio Proietti (UN-COACH). Qui trovi quali dati usiamo, perché e come cancellarli. Per qualsiasi domanda: <a href="mailto:${contact()}">${contact()}</a>.</p>
 <h2>Quali dati raccogliamo</h2><ul>

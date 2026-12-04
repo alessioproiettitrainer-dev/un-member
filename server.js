@@ -338,7 +338,7 @@ app.get('/api/programs/:id', member, active, (req, res) => {
   const u = !isAdmin(req) && req.user && req.user.id !== 'admin-preview' ? req.user : null;
   const trial = u && inTrial(u), tw = trial ? stageOf(p, trialWeek(p)) : 0;
   let open = () => true, why = () => '', unlockDate = () => '';
-  if (p.clientId) { /* scheda personale: tutto aperto */ }
+  if (p.clientId) { if (u && u.id === p.clientId && !(u.programStarts ||= {})[p.id]) { u.programStarts[p.id] = today(); save(); } } // scheda personale: tutto aperto, la durata conta da quando la apre
   else if (trial) { open = (wk) => wk === tw; why = () => 'trial'; }
   else if (u && p.kind === 'cycle' && p.startDate) { const cw = stageOf(p, trialWeek(p)); open = (wk) => wk <= cw; why = () => 'cycle'; }
   else if (u && db.settings.dripWeeks !== false) {
@@ -360,7 +360,7 @@ app.get('/api/programs/:id', member, active, (req, res) => {
   // tutorial collegati agli esercizi del programma, per il tasto "Tutorial" nel player
   const tutorials = {};
   for (const t of db.tutorials) if (t.published && t.exerciseId && used.has(t.exerciseId)) tutorials[t.exerciseId] = { id: t.id, title: t.title, videoUrl: t.videoUrl };
-  res.json({ ...summary(p), ...p, workouts, trialWeek: tw, exercises: Object.fromEntries(used), tutorials });
+  res.json({ ...summary(p), ...p, workouts, trialWeek: tw, exercises: Object.fromEntries(used), tutorials, startedOn: (p.clientId && u?.programStarts?.[p.id]) || '' });
 });
 
 // in prova si vede solo il primo tutorial di ogni area (masterclass): gli altri arrivano col lucchetto, senza video
@@ -535,6 +535,12 @@ me.post('/workouts', (req, res) => {
   const okDay = /^\d{4}-\d{2}-\d{2}$/.test(d) && d <= today() && d >= new Date(Date.now() - 14 * 864e5).toISOString().slice(0, 10);
   const when = okDay && d !== today() ? `${d}T12:00:00.000Z` : new Date().toISOString();
   const h = { id: newId(), programId, programTitle, workoutId, workoutTitle, seconds: Number(seconds) || 0, results: results || {}, scores: clean, date: when, ...(req.body?.manual ? { manual: true } : {}) };
+  // scheda compilata a mano (coaching): per ogni esercizio peso e ripetizioni fatte, più una nota
+  const lg = req.body?.log;
+  if (lg && Array.isArray(lg.items)) {
+    const t = (x, n = 40) => String(x ?? '').trim().slice(0, n);
+    h.log = { items: lg.items.slice(0, 60).map((i) => ({ key: t(i.key, 60), exerciseId: t(i.exerciseId), name: t(i.name, 80), load: t(i.load), reps: t(i.reps) })).filter((i) => i.load || i.reps), note: t(lg.note, 1000) };
+  }
   req.user.history.push(h);
   save();
   res.json(h);
@@ -1184,7 +1190,9 @@ admin.get('/coaching', (req, res) => {
     return { id: u.id, name: u.name, email: u.email, since: u.coaching.since, lastSeen: u.lastSeen || '', workouts: u.history.length, lastWorkout: u.history.at(-1)?.date || '',
       waiting: waiting.length, clipsWaiting: waiting.filter((m) => m.clip).length, checkDue: checkDue(u), checks: (u.checks || []).slice(-6).reverse(),
       programs: db.programs.filter((p) => p.clientId === u.id).map((p) => ({ id: p.id, title: p.title, workouts: (p.workouts || []).length })),
-      clips: msgs.filter((m) => m.clip && !m.clipGone).slice(-10).reverse().map((m) => ({ url: `/api/coachclips/${m.clip}`, text: m.text, ts: m.ts })) };
+      clips: msgs.filter((m) => m.clip && !m.clipGone).slice(-10).reverse().map((m) => ({ url: `/api/coachclips/${m.clip}`, text: m.text, ts: m.ts })),
+      logs: u.history.filter((h) => h.log || db.programs.some((p) => p.id === h.programId && p.clientId === u.id)).slice(-12).reverse().map((h) => ({ date: h.date, workout: h.workoutTitle, program: h.programTitle, log: h.log || null, player: !h.manual })),
+      started: Object.fromEntries(db.programs.filter((p) => p.clientId === u.id).map((p) => [p.id, u.programStarts?.[p.id] || ''])) };
   });
   const invites = Object.entries(db.coachInvites || {}).filter(([, i]) => !i.usedBy).map(([t, i]) => ({ token: t, url: `${PUBLIC_URL}/#/coaching/${t}`, created: i.created, note: i.note || '' }));
   res.json({ clients, invites, coachId: coach?.id || '' });
@@ -1200,7 +1208,7 @@ admin.post('/users/:id/coaching', (req, res) => {
 admin.post('/coaching/:id/program', (req, res) => {
   const u = db.users.find((x) => x.id === req.params.id);
   if (!u || !isClient(u)) return res.status(404).json({ error: 'Cliente non trovato' });
-  const p = { id: newId(), title: `Scheda di ${String(u.name || '').split(/\s+/)[0]}`, subtitle: 'Coaching online', kind: 'base', level: 'Personale', weeks: 4, description: '', cover: '', published: true, clientId: u.id, workouts: [] };
+  const p = { id: newId(), title: `Scheda di ${String(u.name || '').split(/\s+/)[0]}`, subtitle: 'Coaching online', kind: 'base', level: 'Personale', weeks: 6, description: '', cover: '', published: true, clientId: u.id, workouts: [] };
   db.programs.push(p);
   if (!u.activeProgramId || !db.programs.some((x) => x.id === u.activeProgramId && x.clientId === u.id)) u.activeProgramId = p.id;
   save();

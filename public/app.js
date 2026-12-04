@@ -610,7 +610,8 @@ async function onChallenge(e) {
 async function trainView() {
   const list = await api('/api/programs');
   if (COACHING()) return page('train', `<div class="h1">La tua <em>scheda</em></div>${trainTabs('programs')}
-    ${list.length ? list.map((p) => programCard(p, p.id === ME.activeProgramId || list.length === 1 ? '<span class="pill ok">Coaching online</span>' : '')).join('')
+    ${list.length ? list.map((p) => `<a class="card schedacard" href="#/p/${p.id}"><span class="pill ok">Coaching online</span><div class="h2" style="margin:10px 0 4px">${esc(p.title)}</div>
+      <div class="muted small">${p.workoutCount} allenament${p.workoutCount === 1 ? 'o' : 'i'}${p.weeks ? ` · ${esc(p.weeks)} settimane` : ''}</div>${p.description ? `<div class="muted small" style="margin-top:6px">${esc(shortDesc(p.description))}</div>` : ''}<div class="go">Apri la scheda ›</div></a>`).join('')
       : '<div class="card"><b>Alessio sta preparando la tua scheda 💪</b><div class="muted small" style="margin-top:4px">Appena è pronta la trovi qui. Intanto scrivigli nella chat Coach per qualsiasi cosa.</div></div>'}`);
   const { current, past, base } = sortPrograms(list);
   const mine = (p) => (p.id === (ME.activeProgramId || (current[0] || base[0])?.id) ? '<span class="pill ok">Il tuo programma</span>' : '');
@@ -668,7 +669,7 @@ async function programView(pid) {
   const isMine = ME.activeProgramId === pid;
   page('train', `<a class="back" href="#/train">‹ Allenamenti</a>
     ${p.cover ? `<div class="prog"><div class="cover" style="background-image:url('${esc(p.cover)}')"></div></div>` : ''}
-    <div class="row"><span class="pill accent">${esc(p.level)}</span>${p.weeks ? `<span class="pill">${esc(p.weeks)} settimane</span>` : ''}${equipPill(p)}${cycleWeek(p) ? `<span class="pill">Settimana ${cycleWeek(p)}</span>` : ''}${fasi && wk ? `<span class="pill">Fase ${wk} di ${stagesOf(p).length}</span>` : ''}</div>
+    <div class="row"><span class="pill accent">${esc(p.level)}</span>${p.clientId && p.weeks ? `<span class="pill">Settimana ${Math.min(Number(p.weeks), Math.floor((Date.now() - new Date((p.startedOn || todayIso()) + 'T00:00').getTime()) / (7 * DAY)) + 1)} di ${esc(p.weeks)}</span>` : p.weeks ? `<span class="pill">${esc(p.weeks)} settimane</span>` : ''}${equipPill(p)}${cycleWeek(p) ? `<span class="pill">Settimana ${cycleWeek(p)}</span>` : ''}${fasi && wk ? `<span class="pill">Fase ${wk} di ${stagesOf(p).length}</span>` : ''}</div>
     <div class="h1">${esc(p.title)}</div>
     ${ytId(p.introUrl) || p.introUrl ? `<button class="introvid" id="introvid" style="margin-top:10px">${ytId(p.introUrl) ? `<img src="https://i.ytimg.com/vi/${ytId(p.introUrl)}/hqdefault.jpg" alt="" loading="lazy" onerror="this.remove()">` : ''}<span class="iv-play">▶</span><span class="iv-lab">Guarda la presentazione</span></button>` : ''}
     <div class="muted pdesc">${esc(p.description)}</div>
@@ -682,6 +683,52 @@ async function programView(pid) {
   document.getElementById('introvid')?.addEventListener('click', () => videoViewer(p.introUrl)); // video presentazione del programma
 }
 
+// ---- coaching: la scheda da compilare (come quella di carta) -----------------------------------------------
+const schedaKey = (pi, bi, ii) => `${pi}.${bi}.${ii}`;
+function schedaHtml(p, w) {
+  const ex = (id) => p.exercises[id] || { name: '?' };
+  const last = ME.history.filter((h) => h.workoutId === w.id && h.programId === p.id && h.log).at(-1);
+  const prev = new Map((last?.log?.items || []).map((i) => [i.key, i]));
+  return `<div class="card schedabox"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:6px"><b>📝 La tua scheda</b>${last ? `<span class="muted small">ultima volta: ${new Date(last.date).toLocaleDateString('it-IT', { day: 'numeric', month: 'short' })}</span>` : ''}</div>
+    <div class="muted small" style="margin:4px 0 10px">Segna peso e ripetizioni che hai fatto. Con 🎥 mandi ad Alessio il video di quell'esercizio per la correzione.</div>
+    ${(w.phases || []).map((ph, pi) => (ph.blocks || []).filter((b) => b.type !== 'video' && (b.items || []).length).map((b) => `<div class="sblk"><div class="sbt">${esc(b.title || ph.title || PHASE_TYPES[ph.type])} <span class="muted small">${esc(blockSummary(b))}</span></div>
+      ${(b.items || []).map((it, ii) => { const k = schedaKey(pi, (ph.blocks || []).indexOf(b), ii), pv = prev.get(k), e = ex(it.exerciseId);
+        return `<div class="srow" data-key="${k}" data-ex="${esc(it.exerciseId)}" data-name="${esc(e.name)}">
+          <button type="button" class="sname" data-demo="${esc(it.exerciseId)}">${thumb(e)}<span><b>${esc(e.name)}</b><span class="muted small">${esc([it.reps || (it.time ? it.time + 's' : ''), it.load].filter(Boolean).join(' · '))}${it.notes ? ` · ${esc(it.notes)}` : ''}</span></span></button>
+          <div class="sins"><input data-f="load" inputmode="decimal" placeholder="${pv?.load ? esc(pv.load) : 'peso'}" aria-label="Peso"><input data-f="reps" placeholder="${pv?.reps ? esc(pv.reps) : 'rip'}" aria-label="Ripetizioni"><label class="btn photobtn sclip" aria-label="Video di questo esercizio">🎥<input type="file" accept="video/*" hidden></label></div></div>`; }).join('')}</div>`).join('')).join('')}
+    <textarea id="snote" rows="2" placeholder="Note per Alessio (come ti sei sentito, dolori, cosa è stato difficile…)"></textarea>
+    <button class="btn primary block" id="ssave" style="margin-top:10px">✓ Salva allenamento</button>
+    <div class="muted small" style="text-align:center;margin:10px 0 2px">Oppure seguilo con video, timer e voce:</div></div>`;
+}
+function schedaBind(p, w) {
+  const room = ME.coaching?.coachId ? `dm-${ME.coaching.coachId}` : '';
+  $app.querySelectorAll('.sclip input').forEach((inp) => (inp.onchange = async (e) => {
+    const file = e.target.files[0]; e.target.value = '';
+    if (!file || !room) return;
+    const row = inp.closest('.srow'), btn = inp.closest('.sclip');
+    btn.classList.add('busy');
+    try {
+      const small = await shrinkClip(file, (x) => { btn.dataset.p = `${Math.round(x * 100)}%`; });
+      const fd = new FormData();
+      fd.append('file', small, small.type.includes('webm') ? 'video.webm' : 'video.mp4');
+      const vals = [row.querySelector('[data-f=load]').value, row.querySelector('[data-f=reps]').value].filter(Boolean).join(' × ');
+      fd.append('text', `🎥 ${row.dataset.name} · ${w.title}${vals ? ` (${vals})` : ''}`);
+      await api(`/api/community/chat/${room}/clip`, 'POST', fd);
+      toast('Video mandato ad Alessio 💪');
+    } catch (err) { toast(err.message, true); }
+    btn.classList.remove('busy'); delete btn.dataset.p;
+  }));
+  document.getElementById('ssave').onclick = async (e) => {
+    const items = [...$app.querySelectorAll('.srow')].map((r) => ({ key: r.dataset.key, exerciseId: r.dataset.ex, name: r.dataset.name, load: r.querySelector('[data-f=load]').value.trim(), reps: r.querySelector('[data-f=reps]').value.trim() })).filter((i) => i.load || i.reps);
+    const note = document.getElementById('snote').value.trim();
+    if (!items.length && !note) return toast('Scrivi almeno un peso o le ripetizioni', true);
+    e.target.disabled = true;
+    try {
+      ME.history.push(await api('/api/me/workouts', 'POST', { programId: p.id, programTitle: p.title, workoutId: w.id, workoutTitle: w.title, seconds: 0, results: {}, scores: [], manual: true, date: todayIso(), log: { items, note } }));
+      toast('Allenamento salvato 💪'); location.hash = '#/';
+    } catch (err) { toast(err.message, true); e.target.disabled = false; }
+  };
+}
 async function workoutView(pid, wid) {
   const p = await getProgram(pid);
   const w = p.workouts.find((x) => x.id === wid);
@@ -701,7 +748,8 @@ async function workoutView(pid, wid) {
     ${mySubs.length ? `<div class="card subcard"><b>Le tue varianti</b><div class="muted small">Le hai scelte tu nel player con "più facile / più difficile":</div>
       ${mySubs.map((id) => `<div class="small" style="margin-top:6px">${esc(ex(subs[id]).name)} <span class="muted">al posto di</span> ${esc(ex(id).name)}</div>`).join('')}
       <button class="btn block" style="margin-top:10px" id="resetsubs">↺ Torna agli esercizi originali</button></div>` : ''}
-    <div class="blocklist">${(w.phases || []).map((ph) => `<div class="ph">${esc(ph.title || PHASE_TYPES[ph.type])}</div>` + (ph.blocks || []).map((b) => `
+    ${p.clientId ? schedaHtml(p, w) : ''}
+    <div class="blocklist" ${p.clientId ? 'hidden' : ''}>${(w.phases || []).map((ph) => `<div class="ph">${esc(ph.title || PHASE_TYPES[ph.type])}</div>` + (ph.blocks || []).map((b) => `
       <div class="bl"><div style="font-weight:800">${esc(b.title || '')} <span class="muted small">${esc(blockSummary(b))}</span></div>
       ${b.type === 'video' ? '<div class="ex"><div class="thumb" style="display:grid;place-items:center">▶</div><div>Video da seguire</div></div>' : ''}
       ${(b.items || []).map((it) => `<button class="ex" data-demo="${esc(it.exerciseId)}">${thumb(ex(it.exerciseId))}<div style="flex:1"><b>${esc(it.reps || (it.time ? it.time + 's' : ''))}</b> ${esc(ex(it.exerciseId).name)}</div><span class="demo-go">▶</span></button>`).join('')}</div>`).join('')).join('')}</div>
@@ -710,6 +758,7 @@ async function workoutView(pid, wid) {
     <button class="btn block" style="margin-top:10px" id="markdone">✓ Segna come fatto</button>
     <div class="muted small" style="text-align:center;margin-top:6px">Ti sei allenato seguendo la scheda senza il player? Segnalo qui, anche in un giorno passato.</div>`);
   document.getElementById('markdone').onclick = () => markDone(p, w);
+  if (p.clientId) schedaBind(p, w);
   document.getElementById('introvid')?.addEventListener('click', () => videoViewer(w.introUrl));
   // tocca un esercizio: si apre la sua demo in loop con la descrizione
   $app.querySelectorAll('[data-demo]').forEach((b) => (b.onclick = () => {

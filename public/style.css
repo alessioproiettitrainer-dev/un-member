@@ -767,3 +767,17 @@ body.qt-open { overflow: hidden; }
 .cclip { display: block; width: 100%; max-width: 240px; max-height: 300px; border-radius: 12px; background: #000; margin: 4px 0; }
 .coachhint { padding: 6px 12px 0; text-align: center; }
 .clipbtn.busy::after { content: attr(data-p); font-size: 11px; margin-left: 4px; }
+
+/* coaching: scheda da compilare */
+.schedacard { display: block; text-decoration: none; color: inherit; margin-bottom: 12px; }
+.schedacard .go { color: var(--accent); font-weight: 800; margin-top: 10px; }
+.schedabox .sblk { margin: 12px 0; }
+.schedabox .sbt { font-weight: 800; margin-bottom: 6px; }
+.srow { display: grid; gap: 6px; padding: 8px 0; border-top: 1px solid var(--line); }
+.srow .sname { display: flex; align-items: center; gap: 10px; background: none; border: 0; color: inherit; text-align: left; padding: 0; font: inherit; }
+.srow .sname .thumb { width: 48px; height: 48px; flex: none; }
+.srow .sname > span { display: grid; }
+.srow .sins { display: grid; grid-template-columns: 1fr 1fr auto; gap: 6px; }
+.srow .sins input { min-width: 0; }
+.sclip.busy::after { content: attr(data-p); font-size: 11px; margin-left: 4px; }
+#snote { width: 100%; margin-top: 10px; }

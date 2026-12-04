@@ -329,6 +329,8 @@ function coachingView() {
       <button class="sbtn" data-act="cc-off" data-id="${esc(c.id)}">Togli dal coaching</button></div>
     <div class="coachrep"><textarea rows="2" placeholder="Scrivi a ${esc(c.name)}…" data-crtext="${esc(c.id)}"></textarea><button class="sbtn acc" data-act="coach-reply" data-id="${esc(c.id)}">Invia nella chat</button></div>
     ${c.clips.length ? `<div class="lbl2" style="margin-top:8px">Ultimi video (si cancellano dopo 30 giorni)</div><div class="row" style="gap:8px;flex-wrap:wrap">${c.clips.map((v) => `<div style="width:180px"><video src="${esc(v.url)}#t=0.1" controls playsinline preload="metadata" style="width:100%;border-radius:10px;background:#000"></video><div class="muted small">${when(v.ts)}${v.text ? ` · ${esc(v.text)}` : ''}</div></div>`).join('')}</div>` : ''}
+    ${c.logs?.length ? `<details style="margin-top:8px" open><summary class="small" style="cursor:pointer"><b>Allenamenti fatti</b> · ultimo ${when(c.logs[0].date)}</summary>${c.logs.map((h) => `<div class="small" style="margin:8px 0;padding:8px 10px;border-left:3px solid #555"><b>${when(h.date)}</b> · ${esc(h.workout || '')}${h.player ? ' <span class="muted">(col player)</span>' : ''}
+      ${h.log ? `<br>${h.log.items.map((i) => `${esc(i.name)}: <b>${esc([i.load && (/[a-z]/i.test(i.load) ? i.load : i.load + ' kg'), i.reps && i.reps + ' rip'].filter(Boolean).join(' × '))}</b>`).join(' · ')}${h.log.note ? `<br><i>"${esc(h.log.note)}"</i>` : ''}` : ''}</div>`).join('')}</details>` : ''}
     ${c.checks.length ? `<details style="margin-top:8px"><summary class="small" style="cursor:pointer"><b>Check</b> · ultimo ${when(c.checks[0].date)} (${c.checks.length})</summary>${c.checks.map((k) => `<div class="small" style="margin:8px 0;padding:8px 10px;border-left:3px solid var(--accent)"><b>${when(k.date)}</b><br>${Object.entries(k.answers).map(([q, v]) => `${esc(L[q] || q)}: <b>${esc(v)}</b>`).join(' · ')}${k.photos?.length ? ` · 📷 ${k.photos.length} foto` : ''}</div>`).join('')}</details>` : '<div class="muted small" style="margin-top:6px">Nessun check ancora (il primo arriva dopo 2 settimane).</div>'}
   </div>`).join('')}`;
 }
@@ -651,7 +653,31 @@ function programsView() {
 }
 
 const stagesTxt = (p) => (Array.isArray(p.stages) && p.stages.length ? p.stages.join(', ') : '');
+// elenco clienti del coaching (per assegnare una scheda): si carica una volta quando serve
+function ensureCoachList() {
+  if (S.coachList || S.coachListLoading) return;
+  S.coachListLoading = true;
+  call('GET', '/api/admin/coaching').then((r) => { S.coachList = r.clients.map((c) => ({ id: c.id, name: c.name })); render(); }).catch(() => { S.coachList = []; });
+}
+// scheda di coaching: solo quello che serve (niente tipo, copertina, categoria, attrezzatura)
+function personalEditor(p) {
+  const who = (S.coachList || []).find((c) => c.id === p.clientId);
+  return `<div class="card" style="border-color:var(--accent)"><b>📝 Scheda di coaching</b> per <b>${esc(who?.name || '…')}</b>
+      <div class="muted small">La vede <b>solo lui</b> (in Allenamenti → "La tua scheda"). Può seguirla col player oppure compilarla come una scheda: peso, ripetizioni, note e video per ogni esercizio.</div></div>
+    <div class="grid2"><div class="f"><label>Nome della scheda</label><input type="text" data-b="title" value="${esc(p.title)}" placeholder="es. Scheda di dicembre"></div>
+      <div class="f"><label>Durata (settimane)</label><input type="number" min="1" data-b="weeks" value="${esc(p.weeks)}"><div class="muted small">Conta da quando il cliente la apre la prima volta: in app vede "Settimana 2 di 6".</div></div>
+      <div class="f"><label>Cliente</label><select data-b="clientId">${(S.coachList || []).map((c) => `<option value="${esc(c.id)}" ${c.id === p.clientId ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></div></div>
+    <div class="f"><label>Note per il cliente (facoltativo)</label><textarea data-b="description" placeholder="es. Recupero 90 secondi tra le serie. Se chiudi tutte le ripetizioni, la settimana dopo aumenta il peso.">${esc(p.description)}</textarea></div>
+    <div class="f"><label>Video di spiegazione (facoltativo, link YouTube)</label><input type="text" data-b="introUrl" value="${esc(p.introUrl || '')}" placeholder="https://youtu.be/…"></div>
+    <div class="h2" style="margin-top:22px">Allenamenti della scheda</div>
+    <div class="muted small" style="margin-bottom:8px">Es. "Allenamento A", "Allenamento B": li vede tutti subito e li ripete per tutta la durata. Accanto alle ripetizioni puoi scrivere il <b>carico</b> (es. 16 kg).</div>
+    ${(p.workouts || []).map((w, wi) => workoutEditor(w, wi)).join('')}
+    <button class="sbtn acc" data-act="w-add">+ Aggiungi allenamento</button>
+    <div class="savebar"><button class="sbtn danger" data-act="p-del">Elimina scheda</button><button class="sbtn" data-act="p-dup">Duplica scheda</button><button class="btn primary" data-act="p-save">${S.dirty ? '● ' : ''}Salva scheda</button></div>`;
+}
 function programEditor(p) {
+  ensureCoachList();
+  if (p.clientId) return personalEditor(p);
   return `
     <div class="grid2"><div class="f"><label>Titolo</label><input type="text" data-b="title" value="${esc(p.title)}"></div>
       <div class="f"><label>Sottotitolo</label><input type="text" data-b="subtitle" value="${esc(p.subtitle)}"></div></div>
@@ -672,6 +698,7 @@ function programEditor(p) {
     <div class="f"><label>Descrizione</label><textarea data-b="description">${esc(p.description)}</textarea></div>
     <div class="f"><label>Video presentazione del programma (facoltativo, link YouTube)</label><input type="text" data-b="introUrl" value="${esc(p.introUrl || '')}" placeholder="https://youtu.be/…"></div>
     <label class="chk"><input type="checkbox" data-b="published" ${p.published ? 'checked' : ''}> Pubblicato (visibile agli utenti)</label>
+    ${S.coachList?.length ? `<div class="f" style="margin-top:8px"><label>Oppure: è una scheda per un cliente del coaching?</label><select data-b="clientId"><option value="">No, è un programma per tutti</option>${S.coachList.map((c) => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('')}</select><div class="muted small">Scegli il cliente e salva: diventa la sua scheda personale e la vede solo lui.</div></div>` : ''}
     <div class="h2" style="margin-top:22px">Allenamenti</div>
     ${(p.workouts || []).map((w, wi) => workoutEditor(w, wi)).join('')}
     <button class="sbtn acc" data-act="w-add">+ Aggiungi allenamento</button>
@@ -745,7 +772,7 @@ function blockEditor(b, P) {
     <div class="items"><div class="irow ihdr"><span>Esercizio</span><span>Reps / tempo</span><span>${thirdCol}</span><span>Note</span><span></span></div>
       ${(b.items || []).map((it, ii) => `<div class="irow">
         ${exPick(`data-b="${P}.items.${ii}.exerciseId"`, it.exerciseId)}
-        ${b.type === 'ladder' ? '<span class="muted small">rip dal gradino</span>' : `<input type="text" data-b="${P}.items.${ii}.reps" value="${esc(it.reps)}" placeholder="es. 10 o 8-12">`}
+        ${b.type === 'ladder' ? '<span class="muted small">rip dal gradino</span>' : S.draft?.clientId ? `<span class="row" style="gap:4px;flex-wrap:nowrap"><input type="text" style="min-width:0" data-b="${P}.items.${ii}.reps" value="${esc(it.reps)}" placeholder="rip"><input type="text" style="min-width:0;width:70px" data-b="${P}.items.${ii}.load" value="${esc(it.load || '')}" placeholder="kg"></span>` : `<input type="text" data-b="${P}.items.${ii}.reps" value="${esc(it.reps)}" placeholder="es. 10 o 8-12">`}
         ${b.type === 'intervals' ? `<input type="number" min="0" data-b="${P}.items.${ii}.time" value="${esc(it.time ?? '')}" placeholder="${esc(b.work || '')}">`
           : b.type === 'emom' ? `<span class="row" style="gap:6px;flex-wrap:nowrap"><label class="chk" title="Esegui nello stesso minuto dell'esercizio sopra"><input type="checkbox" data-b="${P}.items.${ii}.samePrev" ${it.samePrev ? 'checked' : ''} ${ii === 0 ? 'disabled' : ''}> con sopra</label>
               <input type="number" style="width:70px" title="Ladder di questo esercizio: rip in più a ogni giro" data-b="${P}.items.${ii}.ladderStep" value="${esc(it.ladderStep ?? '')}" placeholder="+rip"></span>` : '<span></span>'}

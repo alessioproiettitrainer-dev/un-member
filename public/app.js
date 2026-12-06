@@ -657,29 +657,29 @@ function trainIntro(base, current) {
 async function programView(pid) {
   const p = await getProgram(pid);
   const done = new Set(ME.history.filter((h) => h.programId === pid).map((h) => h.workoutId));
-  const wk = curUnit(p), fasi = stagesOf(p).length > 0;
+  const wk = p.clientId ? 0 : curUnit(p), fasi = !p.clientId && stagesOf(p).length > 0;
   const tw = p.kind === 'cycle' && p.trialWeek ? Number(p.trialWeek) : 0; // in prova, nel mensile la settimana aperta va in cima
   const byWeek = new Map();
   // nei cicli le settimane future non compaiono proprio
   for (const w of p.workouts.filter((x) => !(x.locked && x.lockReason === 'cycle'))) {
-    const k = w.week ? Number(w.week) : 0;
+    const k = w.week && !p.clientId ? Number(w.week) : 0; // scheda personale: un unico elenco "Allenamenti"
     if (!byWeek.has(k)) byWeek.set(k, []);
     byWeek.get(k).push(w);
   }
   const isMine = ME.activeProgramId === pid;
   page('train', `<a class="back" href="#/train">‹ Allenamenti</a>
     ${p.cover ? `<div class="prog"><div class="cover" style="background-image:url('${esc(p.cover)}')"></div></div>` : ''}
-    <div class="row"><span class="pill accent">${esc(p.level)}</span>${p.clientId && p.weeks ? `<span class="pill">Settimana ${Math.min(Number(p.weeks), Math.floor((Date.now() - new Date((p.startedOn || todayIso()) + 'T00:00').getTime()) / (7 * DAY)) + 1)} di ${esc(p.weeks)}</span>` : p.weeks ? `<span class="pill">${esc(p.weeks)} settimane</span>` : ''}${equipPill(p)}${cycleWeek(p) ? `<span class="pill">Settimana ${cycleWeek(p)}</span>` : ''}${fasi && wk ? `<span class="pill">Fase ${wk} di ${stagesOf(p).length}</span>` : ''}</div>
+    <div class="row"><span class="pill accent">${esc(p.level)}</span>${p.clientId && p.weeks ? `<span class="pill">Settimana ${Math.min(Number(p.weeks), Math.floor((Date.now() - new Date((p.startedOn || todayIso()) + 'T00:00').getTime()) / (7 * DAY)) + 1)} di ${esc(p.weeks)}</span>` : p.weeks ? `<span class="pill">${esc(p.weeks)} settimane</span>` : ''}${p.clientId ? '' : equipPill(p)}${!p.clientId && cycleWeek(p) ? `<span class="pill">Settimana ${cycleWeek(p)}</span>` : ''}${fasi && wk ? `<span class="pill">Fase ${wk} di ${stagesOf(p).length}</span>` : ''}</div>
     <div class="h1">${esc(p.title)}</div>
     ${ytId(p.introUrl) || p.introUrl ? `<button class="introvid" id="introvid" style="margin-top:10px">${ytId(p.introUrl) ? `<img src="https://i.ytimg.com/vi/${ytId(p.introUrl)}/hqdefault.jpg" alt="" loading="lazy" onerror="this.remove()">` : ''}<span class="iv-play">▶</span><span class="iv-lab">Guarda la presentazione</span></button>` : ''}
     <div class="muted pdesc">${esc(p.description)}</div>
-    <button class="btn ${isMine ? '' : 'primary'} block" style="margin-top:14px" id="setmine" ${isMine ? 'disabled' : ''}>${isMine ? '✓ È il tuo programma' : 'Segui questo programma'}</button>
+    ${p.clientId ? '' : `<button class="btn ${isMine ? '' : 'primary'} block" style="margin-top:14px" id="setmine" ${isMine ? 'disabled' : ''}>${isMine ? '✓ È il tuo programma' : 'Segui questo programma'}</button>`}
     ${[...byWeek].sort((a, b) => (tw ? (b[0] === tw) - (a[0] === tw) : 0) || a[0] - b[0]).map(([k, ws]) => `<div class="h2">${!k ? 'Allenamenti' : fasi ? `Fase ${k}${k === wk ? ' · <em>in corso</em>' : ''}<div class="muted small" style="text-transform:none;font-weight:600;margin-top:2px">${(([a, b]) => (a === b ? `Settimana ${a}` : `Settimane ${a}-${b}`))(stageRange(p, k))}: ripeti questi allenamenti ogni settimana</div>` : `Settimana ${k}${tw && k === tw ? ' · <em>la tua settimana di prova</em>' : k === wk ? ' · <em>questa settimana</em>' : ''}`}</div>` + ws.map((w, i) => (w.locked ? `
       <a class="wo locked" href="#/w/${pid}/${w.id}"><div class="num">🔒</div>
         <div><div class="t">${esc(w.title)}</div><div class="muted small">${lockText(w)}</div></div><div class="go">›</div></a>` : `
       <a class="wo ${done.has(w.id) ? 'done' : ''}" href="#/w/${pid}/${w.id}"><div class="num">${done.has(w.id) ? '✓' : i + 1}</div>
         <div><div class="t">${esc(w.title)}${w.optional ? ' <span class="pill opt">Opzionale</span>' : ''}</div><div class="muted small">~${Math.round(estimateSeconds(w) / 60)} min${w.introUrl ? ' · ▶ video' : ''}${w.description ? ` · ${esc(shortDesc(w.description))}` : ''}</div></div><div class="go">›</div></a>`)).join('')).join('')}`);
-  document.getElementById('setmine').onclick = async () => { ME = await api('/api/me', 'PUT', { activeProgramId: pid }); toast('Programma impostato'); programView(pid); };
+  if (document.getElementById('setmine')) document.getElementById('setmine').onclick = async () => { ME = await api('/api/me', 'PUT', { activeProgramId: pid }); toast('Programma impostato'); programView(pid); };
   document.getElementById('introvid')?.addEventListener('click', () => videoViewer(p.introUrl)); // video presentazione del programma
 }
 
@@ -691,7 +691,8 @@ function schedaHtml(p, w) {
   const prev = new Map((last?.log?.items || []).map((i) => [i.key, i]));
   return `<div class="card schedabox"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:6px"><b>📝 La tua scheda</b>${last ? `<span class="muted small">ultima volta: ${new Date(last.date).toLocaleDateString('it-IT', { day: 'numeric', month: 'short' })}</span>` : ''}</div>
     <div class="muted small" style="margin:4px 0 10px">Segna peso e ripetizioni che hai fatto. Con 🎥 mandi ad Alessio il video di quell'esercizio per la correzione.</div>
-    ${(w.phases || []).map((ph, pi) => (ph.blocks || []).filter((b) => b.type !== 'video' && (b.items || []).length).map((b) => `<div class="sblk"><div class="sbt">${esc(b.title || ph.title || PHASE_TYPES[ph.type])} <span class="muted small">${esc(blockSummary(b))}</span></div>
+    ${(w.phases || []).filter((ph) => ph.type !== 'workout').map((ph) => { const names = (ph.blocks || []).flatMap((b) => (b.items || []).map((it) => ex(it.exerciseId).name)); return names.length ? `<div class="muted small" style="margin:6px 0"><b>${esc(ph.title || PHASE_TYPES[ph.type])}:</b> ${esc(names.join(' · '))}</div>` : ''; }).join('')}
+    ${(w.phases || []).map((ph, pi) => ph.type !== 'workout' ? '' : (ph.blocks || []).filter((b) => b.type !== 'video' && (b.items || []).length).map((b) => `<div class="sblk"><div class="sbt">${esc(b.title || ph.title || PHASE_TYPES[ph.type])} <span class="muted small">${esc(blockSummary(b))}</span></div>
       ${(b.items || []).map((it, ii) => { const k = schedaKey(pi, (ph.blocks || []).indexOf(b), ii), pv = prev.get(k), e = ex(it.exerciseId);
         return `<div class="srow" data-key="${k}" data-ex="${esc(it.exerciseId)}" data-name="${esc(e.name)}">
           <button type="button" class="sname" data-demo="${esc(it.exerciseId)}">${thumb(e)}<span><b>${esc(e.name)}</b><span class="muted small">${esc([it.reps || (it.time ? it.time + 's' : ''), it.load].filter(Boolean).join(' · '))}${it.notes ? ` · ${esc(it.notes)}` : ''}</span></span></button>

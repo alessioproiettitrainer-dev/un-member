@@ -31,7 +31,7 @@ export function blockSummary(b) {
     }
     case 'amrap': return `AMRAP ${b.cap || 0} min`;
     case 'fortime': return `AFAP · ${b.rounds || 1} round${b.cap ? ` · cap ${b.cap} min` : ''}`;
-    case 'intervals': return `${b.rounds || 1} round · ${b.work || 0}s lavoro / ${b.rest || 0}s recupero`;
+    case 'intervals': return `${b.rounds || 1} round · ${b.work || 0}s lavoro${Number(b.rest) ? ` / ${b.rest}s recupero` : ''}`;
     case 'ladder': { const f = Number(b.from) || 1, t = Number(b.to) || 10; return `Ladder ${f}→${t}${b.updown ? `→${f}${b.peak === 'double' ? ' (punta doppia)' : ''}` : ''}${b.rest ? ` · ${b.rest}s recupero` : ''}`; }
     case 'video': return `Video${b.minutes ? ` · ${b.minutes} min` : ''}`;
     case 'rest': return `Pausa ${Number(b.seconds) || 0}s`;
@@ -202,4 +202,26 @@ export function embedUrl(url, { loop = false } = {}) {
   m = u.match(/vimeo\.com\/(?:video\/)?(\d+)/);
   if (m) return `https://player.vimeo.com/video/${m[1]}${loop ? '?autoplay=1&muted=1&loop=1&background=1' : ''}`;
   return '';
+}
+
+// ---- programmi a livelli -------------------------------------------------------
+// Un esercizio può avere 4 livelli: it.levels = [{exerciseId, reps}, …] (dal più facile), it.fam = famiglia (es. "H").
+// Il membro sceglie il livello di tutto il programma (all) e, se vuole, uno diverso per famiglia (fam).
+export const LEVEL_NAMES = ['Delta', 'Gamma', 'Beta', 'Alpha'];
+export const levelNames = (p) => (Array.isArray(p?.levelNames) && p.levelNames.length ? p.levelNames : LEVEL_NAMES);
+export const isLeveled = (p) => (p?.workouts || []).some((w) => (w.phases || []).some((ph) => (ph.blocks || []).some((b) => (b.items || []).some((it) => (it.levels || []).some((l) => l?.exerciseId)))));
+// livello scelto per un esercizio (0-3); se a quel livello manca l'esercizio si scende al primo che c'è
+export function levelOf(it, choice = {}) {
+  const want = it.fam && choice.fam && choice.fam[it.fam] !== undefined ? choice.fam[it.fam] : choice.all || 0;
+  for (let i = want; i >= 0; i--) if (it.levels?.[i]?.exerciseId) return i;
+  return 0;
+}
+// restituisce l'allenamento con gli esercizi del livello scelto (l'originale resta uguale)
+export function withLevels(w, choice = {}) {
+  if (!w?.phases) return w;
+  return { ...w, phases: w.phases.map((ph) => ({ ...ph, blocks: (ph.blocks || []).map((b) => ({ ...b, items: (b.items || []).map((it) => {
+    if (!(it.levels || []).some((l) => l?.exerciseId)) return it;
+    const i = levelOf(it, choice), l = it.levels[i];
+    return { ...it, exerciseId: l.exerciseId, reps: l.reps !== undefined && l.reps !== '' ? l.reps : it.reps, lvl: i };
+  }) })) })) };
 }

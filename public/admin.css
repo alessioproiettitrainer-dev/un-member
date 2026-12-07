@@ -101,3 +101,7 @@ input[type=search]:focus { border-color: var(--accent); }
 .ftab { border-collapse: collapse; width: 100%; font-size: 13px; margin: 6px 0; }
 .ftab th, .ftab td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line, #2a2a2e); white-space: nowrap; }
 .ftab th { color: var(--muted, #a1a1aa); font-weight: 700; }
+/* programmi a livelli */
+.lvedit { display: grid; grid-template-columns: 70px repeat(4, 1fr); gap: 6px; margin: 2px 0 12px 14px; padding: 8px; border-left: 3px solid var(--accent, #ff7a00); background: rgba(255,122,0,.05); border-radius: 8px; }
+.lvedit .f { margin: 0; } .lvedit input[type=text] { margin-top: 4px; }
+@media (max-width: 700px) { .lvedit { grid-template-columns: 1fr 1fr; } }

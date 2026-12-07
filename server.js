@@ -356,7 +356,7 @@ app.get('/api/programs/:id', member, active, (req, res) => {
     const reason = why(wk);
     return { id: w.id, title: w.title, week: w.week, optional: !!w.optional, locked: true, lockReason: reason, unlockOn: reason === 'drip' ? unlockDate(wk) : reason === 'cycle' ? addWeeks(p.startDate, stageStart(p, wk) - 1) : '', phases: [] };
   });
-  for (const w of workouts) for (const ph of w.phases || []) for (const b of ph.blocks || []) for (const it of b.items || []) add(it.exerciseId);
+  for (const w of workouts) for (const ph of w.phases || []) for (const b of ph.blocks || []) for (const it of b.items || []) { add(it.exerciseId); for (const l of it.levels || []) if (l?.exerciseId) add(l.exerciseId); }
   // tutorial collegati agli esercizi del programma, per il tasto "Tutorial" nel player
   const tutorials = {};
   for (const t of db.tutorials) if (t.published && t.exerciseId && used.has(t.exerciseId)) tutorials[t.exerciseId] = { id: t.id, title: t.title, videoUrl: t.videoUrl };
@@ -516,6 +516,14 @@ me.put('/', (req, res) => {
   if (typeof req.body.name === 'string' && req.body.name.trim()) u.name = req.body.name.trim();
   if (req.body.profile) u.profile = { ...u.profile, ...req.body.profile };
   if (typeof req.body.activeProgramId === 'string') u.activeProgramId = req.body.activeProgramId;
+  // programmi a livelli (Delta/Gamma/Beta/Alpha): livello di tutto il programma + quelli scelti esercizio per esercizio
+  const lv = req.body.levels;
+  if (lv && typeof lv.programId === 'string' && db.programs.some((p) => p.id === lv.programId)) {
+    const n = (x) => Math.max(0, Math.min(3, Math.round(Number(x) || 0)));
+    const fam = {};
+    for (const [k, v] of Object.entries(lv.fam || {}).slice(0, 40)) if (/^[\w-]{1,20}$/.test(k)) fam[k] = n(v);
+    (u.levels ||= {})[lv.programId] = { all: n(lv.all), fam };
+  }
   const n = req.body.nutrition;
   if (n && (u.nutrition?.by !== 'coach')) {
     const p = Number(n.p), c = Number(n.c), f = Number(n.f);

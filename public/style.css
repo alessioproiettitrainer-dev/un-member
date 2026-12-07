@@ -781,3 +781,11 @@ body.qt-open { overflow: hidden; }
 .srow .sins input { min-width: 0; }
 .sclip.busy::after { content: attr(data-p); font-size: 11px; margin-left: 4px; }
 #snote { width: 100%; margin-top: 10px; }
+/* programmi a livelli (Delta/Gamma/Beta/Alpha) */
+.lvcard{margin-top:14px}
+.lvchips{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:10px 0 4px}
+.lvchips button{background:var(--card2,#1d1d22);color:var(--text,#eee);border:1px solid #2c2c33;border-radius:10px;padding:8px 4px;font:inherit;font-weight:800;font-size:13px;text-transform:uppercase;letter-spacing:.5px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:1px}
+.lvchips button small{font-size:10px;opacity:.6;font-weight:700}
+.lvchips button.on{background:var(--accent);border-color:var(--accent);color:#111}
+.lvchips.sm{margin:-2px 0 10px 0;gap:4px}
+.lvchips.sm button{padding:5px 2px;font-size:11px;border-radius:8px}

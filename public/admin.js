@@ -1,4 +1,4 @@
-import { BLOCK_TYPES, PHASE_TYPES, blockSummary, embedUrl, emomIntervals, emomRounds, emomSlotCount, estimateSeconds, setPace } from './engine.js';
+import { LEVEL_NAMES, BLOCK_TYPES, PHASE_TYPES, blockSummary, embedUrl, emomIntervals, emomRounds, emomSlotCount, estimateSeconds, setPace } from './engine.js';
 
 const root = document.getElementById('admin');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -698,6 +698,7 @@ function programEditor(p) {
     <div class="f"><label>Descrizione</label><textarea data-b="description">${esc(p.description)}</textarea></div>
     <div class="f"><label>Video presentazione del programma (facoltativo, link YouTube)</label><input type="text" data-b="introUrl" value="${esc(p.introUrl || '')}" placeholder="https://youtu.be/…"></div>
     <label class="chk"><input type="checkbox" data-b="published" ${p.published ? 'checked' : ''}> Pubblicato (visibile agli utenti)</label>
+    <label class="chk"><input type="checkbox" data-b="levelsOn" ${p.levelsOn ? 'checked' : ''}> Programma a livelli (${LEVEL_NAMES.join(' / ')}): ogni esercizio ha 4 varianti, il membro sceglie il livello per tutto il programma o esercizio per esercizio</label>
     ${S.coachList?.length ? `<div class="f" style="margin-top:8px"><label>Oppure: è una scheda per un cliente del coaching?</label><select data-b="clientId"><option value="">No, è un programma per tutti</option>${S.coachList.map((c) => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('')}</select><div class="muted small">Scegli il cliente e salva: diventa la sua scheda personale e la vede solo lui.</div></div>` : ''}
     <div class="h2" style="margin-top:22px">Allenamenti</div>
     ${(p.workouts || []).map((w, wi) => workoutEditor(w, wi)).join('')}
@@ -777,11 +778,22 @@ function blockEditor(b, P) {
           : b.type === 'emom' ? `<span class="row" style="gap:6px;flex-wrap:nowrap"><label class="chk" title="Esegui nello stesso minuto dell'esercizio sopra"><input type="checkbox" data-b="${P}.items.${ii}.samePrev" ${it.samePrev ? 'checked' : ''} ${ii === 0 ? 'disabled' : ''}> con sopra</label>
               <input type="number" style="width:70px" title="Ladder di questo esercizio: rip in più a ogni giro" data-b="${P}.items.${ii}.ladderStep" value="${esc(it.ladderStep ?? '')}" placeholder="+rip"></span>` : '<span></span>'}
         <input type="text" data-b="${P}.items.${ii}.notes" value="${esc(it.notes)}" placeholder="opzionale">
-        <span class="acts">${mover(`${P}.items.${ii}`)}</span></div>`).join('')}
+        <span class="acts">${mover(`${P}.items.${ii}`)}</span></div>${!S.draft?.levelsOn ? '' : (it.levels || []).length ? levelsEditor(`${P}.items.${ii}`, it) : `<button class="sbtn ghost" style="margin:0 0 8px 14px" data-act="lv-add" data-path="${P}.items.${ii}">+ 4 livelli</button>`}`).join('')}
     </div>
     <button class="sbtn" style="margin-top:8px" data-act="i-add" data-path="${P}">+ Esercizio</button></div>`}`;
 }
 
+// programmi a livelli: sotto ogni esercizio le 4 varianti (vuoto = si usa il livello sotto); la famiglia (es. H) fa ricordare la scelta del membro
+const levelsEditor = (P, it) => `<div class="lvedit"><div class="f"><label>Famiglia</label><input type="text" data-b="${P}.fam" value="${esc(it.fam || '')}" placeholder="es. H"></div>
+  ${LEVEL_NAMES.map((n, i) => `<div class="f"><label>${i + 1} · ${n}</label>${exPick(`data-b="${P}.levels.${i}.exerciseId"`, it.levels?.[i]?.exerciseId || '', '— come sotto —')}<input type="text" data-b="${P}.levels.${i}.reps" value="${esc(it.levels?.[i]?.reps || '')}" placeholder="rip (vuoto = come sopra)"></div>`).join('')}</div>`;
+// al salvataggio l'esercizio "principale" diventa il livello 1, così le versioni vecchie dell'app vedono comunque qualcosa
+function syncLevels(p) {
+  for (const w of p.workouts || []) for (const ph of w.phases || []) for (const b of ph.blocks || []) for (const it of b.items || []) {
+    if (!Array.isArray(it.levels)) continue;
+    it.levels = Array.from({ length: 4 }, (_, i) => ({ exerciseId: it.levels[i]?.exerciseId || '', reps: it.levels[i]?.reps || '' }));
+    if (it.levels[0].exerciseId) it.exerciseId = it.levels[0].exerciseId;
+  }
+}
 const mover = (P) => `<button class="sbtn ghost" data-act="mv-up" data-path="${P}">↑</button><button class="sbtn ghost" data-act="mv-down" data-path="${P}">↓</button><button class="sbtn ghost danger" data-act="rm" data-path="${P}">✕</button>`;
 
 // ---- utilità sui percorsi tipo "workouts.0.phases.1.blocks.2" -----------------
@@ -789,7 +801,8 @@ function getPath(obj, path) { return path.split('.').reduce((o, k) => o?.[k], ob
 function setPath(obj, path, val) {
   const ks = path.split('.');
   const last = ks.pop();
-  const o = ks.reduce((x, k) => x[k], obj);
+  // crea i pezzi mancanti (es. items.0.levels.2.exerciseId su un esercizio senza livelli)
+  const o = ks.reduce((x, k, i) => (x[k] ??= /^\d+$/.test(ks[i + 1] ?? last) ? [] : {}), obj);
   o[last] = val;
 }
 function parentOf(path) {
@@ -963,7 +976,7 @@ root.addEventListener('click', async (e) => {
         toast('Esercizio salvato'); break; }
       case 'ex-del': if (!confirm('Eliminare questo esercizio?')) return; await call('DELETE', `/api/admin/exercises/${S.exId}`); S.exercises = await call('GET', '/api/admin/exercises'); S.exId = null; break;
       case 'p-new': { const x = await call('POST', '/api/admin/programs', {}); S.programs.push(x); S.progId = x.id; S.draft = structuredClone(x); S.dirty = false; render(); window.scrollTo(0, 0); return; }
-      case 'p-save': { const x = await call('PUT', `/api/admin/programs/${S.draft.id}`, S.draft); S.programs = S.programs.map((y) => (y.id === x.id ? x : y)); S.dirty = false; toast('Programma salvato'); break; }
+      case 'p-save': { syncLevels(S.draft); const x = await call('PUT', `/api/admin/programs/${S.draft.id}`, S.draft); S.programs = S.programs.map((y) => (y.id === x.id ? x : y)); S.dirty = false; toast('Programma salvato'); break; }
       case 'p-dup': {
         // copia completa (allenamenti, fasi, blocchi, esercizi) con id nuovi; "Vol. 1" diventa "Vol. 2", nascosta ai membri finché non la pubblichi
         if (S.dirty && !confirm('Ci sono modifiche non salvate: verranno copiate anche quelle nel nuovo programma. Continuare?')) return;
@@ -1057,6 +1070,7 @@ root.addEventListener('click', async (e) => {
         const { arr, i } = parentOf(path);
         arr.splice(i + 1, 0, JSON.parse(JSON.stringify(arr[i]), (k, v) => (k === 'id' ? uid() : v))); S.dirty = true; break;
       }
+      case 'lv-add': getPath(S.draft, path).levels = Array.from({ length: 4 }, () => ({ exerciseId: '', reps: '' })); S.dirty = true; break;
       case 'i-add': getPath(S.draft, path).items.push({ exerciseId: '', reps: '', notes: '' }); S.dirty = true; break;
       case 'mv-up': case 'mv-down': case 'rm': {
         const { arr, i } = parentOf(path);

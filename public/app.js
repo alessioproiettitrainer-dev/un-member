@@ -1,4 +1,4 @@
-import { blockSummary, embedUrl, estimateSeconds, fmt, PHASE_TYPES, setPace } from './engine.js';
+import { blockSummary, embedUrl, estimateSeconds, fmt, PHASE_TYPES, setPace, withLevels, levelNames, isLeveled } from './engine.js';
 import { playerOpen, startPlayer, stopPlayer } from './player.js';
 import { FOODS } from './foods.js';
 import { qualityTest, QT_EX, qtPoints } from './qtest.js';
@@ -121,7 +121,14 @@ async function pushAsk(el) {
 }
 async function refreshMe() { try { ME = await api('/api/me'); meAt = Date.now(); } catch {} }
 const progCache = new Map();
-const getProgram = async (id) => progCache.get(id) || progCache.set(id, await api(`/api/programs/${id}`)).get(id);
+// programmi a livelli: gli allenamenti si vedono già con gli esercizi del livello scelto (l'originale resta in _raw)
+const myLevels = (p) => ME?.levels?.[p.id] || { all: 0, fam: {} };
+const relevel = (p) => { p._raw ||= p.workouts; p.leveled = isLeveled({ workouts: p._raw }); p.workouts = p.leveled ? p._raw.map((w) => withLevels(w, myLevels(p))) : p._raw; return p; };
+const getProgram = async (id) => progCache.get(id) || progCache.set(id, relevel(await api(`/api/programs/${id}`))).get(id);
+async function saveLevels(p, choice) {
+  ME = await api('/api/me', 'PUT', { levels: { programId: p.id, ...choice } });
+  relevel(p);
+}
 
 function brand(size = 28) {
   return SETTINGS.logo ? `<img src="${esc(SETTINGS.logo)}" alt="${esc(SETTINGS.appName)}" style="height:${size + 8}px;display:block">` : `<div class="brand" style="font-size:${size}px">${esc(SETTINGS.appName)}</div>`;
@@ -673,6 +680,10 @@ async function programView(pid) {
     <div class="h1">${esc(p.title)}</div>
     ${ytId(p.introUrl) || p.introUrl ? `<button class="introvid" id="introvid" style="margin-top:10px">${ytId(p.introUrl) ? `<img src="https://i.ytimg.com/vi/${ytId(p.introUrl)}/hqdefault.jpg" alt="" loading="lazy" onerror="this.remove()">` : ''}<span class="iv-play">▶</span><span class="iv-lab">Guarda la presentazione</span></button>` : ''}
     <div class="muted pdesc">${esc(p.description)}</div>
+    ${p.leveled ? (() => { const c = myLevels(p), nf = Object.values(c.fam || {}).filter((v) => v !== (c.all || 0)).length; return `<div class="card lvcard"><b>Il tuo livello</b>
+      <div class="muted small">Vale per tutto il programma. Dentro ogni allenamento puoi cambiarlo anche esercizio per esercizio.</div>
+      <div class="lvchips">${levelNames(p).map((n, i) => `<button data-lvall="${i}" class="${(c.all || 0) === i ? 'on' : ''}"><small>${i + 1}</small>${esc(n)}</button>`).join('')}</div>
+      ${nf ? `<div class="muted small">Su ${nf} esercizi hai scelto un livello diverso. Toccando un livello qui sopra tornano tutti uguali.</div>` : ''}</div>`; })() : ''}
     ${p.clientId ? '' : `<button class="btn ${isMine ? '' : 'primary'} block" style="margin-top:14px" id="setmine" ${isMine ? 'disabled' : ''}>${isMine ? '✓ È il tuo programma' : 'Segui questo programma'}</button>`}
     ${[...byWeek].sort((a, b) => (tw ? (b[0] === tw) - (a[0] === tw) : 0) || a[0] - b[0]).map(([k, ws]) => `<div class="h2">${!k ? 'Allenamenti' : fasi ? `Fase ${k}${k === wk ? ' · <em>in corso</em>' : ''}<div class="muted small" style="text-transform:none;font-weight:600;margin-top:2px">${(([a, b]) => (a === b ? `Settimana ${a}` : `Settimane ${a}-${b}`))(stageRange(p, k))}: ripeti questi allenamenti ogni settimana</div>` : `Settimana ${k}${tw && k === tw ? ' · <em>la tua settimana di prova</em>' : k === wk ? ' · <em>questa settimana</em>' : ''}`}</div>` + ws.map((w, i) => (w.locked ? `
       <a class="wo locked" href="#/w/${pid}/${w.id}"><div class="num">🔒</div>
@@ -681,6 +692,7 @@ async function programView(pid) {
         <div><div class="t">${esc(w.title)}${w.optional ? ' <span class="pill opt">Opzionale</span>' : ''}</div><div class="muted small">~${Math.round(estimateSeconds(w) / 60)} min${w.introUrl ? ' · ▶ video' : ''}${w.description ? ` · ${esc(shortDesc(w.description))}` : ''}</div></div><div class="go">›</div></a>`)).join('')).join('')}`);
   if (document.getElementById('setmine')) document.getElementById('setmine').onclick = async () => { ME = await api('/api/me', 'PUT', { activeProgramId: pid }); toast('Programma impostato'); programView(pid); };
   document.getElementById('introvid')?.addEventListener('click', () => videoViewer(p.introUrl)); // video presentazione del programma
+  $app.querySelectorAll('[data-lvall]').forEach((b) => (b.onclick = async () => { try { await saveLevels(p, { all: Number(b.dataset.lvall), fam: {} }); toast(`Livello ${levelNames(p)[b.dataset.lvall]} per tutto il programma`); programView(pid); } catch (err) { toast(err.message, true); } }));
 }
 
 // ---- coaching: la scheda da compilare (come quella di carta) -----------------------------------------------
@@ -742,7 +754,8 @@ async function workoutView(pid, wid) {
   const mySubs = [...used].filter((id) => subs[id] && p.exercises[subs[id]]);
   page('train', `<a class="back" href="#/p/${pid}">‹ ${esc(p.title)}</a>
     <div class="h1">${esc(w.title)}</div>
-    <div class="row" style="margin:8px 0 14px"><span class="pill accent">~${Math.round(estimateSeconds(w) / 60)} min</span></div>
+    <div class="row" style="margin:8px 0 14px"><span class="pill accent">~${Math.round(estimateSeconds(w) / 60)} min</span>${p.leveled ? `<span class="pill">Livello ${esc(levelNames(p)[myLevels(p).all || 0])}</span>` : ''}</div>
+    ${p.leveled ? '<div class="muted small" style="margin:-6px 0 12px">Sotto ogni esercizio scegli il livello che fa per te: Delta è il più facile, Alpha il più difficile.</div>' : ''}
     <a class="btn primary block" href="#/play/${pid}/${wid}" style="margin-bottom:14px">▶ Inizia allenamento</a>
     ${ytId(w.introUrl) || w.introUrl ? `<button class="introvid" id="introvid">${ytId(w.introUrl) ? `<img src="https://i.ytimg.com/vi/${ytId(w.introUrl)}/hqdefault.jpg" alt="" loading="lazy" onerror="this.remove()">` : ''}<span class="iv-play">▶</span><span class="iv-lab">Guarda la spiegazione</span></button>` : ''}
     ${w.description ? `<div class="card wdesc"><b>Come funziona</b><div class="txt">${esc(w.description)}</div></div>` : ''}
@@ -753,7 +766,7 @@ async function workoutView(pid, wid) {
     <div class="blocklist" ${p.clientId ? 'hidden' : ''}>${(w.phases || []).map((ph) => `<div class="ph">${esc(ph.title || PHASE_TYPES[ph.type])}</div>` + (ph.blocks || []).map((b) => `
       <div class="bl"><div style="font-weight:800">${esc(b.title || '')} <span class="muted small">${esc(blockSummary(b))}</span></div>
       ${b.type === 'video' ? '<div class="ex"><div class="thumb" style="display:grid;place-items:center">▶</div><div>Video da seguire</div></div>' : ''}
-      ${(b.items || []).map((it) => `<button class="ex" data-demo="${esc(it.exerciseId)}">${thumb(ex(it.exerciseId))}<div style="flex:1"><b>${esc(it.reps || (it.time ? it.time + 's' : ''))}</b> ${esc(ex(it.exerciseId).name)}</div><span class="demo-go">▶</span></button>`).join('')}</div>`).join('')).join('')}</div>
+      ${(b.items || []).map((it) => `<button class="ex" data-demo="${esc(it.exerciseId)}">${thumb(ex(it.exerciseId))}<div style="flex:1"><b>${esc(it.reps || (it.time ? it.time + 's' : ''))}</b> ${esc(ex(it.exerciseId).name)}${it.notes ? `<div class="muted small">${esc(it.notes)}</div>` : ''}</div><span class="demo-go">▶</span></button>${it.lvl !== undefined && it.fam ? `<div class="lvchips sm">${levelNames(p).map((n, i) => (it.levels[i]?.exerciseId ? `<button data-fam="${esc(it.fam)}" data-lv="${i}" class="${it.lvl === i ? 'on' : ''}" title="${esc(ex(it.levels[i].exerciseId).name)}">${esc(n)}</button>` : '')).join('')}</div>` : ''}`).join('')}</div>`).join('')).join('')}</div>
     <div style="height:16px"></div><a class="btn primary block" href="#/play/${pid}/${wid}">▶ Inizia allenamento</a>
     ${(() => { const last = ME.history.filter((h) => h.workoutId === wid && h.programId === p.id).at(-1); return last ? `<div class="muted small" style="text-align:center;margin-top:10px">✓ L'hai già fatto ${new Date(last.date).toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' })}</div>` : ''; })()}
     <button class="btn block" style="margin-top:10px" id="markdone">✓ Segna come fatto</button>
@@ -771,6 +784,11 @@ async function workoutView(pid, wid) {
       ${e.cues ? `<div class="muted" style="margin-top:10px">${esc(e.cues)}</div>` : ''}${e.muscles ? `<div class="small" style="margin-top:8px"><b style="color:var(--accent)">Muscoli:</b> ${esc(e.muscles)}</div>` : ''}</div>`;
     m.onclick = (ev) => { if (ev.target === m || ev.target.closest('[data-close]')) m.remove(); };
     document.body.append(m);
+  }));
+  // livello di un esercizio: vale per tutta la sua famiglia nel programma (es. tutti gli swing/snatch)
+  $app.querySelectorAll('[data-lv]').forEach((b) => (b.onclick = async () => {
+    const c = myLevels(p);
+    try { await saveLevels(p, { all: c.all || 0, fam: { ...(c.fam || {}), [b.dataset.fam]: Number(b.dataset.lv) } }); workoutView(pid, wid); } catch (err) { toast(err.message, true); }
   }));
   const rs = document.getElementById('resetsubs');
   if (rs) rs.onclick = () => { for (const id of mySubs) delete subs[id]; try { localStorage.setItem('subs', JSON.stringify(subs)); } catch {} toast('Esercizi originali ripristinati'); workoutView(pid, wid); };

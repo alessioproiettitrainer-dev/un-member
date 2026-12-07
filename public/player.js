@@ -131,7 +131,7 @@ export async function startPlayer(root, program, workout, opts) {
   P = {
     root, p: program, w: workout, steps, opts, idx: 0, running: true, endAt: 0, swStart: 0, swAcc: 0, remaining: 0,
     started: Date.now(), ladderStart: {}, focus: 0, lastBeep: null, amrap: {}, fortime: {}, scores: {}, awaiting: false, g: null, lastTick: performance.now(),
-    subs: store.get('subs', {}), voice: store.get('voice', true), full: false, tz: Number(store.get('tz', 0)) || 0,
+    subs: store.get('subs', {}), voice: store.get('voice', true), full: !!store.get('full', false), tz: Number(store.get('tz', 0)) || 0,
   };
   // iPhone (iOS 17+): voce e bip si sentono anche col tasto silenzioso attivo
   try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch {}
@@ -515,11 +515,12 @@ function render() {
     : afterIt ? `<span>${esc(afterIt.reps || (afterIt.time ? afterIt.time + ' sec' : ''))}</span><b>${esc(exOf(afterIt.exerciseId).name)}</b>` : `<b>${esc(after.trim())}</b>`;
   const afterPill = after ? `<div class="nextcard">${afterVid ? `<video class="athumb" src="${esc(afterVid)}#t=1" muted playsinline disableremoteplayback x-webkit-airplay="deny" preload="metadata"></video>` : '<div class="athumb"></div>'}<div class="atxt">${afterTxt}</div></div>` : '';
   const oldVideos = [...P.root.querySelectorAll('video')];
+  if (P.full) return renderFull({ s, g, items, fe, focusItem, mode, bs, pos }, oldVideos);
   P.root.innerHTML = `<div class="player tz${P.tz} ${mode === 'rest' ? 'resting' : mode === 'soon' ? 'soon' : ''}">
     <div class="p-top">
       <button class="icon" data-act="close" aria-label="Chiudi">✕</button>
       <div class="ttl">${s.pause && s.nextBlock && s.nextBlock !== s.block ? `<small>Recupero · poi ${esc(s.nextPhase || s.phase)}</small>${esc(s.nextBlock)}` : `<small>${esc(s.phase)}</small>${esc(s.block)}`}</div>
-      <span class="row" style="gap:6px"><button class="icon" data-act="tv" aria-label="Guarda sulla TV">📺</button><button class="icon tz" data-act="tz" aria-label="Grandezza del testo">A<small>${['', '+', '++'][P.tz]}</small></button>
+      <span class="row" style="gap:6px"><button class="icon" data-act="full" aria-label="Schermo intero">⛶</button><button class="icon" data-act="tv" aria-label="Guarda sulla TV">📺</button><button class="icon tz" data-act="tz" aria-label="Grandezza del testo">A<small>${['', '+', '++'][P.tz]}</small></button>
       <button class="icon ${P.voice ? 'on' : ''}" data-act="voice" aria-label="Voce">${P.voice ? '🔊' : '🔈'}</button></span>
     </div>
     <div class="p-scroll">
@@ -551,6 +552,37 @@ function render() {
   if (cur) cur.parentElement.scrollLeft = cur.offsetLeft - (cur.parentElement.clientWidth - cur.offsetWidth) / 2;
   checkAutoplay();
   updateClock();
+}
+// Schermo intero: il video riempie il telefono, sopra solo tempo, ripetizioni e nome.
+// I tasti compaiono con un tocco e spariscono dopo 4 s; "Fatto" resta sempre quando serve. Nel recupero schermo nero.
+function renderFull({ s, g, items, fe, focusItem, mode, bs, pos }, oldVideos) {
+  const rest = (s.rest && !s.ready) || mode === 'rest';
+  const vsrc = (e) => e.videoV || e.videoBox || e.video;
+  const vid = (e) => vsrc(e) ? `<video src="${esc(vsrc(e))}" autoplay muted loop playsinline disableremoteplayback x-webkit-airplay="deny" preload="auto"></video>` : '<div></div>';
+  const split = g && !g.finished && splitOf(s);
+  const media = rest ? '' : `<div class="fsv ${split ? 'split' : ''}">${split ? items.map((it) => vid(exOf(it.exerciseId))).join('') : vid(fe)}</div>`;
+  const rp = (it) => it.reps || (it.time ? it.time + 's' : '');
+  const label = split ? items.map((it) => `${rp(it) ? `<b>${esc(rp(it))}</b> ` : ''}${esc(exOf(it.exerciseId).name)}`).join('<br>') : `${rp(focusItem) ? `<b>${esc(rp(focusItem))}</b> ` : ''}${esc(fe.name)}`;
+  const done = s.kind === 'manual' ? 'next' : g && !g.finished && !s.emom ? 'gnext' : '';
+  P.root.innerHTML = `<div class="player fs ${rest ? 'resting' : ''} ${P.ui ? 'ui' : ''}">
+    ${media}
+    <div class="fs-top"><button class="icon" data-act="close" aria-label="Chiudi">✕</button><button class="icon" data-act="full" aria-label="Vista normale">⤡</button></div>
+    <div class="fs-hud">
+      ${rest ? `<div class="fs-lab">${s.pause ? 'Pausa' : 'Recupero'} · poi</div>` : s.ready ? '<div class="fs-lab">Preparati</div>' : ''}
+      <div class="fs-row"><div><div class="fs-clock" id="clock">${clockText()}</div>
+        <div class="fs-ex">${label}</div></div>
+        ${done && !rest ? `<button class="fs-done" data-act="${done}" aria-label="Fatto">✓</button>` : ''}</div>
+      ${!s.ready && !rest && bs.length > 1 ? `<div class="bar">${bs.map((x, k) => `<i class="${k < pos ? 'done' : k === pos ? 'cur' : ''}"></i>`).join('')}</div>` : ''}
+    </div>
+    <div class="p-ctrl">${controls()}</div>
+  </div>`;
+  keepVideos(oldVideos);
+  checkAutoplay();
+  updateClock();
+}
+function showUi() {
+  P.ui = true; P.root.querySelector('.player.fs')?.classList.add('ui');
+  clearTimeout(P.uiT); P.uiT = setTimeout(() => { if (!P) return; P.ui = false; P.root.querySelector('.player.fs')?.classList.remove('ui'); }, 4000);
 }
 // Riquadro 4:3 come KBMH: i video orizzontali lo riempiono, quelli vecchi verticali stanno interi su fondo nero.
 function fitVideos() {
@@ -601,6 +633,7 @@ function onClick(ev) {
   const note = ev.target.closest('.now .note');
   if (note) return note.classList.toggle('open'); // descrizione: tocca per leggerla tutta
   const t = ev.target.closest('button');
+  if (P?.full && ev.detail && !t?.dataset.act?.startsWith('full')) showUi(); // schermo intero: un tocco mostra i tasti
   if (!t || !P) return;
   ac(); // sblocca l'audio su iOS al primo tocco
   keepAwake(); // un tocco permette di riavviare lo schermo-sempre-acceso se il telefono l'aveva tolto
@@ -619,6 +652,7 @@ function onClick(ev) {
   switch (t.dataset.act) {
     case 'close': if (confirm('Vuoi uscire dall\'allenamento?')) { const o = P.opts; stopPlayer(); o.onExit?.(); } break;
     case 'tv': tvHelp(); break;
+    case 'full': P.full = !P.full; P.ui = false; store.set('full', P.full); render(); break;
     case 'tz': P.tz = (P.tz + 1) % 3; store.set('tz', P.tz); render(); break;
     case 'skipph': {
       // salta tutto il riscaldamento (o il defaticamento): si va al primo passo della parte dopo

@@ -409,7 +409,7 @@ function nextWorkout(p) {
   return pool.slice().sort((a, b) => (counts.get(a.id) || 0) - (counts.get(b.id) || 0))[0];
 }
 // attrezzatura: cosa serve a un programma e cosa ha il membro (dal questionario)
-const EQ_LABEL = { kb1: '1 kettlebell', kb2: '2 kettlebell', trx: 'TRX', bar: 'Sbarra / parallele', band: 'Elastici', bw: 'Corpo libero' };
+const EQ_LABEL = { kb1: '1 kettlebell', kb2: '2 kettlebell', trx: 'TRX', bar: 'Sbarra / parallele', band: 'Elastici', club: 'Clava', bw: 'Corpo libero' };
 const CAT_LABEL = { kettlebell: 'Kettlebell', trx: 'TRX', calisthenics: 'Calisthenics', quick: '20 Minuti Training' };
 const CAT_SUB = { quick: 'Poco tempo? 20 minuti e hai fatto: veloci, intensi, ovunque' };
 const myEquip = () => ME.quiz?.equipment || null;

@@ -130,6 +130,24 @@ async function saveLevels(p, choice) {
   relevel(p);
 }
 
+// scelta del livello prima di iniziare (programma o allenamento), se non l'ha ancora scelto
+const LV_HINT = ['Il più facile: per partire o tornare in forma', 'Hai già un po\' di base', 'Ti alleni da tempo, tecnica sicura', 'Il più difficile: avanzato'];
+const hasLevel = (p) => !!ME?.levels?.[p.id];
+function levelSheet(p, title, done) {
+  const m = document.createElement('div');
+  m.className = 'tutmodal introsheet';
+  m.innerHTML = `<div class="sc-box"><div class="h1" style="font-size:26px;margin-top:0">${title}</div>
+    <div class="muted small" style="margin-bottom:12px">Vale per tutto il programma. Dentro ogni allenamento puoi cambiarlo anche esercizio per esercizio.</div>
+    ${levelNames(p).map((n, i) => `<button class="intro-opt lvpick" data-pick="${i}"><b>${i + 1} · ${esc(n)}</b><div class="muted small">${LV_HINT[i] || ''}</div></button>`).join('')}
+    <button class="btn block" data-close style="margin-top:8px">Annulla</button></div>`;
+  m.onclick = async (ev) => {
+    const b = ev.target.closest('[data-pick]');
+    if (b) { try { await saveLevels(p, { all: Number(b.dataset.pick), fam: {} }); m.remove(); done(); } catch (err) { toast(err.message, true); } return; }
+    if (ev.target === m || ev.target.closest('[data-close]')) m.remove();
+  };
+  document.body.append(m);
+}
+
 function brand(size = 28) {
   return SETTINGS.logo ? `<img src="${esc(SETTINGS.logo)}" alt="${esc(SETTINGS.appName)}" style="height:${size + 8}px;display:block">` : `<div class="brand" style="font-size:${size}px">${esc(SETTINGS.appName)}</div>`;
 }
@@ -690,7 +708,7 @@ async function programView(pid) {
         <div><div class="t">${esc(w.title)}</div><div class="muted small">${lockText(w)}</div></div><div class="go">›</div></a>` : `
       <a class="wo ${done.has(w.id) ? 'done' : ''}" href="#/w/${pid}/${w.id}"><div class="num">${done.has(w.id) ? '✓' : i + 1}</div>
         <div><div class="t">${esc(w.title)}${w.optional ? ' <span class="pill opt">Opzionale</span>' : ''}</div><div class="muted small">~${Math.round(estimateSeconds(w) / 60)} min${w.introUrl ? ' · ▶ video' : ''}${w.description ? ` · ${esc(shortDesc(w.description))}` : ''}</div></div><div class="go">›</div></a>`)).join('')).join('')}`);
-  if (document.getElementById('setmine')) document.getElementById('setmine').onclick = async () => { ME = await api('/api/me', 'PUT', { activeProgramId: pid }); toast('Programma impostato'); programView(pid); };
+  if (document.getElementById('setmine')) document.getElementById('setmine').onclick = async () => { const go = async () => { ME = await api('/api/me', 'PUT', { activeProgramId: pid }); toast('Programma impostato'); programView(pid); }; if (p.leveled && !hasLevel(p)) levelSheet(p, 'Scegli il tuo <em>livello</em>', go); else go(); };
   document.getElementById('introvid')?.addEventListener('click', () => videoViewer(p.introUrl)); // video presentazione del programma
   $app.querySelectorAll('[data-lvall]').forEach((b) => (b.onclick = async () => { try { await saveLevels(p, { all: Number(b.dataset.lvall), fam: {} }); toast(`Livello ${levelNames(p)[b.dataset.lvall]} per tutto il programma`); programView(pid); } catch (err) { toast(err.message, true); } }));
 }
@@ -754,8 +772,9 @@ async function workoutView(pid, wid) {
   const mySubs = [...used].filter((id) => subs[id] && p.exercises[subs[id]]);
   page('train', `<a class="back" href="#/p/${pid}">‹ ${esc(p.title)}</a>
     <div class="h1">${esc(w.title)}</div>
-    <div class="row" style="margin:8px 0 14px"><span class="pill accent">~${Math.round(estimateSeconds(w) / 60)} min</span>${p.leveled ? `<span class="pill">Livello ${esc(levelNames(p)[myLevels(p).all || 0])}</span>` : ''}</div>
-    ${p.leveled ? '<div class="muted small" style="margin:-6px 0 12px">Sotto ogni esercizio scegli il livello che fa per te: Delta è il più facile, Alpha il più difficile.</div>' : ''}
+    <div class="row" style="margin:8px 0 14px"><span class="pill accent">~${Math.round(estimateSeconds(w) / 60)} min</span></div>
+    ${p.leveled ? `<div class="card lvcard"><b>Livello</b><div class="muted small">Per tutta la seduta (e il programma). Sotto ogni esercizio puoi cambiarlo solo per quello: Delta è il più facile, Alpha il più difficile.</div>
+      <div class="lvchips">${levelNames(p).map((n, i) => `<button data-lvall="${i}" class="${(myLevels(p).all || 0) === i ? 'on' : ''}"><small>${i + 1}</small>${esc(n)}</button>`).join('')}</div></div>` : ''}
     <a class="btn primary block" href="#/play/${pid}/${wid}" style="margin-bottom:14px">▶ Inizia allenamento</a>
     ${ytId(w.introUrl) || w.introUrl ? `<button class="introvid" id="introvid">${ytId(w.introUrl) ? `<img src="https://i.ytimg.com/vi/${ytId(w.introUrl)}/hqdefault.jpg" alt="" loading="lazy" onerror="this.remove()">` : ''}<span class="iv-play">▶</span><span class="iv-lab">Guarda la spiegazione</span></button>` : ''}
     ${w.description ? `<div class="card wdesc"><b>Come funziona</b><div class="txt">${esc(w.description)}</div></div>` : ''}
@@ -785,6 +804,9 @@ async function workoutView(pid, wid) {
     m.onclick = (ev) => { if (ev.target === m || ev.target.closest('[data-close]')) m.remove(); };
     document.body.append(m);
   }));
+  $app.querySelectorAll('[data-lvall]').forEach((b) => (b.onclick = async () => { try { await saveLevels(p, { all: Number(b.dataset.lvall), fam: {} }); toast(`Livello ${levelNames(p)[b.dataset.lvall]}`); workoutView(pid, wid); } catch (err) { toast(err.message, true); } }));
+  // prima volta: scegli il livello prima di partire
+  if (p.leveled && !hasLevel(p)) $app.querySelectorAll(`a[href="#/play/${pid}/${wid}"]`).forEach((a) => (a.onclick = (ev) => { ev.preventDefault(); levelSheet(p, 'Con che <em>livello</em> parti?', () => { location.hash = `#/play/${pid}/${wid}`; }); }));
   // livello di un esercizio: vale per tutta la sua famiglia nel programma (es. tutti gli swing/snatch)
   $app.querySelectorAll('[data-lv]').forEach((b) => (b.onclick = async () => {
     const c = myLevels(p);

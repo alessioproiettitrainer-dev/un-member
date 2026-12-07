@@ -686,8 +686,8 @@ function programEditor(p) {
       <div class="f"><label>Fasi (facoltativo): settimane di ogni fase</label><input type="text" data-act-input="stages" value="${esc(stagesTxt(p))}" placeholder="es. 4, 4, 4 = Fase 1, 2 e 3 da 4 settimane">
         <div class="muted small">Con le fasi, nel campo "Fase" di ogni allenamento metti 1, 2, 3…: gli allenamenti di una fase si ripetono ogni settimana per tutta la sua durata, poi si sblocca la fase dopo. Vuoto = settimane normali.</div></div>
       <div class="f"><label>Tipo</label><select data-b="kind"><option value="base" ${p.kind !== 'cycle' ? 'selected' : ''}>Programma fisso (sempre disponibile)</option><option value="cycle" ${p.kind === 'cycle' ? 'selected' : ''}>Programma del mese (dura N settimane da una data)</option></select></div>
-      <div class="f"><label>Categoria (sezione in Allenamenti)</label><select data-b="category">${[['kettlebell', 'Kettlebell'], ['trx', 'TRX'], ['calisthenics', 'Calisthenics'], ['quick', '20 Minuti Training']].map(([v, l]) => `<option value="${v}" ${(p.category || 'kettlebell') === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
-      <div class="f"><label>Mostra anche in</label><div class="row" style="gap:10px;flex-wrap:wrap">${[['kettlebell', 'Kettlebell'], ['trx', 'TRX'], ['calisthenics', 'Calisthenics'], ['quick', '20 Minuti Training']].filter(([v]) => v !== (p.category || 'kettlebell')).map(([v, l]) => `<label class="chk"><input type="checkbox" data-palso="${v}" ${(p.alsoIn || []).includes(v) ? 'checked' : ''}> ${l}</label>`).join('')}</div>
+      <div class="f"><label>Categoria (sezione in Allenamenti)</label><select data-b="category">${PCATS.map(([v, l]) => `<option value="${v}" ${(p.category || 'kettlebell') === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
+      <div class="f"><label>Mostra anche in</label><div class="row" style="gap:10px;flex-wrap:wrap">${PCATS.filter(([v]) => v !== (p.category || 'kettlebell')).map(([v, l]) => `<label class="chk"><input type="checkbox" data-palso="${v}" ${(p.alsoIn || []).includes(v) ? 'checked' : ''}> ${l}</label>`).join('')}</div>
         <div class="muted small">Il programma compare anche in queste sezioni di Allenamenti, oltre che nella sua categoria.</div></div>
       <div class="f"><label>Attrezzatura che serve</label><div class="row" style="gap:10px;flex-wrap:wrap">${[['kb1', '1 kettlebell'], ['kb2', '2 kettlebell'], ['trx', 'TRX'], ['bar', 'Sbarra / parallele'], ['band', 'Elastici'], ['club', 'Clava'], ['bw', 'Corpo libero']].map(([v, l]) => `<label class="chk"><input type="checkbox" data-peq="${v}" ${(p.equipment || []).includes(v) ? 'checked' : ''}> ${l}</label>`).join('')}</div>
         <div class="muted small">Chi non ha questi attrezzi vede il programma in fondo, tra "serve altra attrezzatura". Il questionario lo usa per consigliare da dove partire.</div></div>
@@ -798,6 +798,7 @@ const mover = (P) => `<button class="sbtn ghost" data-act="mv-up" data-path="${P
 
 // ---- utilità sui percorsi tipo "workouts.0.phases.1.blocks.2" -----------------
 function getPath(obj, path) { return path.split('.').reduce((o, k) => o?.[k], obj); }
+const PCATS = [['kettlebell', 'Kettlebell'], ['unmethod', 'UN METHOD'], ['strength', 'Plugin Strength'], ['finisher', 'Plugin Finisher'], ['trx', 'TRX'], ['calisthenics', 'Calisthenics'], ['quick', '20 Minuti Training']];
 function setPath(obj, path, val) {
   const ks = path.split('.');
   const last = ks.pop();

@@ -410,8 +410,8 @@ function nextWorkout(p) {
 }
 // attrezzatura: cosa serve a un programma e cosa ha il membro (dal questionario)
 const EQ_LABEL = { kb1: '1 kettlebell', kb2: '2 kettlebell', trx: 'TRX', bar: 'Sbarra / parallele', band: 'Elastici', club: 'Clava', bw: 'Corpo libero' };
-const CAT_LABEL = { kettlebell: 'Kettlebell', trx: 'TRX', calisthenics: 'Calisthenics', quick: '20 Minuti Training' };
-const CAT_SUB = { quick: 'Poco tempo? 20 minuti e hai fatto: veloci, intensi, ovunque' };
+const CAT_LABEL = { unmethod: 'UN METHOD', strength: 'Plugin Strength', finisher: 'Plugin Finisher', kettlebell: 'Kettlebell', trx: 'TRX', calisthenics: 'Calisthenics', quick: '20 Minuti Training' };
+const CAT_SUB = { unmethod: 'Protocolli da 20 minuti a 4 livelli: scegli il tuo e ripetili quando vuoi', strength: '15 minuti di forza da aggiungere al tuo protocollo, prima dell\'allenamento o in giorni separati', finisher: '5-10 minuti per chiudere l\'allenamento', quick: 'Poco tempo? 20 minuti e hai fatto: veloci, intensi, ovunque' };
 const myEquip = () => ME.quiz?.equipment || null;
 function canDo(p, eq = myEquip()) {
   if (!eq) return true; // senza questionario si vede tutto

@@ -56,7 +56,7 @@
 
 ## 5. Decisioni prese (non rimetterle in discussione)
 - **Player come quello di KBMH (l'app di Vadim):**
-  - niente schermo intero;
+  - vista normale di base; **schermo intero facoltativo** (8/12): tasto ⛶ nel player (`P.full`, ricordato), `renderFull` in player.js: video su tutto il telefono (cover), solo tempo + ripetizioni + nome in basso, tasti con un tocco (spariscono dopo 4 s), ✓ Fatto sempre visibile quando serve, recupero nero, EMOM con 2 video uno sopra l'altro;
   - timer su una riga;
   - riquadro video 4:3;
   - sezione "Dopo" con miniatura;

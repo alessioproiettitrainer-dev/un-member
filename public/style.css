@@ -735,9 +735,8 @@ body.qt-open { overflow: hidden; }
 
 /* tutorial: aree con copertina, percorso numerato */
 .tsearch { width: 100%; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; color: var(--text); font-size: 15px; margin: 4px 0 14px; }
-.tareas { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.tarea { position: relative; aspect-ratio: 1 / 1.05; border-radius: 16px; overflow: hidden; background: linear-gradient(135deg, #2a1608, #16161a); text-decoration: none; color: #fff; }
-.tarea.big { grid-column: span 2; aspect-ratio: 2 / 1; }
+.tareas { display: grid; grid-template-columns: 1fr; gap: 10px; }
+.tarea { position: relative; aspect-ratio: 16 / 9; border-radius: 16px; overflow: hidden; background: linear-gradient(135deg, #2a1608, #16161a); text-decoration: none; color: #fff; }
 .tarea img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: brightness(.58); }
 .tarea .t { position: absolute; left: 12px; right: 12px; bottom: 10px; }
 .tarea b { display: block; font-weight: 900; text-transform: uppercase; font-size: 15px; line-height: 1.1; }
@@ -758,7 +757,7 @@ body.qt-open { overflow: hidden; }
 .tth .tdur { position: absolute; right: 5px; bottom: 5px; background: rgba(0, 0, 0, .75); font-size: 10px; font-weight: 800; padding: 2px 5px; border-radius: 5px; }
 .tutrow b { display: block; font-size: 14.5px; }
 .tnum { color: var(--accent); font-weight: 900; font-size: 12px; }
-@media (min-width: 760px) and (orientation: landscape) { .tareas { grid-template-columns: repeat(3, 1fr); } .tarea.big { grid-column: span 3; aspect-ratio: 3 / 1; } }
+@media (min-width: 760px) and (orientation: landscape) { .tareas { grid-template-columns: repeat(2, 1fr); } }
 
 .tutrow.locked .tth img { filter: grayscale(.7) brightness(.55); }
 .tutrow.locked b { color: var(--muted); }

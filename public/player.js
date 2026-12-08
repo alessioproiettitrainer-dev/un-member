@@ -558,9 +558,12 @@ function render() {
 function renderFull({ s, g, items, fe, focusItem, mode, bs, pos }, oldVideos) {
   const rest = (s.rest && !s.ready) || mode === 'rest';
   const vsrc = (e) => e.videoV || e.videoBox || e.video;
-  const vid = (e) => vsrc(e) ? `<video src="${esc(vsrc(e))}" autoplay muted loop playsinline disableremoteplayback x-webkit-airplay="deny" preload="auto"></video>` : '<div></div>';
+  // fsX = dove tagliare il 4:3 in verticale (0 sinistra, 50 centro, 100 destra), si regola nel pannello per ogni esercizio
+  const fpos = (e) => (e.videoV || e.fsX == null || e.fsX === '' ? '' : ` style="object-position:${Number(e.fsX)}% 50%"`);
+  const vid = (e) => vsrc(e) ? `<video src="${esc(vsrc(e))}"${fpos(e)} autoplay muted loop playsinline disableremoteplayback x-webkit-airplay="deny" preload="auto"></video>` : '<div></div>';
   const split = g && !g.finished && splitOf(s);
-  const media = rest ? '' : `<div class="fsv ${split ? 'split' : ''}">${split ? items.map((it) => vid(exOf(it.exerciseId))).join('') : vid(fe)}</div>`;
+  // nel recupero sotto il timer gira il prossimo esercizio, scurito (così si capisce cosa arriva)
+  const media = `<div class="fsv ${split ? 'split' : ''} ${rest ? 'dim' : ''}">${split ? items.map((it) => vid(exOf(it.exerciseId))).join('') : vid(fe)}</div>`;
   const rp = (it) => it.reps || (it.time ? it.time + 's' : '');
   const label = split ? items.map((it) => `${rp(it) ? `<b>${esc(rp(it))}</b> ` : ''}${esc(exOf(it.exerciseId).name)}`).join('<br>') : `${rp(focusItem) ? `<b>${esc(rp(focusItem))}</b> ` : ''}${esc(fe.name)}`;
   const done = s.kind === 'manual' ? 'next' : g && !g.finished && !s.emom ? 'gnext' : '';

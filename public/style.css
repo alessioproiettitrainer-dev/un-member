@@ -812,6 +812,7 @@ body.qt-open { overflow: hidden; }
 .player.fs > .p-ctrl { position: absolute; left: 0; right: 0; bottom: 0; z-index: 3; border: 0; background: rgba(0, 0, 0, .7); transform: translateY(110%); transition: transform .2s; }
 .player.fs.ui > .p-ctrl { transform: none; }
 .player.fs.ui .fs-hud { transform: translateY(calc(-66px - env(safe-area-inset-bottom))); }
+.fsv.dim::after { content: ''; position: absolute; inset: 0; background: rgba(0, 0, 0, .62); }
 .player.fs.resting .fs-hud { top: 0; display: flex; flex-direction: column; justify-content: center; text-align: center; background: none; }
 .player.fs.resting .fs-row { justify-content: center; }
 .player.fs.resting .fs-clock { font-size: 96px; }

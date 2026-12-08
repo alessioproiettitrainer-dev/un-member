@@ -151,6 +151,9 @@ function exercisesView() {
           <div style="display:grid;gap:8px"><input type="file" accept="video/*" data-upload="ex-videobox">
           <div class="muted small">Se c'è, il player lo usa nella vista normale (riempie il riquadro senza bordi sfocati); il video sopra resta per il tutto schermo.</div>
           ${e.videoBox ? '<button class="sbtn ghost danger" data-act="ex-unvideobox">Togli il video del riquadro</button>' : ''}</div></div></div>
+      ${e.videoBox || e.video ? `<div class="f"><label>Inquadratura a schermo intero (telefono in verticale)</label>
+        <div style="display:flex;gap:14px;align-items:center"><div style="width:96px;aspect-ratio:9/16;border-radius:12px;overflow:hidden;background:#000;flex:none"><video id="fsprev" src="${esc(e.videoBox || e.video)}" autoplay muted loop playsinline style="width:100%;height:100%;object-fit:cover;object-position:${e.fsX ?? 50}% 50%"></video></div>
+        <div style="flex:1"><input type="range" min="0" max="100" step="1" data-exf="fsX" value="${esc(e.fsX ?? 50)}" style="width:100%"><div class="muted small">Sposta a sinistra o a destra finché si vede bene l'esercizio (nei push up: dal bacino alla testa). 50 = centro.</div></div></div></div>` : ''}
       <div class="f"><label>Oppure link YouTube / Google Drive / Vimeo</label><input type="text" data-exf="videoUrl" value="${esc(e.videoUrl)}" placeholder="https://youtu.be/… oppure https://drive.google.com/file/d/…">
         <div class="muted small">Usato solo se non c'è un video caricato. YouTube e Vimeo girano in loop senza audio; Drive si avvia con un tocco. Su Drive il file va condiviso con "Chiunque abbia il link".</div>
         ${!e.video && embedUrl(e.videoUrl) ? `<iframe class="vid" style="border:0" src="${esc(embedUrl(e.videoUrl, { loop: true }))}" allow="autoplay; encrypted-media"></iframe>` : e.videoUrl && !embedUrl(e.videoUrl) ? '<div class="small danger">Link non riconosciuto: usa un link di YouTube, Google Drive o Vimeo.</div>' : ''}</div>
@@ -826,7 +829,8 @@ root.addEventListener('input', (e) => {
   }
   if (t.dataset.exf) {
     const ex = S.exercises.find((x) => x.id === S.exId);
-    ex[t.dataset.exf] = t.value;
+    ex[t.dataset.exf] = t.dataset.exf === 'fsX' ? Number(t.value) : t.value;
+    if (t.dataset.exf === 'fsX') { const v = document.getElementById('fsprev'); if (v) v.style.objectPosition = `${t.value}% 50%`; }
     const v = document.getElementById('exvid');
     if (t.dataset.exf === 'repsInVideo' && Number(t.value) > 0 && v?.duration) {
       ex.secPerRep = String(Math.round((v.duration / Number(t.value)) * 10) / 10);

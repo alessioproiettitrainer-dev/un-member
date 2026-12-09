@@ -293,8 +293,9 @@ async function route() {
     if (parts[0] === 'w' && parts[2]) return await workoutView(parts[1], parts[2]);
     if (parts[0] === 'play' && parts[2]) return await playView(parts[1], parts[2]);
     if (parts[0] === 'progress') return progressView(parts[1], parts[2]);
-    if (parts[0] === 'food' && parts[1] === 'ricette' && ME.recipes) return await recipesView(decodeURIComponent(parts[2] || ''));
+    if (parts[0] === 'food' && parts[1] === 'ricette' && ME.recipes) return await recipesView(decodeURIComponent(parts[2] || ''), decodeURIComponent(parts[3] || ''));
     if (parts[0] === 'food' && parts[1] === 'ricetta' && ME.recipes) return await recipeView(parts[2], decodeURIComponent(parts[3] || ''));
+    if (parts[0] === 'food' && parts[1] === 'macro') { foodView(); return document.getElementById('mymac')?.scrollIntoView({ block: 'start' }); }
     if (parts[0] === 'food') return foodView(parts[1]);
     if (parts[0] === 'profile') return profileView();
     return await homeView();
@@ -1158,13 +1159,15 @@ function foodView(day) {
     </form>
     ${MEALS.map((m) => { const xs = items.filter((f) => f.meal === m); return xs.length ? `<div class="h2">${m} <span class="muted small">${xs.reduce((a, f) => a + f.kcal, 0)} kcal</span></div>${xs.map((f) => `<div class="food"><div><b>${esc(f.name)}</b><div class="muted small">${f.kcal} kcal · P ${f.protein || 0} · C ${f.carbs || 0} · G ${f.fat || 0}</div></div><button class="sbtn ghost" data-delf="${f.id}">✕</button></div>`).join('')}` : ''; }).join('')}
     ${!items.length ? '<div class="empty">Niente segnato per questa giornata.</div>' : ''}
-    <div class="h2">I tuoi macro</div>
+    <div class="h2" id="mymac">Le tue calorie e i tuoi macro</div>
     <div class="card">
       ${coach ? `<div class="pill accent">Impostati dal tuo coach${n.coach ? ` · ${esc(n.coach)}` : ''}</div>
         <div class="macpct"><span><b>${n.p}%</b>Proteine</span><span><b>${n.c}%</b>Carboidrati</span><span><b>${n.f}%</b>Grassi</span></div>
         ${n.kcal ? `<div class="muted small">Calorie giornaliere: <b>${esc(n.kcal)}</b> kcal</div>` : ''}${n.note ? `<div class="note-coach">${esc(n.note).replace(/\n/g, '<br>')}</div>` : ''}`
       : `<div class="muted small" style="margin-bottom:10px">Scegli come dividere le calorie. Le percentuali devono fare 100.</div>
         <div class="row">${MACRO_PRESETS.map(([l, p, c, f]) => `<button class="sbtn ${n.p === p && n.c === c && n.f === f ? 'on' : ''}" data-preset="${p},${c},${f}">${l}</button>`).join('')}</div>
+        <form id="kform" class="row" style="margin-top:12px;align-items:center;gap:8px"><label style="flex:1">Calorie al giorno<input name="kcal" type="number" min="1000" max="6000" step="10" inputmode="numeric" placeholder="${tg?.auto ? `calcolo io: ${tg.kcal}` : 'calcolo io'}" value="${esc(n.kcal || '')}"></label><button class="btn primary">Salva</button></form>
+        <div class="muted small">${n.kcal ? 'Calorie scelte da te. Svuota il campo e salva per tornare al calcolo automatico.' : 'Lascia vuoto e le calcolo io da peso, altezza, età e obiettivo del profilo.'}</div>
         <form id="mform" class="row four" style="margin-top:12px"><label>P %<input name="p" type="number" min="0" max="100" value="${n.p}"></label><label>C %<input name="c" type="number" min="0" max="100" value="${n.c}"></label><label>G %<input name="f" type="number" min="0" max="100" value="${n.f}"></label><button class="btn primary">Salva</button></form>
         <div class="muted small" id="msum"></div>`}
     </div>`);
@@ -1204,6 +1207,10 @@ function foodView(day) {
   $app.querySelectorAll('[data-delf]').forEach((b) => (b.onclick = async () => { await api(`/api/me/food/${b.dataset.delf}`, 'DELETE'); ME.food = ME.food.filter((x) => x.id !== b.dataset.delf); foodView(day); }));
   const saveMacros = async (p, c, f) => { try { ME = await api('/api/me', 'PUT', { nutrition: { p, c, f } }); toast('Macro salvati'); foodView(day); } catch (err) { toast(err.message, true); } };
   $app.querySelectorAll('[data-preset]').forEach((b) => (b.onclick = () => saveMacros(...b.dataset.preset.split(',').map(Number))));
+  const kf = document.getElementById('kform');
+  if (kf) kf.onsubmit = async (e) => { e.preventDefault(); const k = Number(kf.kcal.value) || '';
+    if (k && (k < 1000 || k > 6000)) return toast('Scrivi un numero tra 1000 e 6000', true);
+    try { ME = await api('/api/me', 'PUT', { nutrition: { p: n.p, c: n.c, f: n.f, kcal: k } }); toast(k ? 'Calorie salvate' : 'Torno al calcolo automatico'); foodView(day); } catch (err) { toast(err.message, true); } };
   const mf = document.getElementById('mform');
   if (mf) {
     const upd = () => { const t = ['p', 'c', 'f'].reduce((a, k) => a + (Number(mf[k].value) || 0), 0); document.getElementById('msum').textContent = `Totale ${t}%${t === 100 ? ' ✓' : ' (deve fare 100)'}`; };
@@ -1216,26 +1223,28 @@ function foodView(day) {
 const foodTabs = (on) => (ME.recipes ? `<div class="seg"><a href="#/food" class="${on === 'diary' ? 'on' : ''}">Diario</a><a href="#/food/ricette" class="${on === 'recipes' ? 'on' : ''}">Ricette</a></div>` : '');
 let RECIPES = null;
 const loadRecipes = async () => (RECIPES ||= await api('/api/recipes'));
-const RMEALS = Object.keys(DEF_PLAN);
+const RMEALS = Object.keys(DEF_PLAN), RDIETS = ['Mediterranea', 'Vegetariana', 'Vegana', 'Animal based'];
 const mealPlan = () => ({ ...DEF_PLAN, ...(ME.profile.mealPlan || {}) });
-async function recipesView(meal) {
+async function recipesView(meal, diet) {
   const list = await loadRecipes(), tg = targets(), plan = mealPlan();
-  const m = RMEALS.includes(meal) ? meal : '';
+  const m = RMEALS.includes(meal) ? meal : '', dt = RDIETS.includes(diet) ? diet : '';
+  const go = (a, b) => `#/food/ricette/${encodeURIComponent(a)}/${encodeURIComponent(b)}`;
   const nrm = (x) => x.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
   const card = (r) => { const ml = m || r.meals.find((x) => plan[x]) || r.meals[0], v = scaleRecipe(r, mealTarget(tg, ml, plan));
     return `<a class="rcard" href="#/food/ricetta/${r.id}/${encodeURIComponent(ml)}" data-q="${esc(nrm(`${r.title} ${r.ing.map((i) => i.n).join(' ')}`))}"><img src="${r.img}" alt="" loading="lazy"><b>${esc(r.title)}</b><span>${v.kcal} kcal · P ${v.p} · C ${v.c} · G ${v.f}</span></a>`; };
   page('food', `<div class="h1">Cibo</div>${foodTabs('recipes')}
-    <div class="muted small" style="margin:-6px 0 10px">${tg ? `Le dosi sono già calcolate sui <b>tuoi macro</b> (${tg.kcal} kcal al giorno) per il pasto scelto.` : 'Metti peso, altezza, sesso e anno di nascita nel <a href="#/profile">profilo</a>: adatto le dosi ai tuoi macro. Per ora vedi la porzione base.'}</div>
+    <div class="muted small" style="margin:-6px 0 10px">${tg ? `Le dosi sono già calcolate sui <b>tuoi macro</b> (${tg.kcal} kcal al giorno${ME.nutrition.by === 'coach' ? ', decise dal tuo coach' : ` · <a href="#/food/macro">cambia</a>`}) per il pasto scelto.` : 'Metti peso, altezza, sesso e anno di nascita nel <a href="#/profile">profilo</a>: adatto le dosi ai tuoi macro. Per ora vedi la porzione base.'}</div>
     <div class="card mplan"><b>I tuoi pasti al giorno</b><div class="muted small">Tocca quelli che fai: le calorie si dividono solo tra questi.</div>
       <div class="row">${['Colazione', 'Pranzo', 'Cena'].map((x) => `<button class="sbtn ${plan[x] ? 'on' : ''}" data-mp="${x}">${x}</button>`).join('')}</div>
       <div class="row" style="align-items:center"><span class="small">Spuntini</span>${[0, 1, 2].map((n) => `<button class="sbtn ${plan.Spuntino === n ? 'on' : ''}" data-sn="${n}">${n}</button>`).join('')}</div>
       <div class="muted small">${RMEALS.filter((x) => plan[x]).map((x) => `${plan[x] > 1 ? `${plan[x]} × ` : ''}${x.toLowerCase()} ${Math.round(mealShare(plan, x) * 100)}%`).join(' · ')}</div></div>
-    <div class="chips">${['', ...RMEALS].map((x) => `<a class="chip ${x === m ? 'on' : ''}" href="#/food/ricette/${encodeURIComponent(x)}">${x || 'Tutte'}</a>`).join('')}</div>
+    <div class="lbl3">Tipologia</div><div class="chips">${['', ...RDIETS].map((x) => `<a class="${x === dt ? 'on' : ''}" href="${go(m, x)}">${x || 'Tutte'}</a>`).join('')}</div>
+    <div class="lbl3">Pasto</div><div class="chips">${['', ...RMEALS].map((x) => `<a class="${x === m ? 'on' : ''}" href="${go(x, dt)}">${x || 'Tutti'}</a>`).join('')}</div>
     <input type="search" class="tsearch" id="rq" placeholder="🔍 Cerca una ricetta o un ingrediente…">
-    <div class="rgrid" id="rgrid">${list.filter((r) => !m || r.meals.includes(m)).map(card).join('')}</div>
+    <div class="rgrid" id="rgrid">${list.filter((r) => (!m || r.meals.includes(m)) && (!dt || r.diet.includes(dt))).map(card).join('')}</div>
     <div class="empty" id="rnone" hidden>Nessuna ricetta trovata.</div>`);
   const savePlan = async (pl) => { if (!['Colazione', 'Pranzo', 'Cena'].some((x) => pl[x]) && !pl.Spuntino) return toast('Scegli almeno un pasto', true);
-    try { ME = await api('/api/me', 'PUT', { profile: { mealPlan: pl } }); recipesView(m); } catch (e) { toast(e.message, true); } };
+    try { ME = await api('/api/me', 'PUT', { profile: { mealPlan: pl } }); recipesView(m, dt); } catch (e) { toast(e.message, true); } };
   $app.querySelectorAll('[data-mp]').forEach((b) => (b.onclick = () => savePlan({ ...plan, [b.dataset.mp]: plan[b.dataset.mp] ? 0 : 1 })));
   $app.querySelectorAll('[data-sn]').forEach((b) => (b.onclick = () => savePlan({ ...plan, Spuntino: Number(b.dataset.sn) })));
   const q = document.getElementById('rq');
@@ -1250,6 +1259,7 @@ async function recipeView(id, meal) {
   page('food', `<a class="back" href="#/food/ricette">‹ Ricette</a>
     <div class="rhero"><img src="${r.img}" alt=""></div>
     <div class="h1" style="font-size:26px">${esc(r.title)}</div>
+    <div class="row" style="gap:6px;margin:-2px 0 8px;flex-wrap:wrap">${r.diet.map((d) => `<span class="pill">${esc(d)}</span>`).join('')}</div>
     <div class="muted small" style="margin:-4px 0 10px">Per quale pasto? Le dosi cambiano in base a quanto deve pesare il pasto nella tua giornata.</div>
     <div class="chips">${r.meals.map((x) => `<a class="chip ${x === m ? 'on' : ''}" href="#/food/ricetta/${r.id}/${encodeURIComponent(x)}">${x}</a>`).join('')}</div>
     <div class="card"><div class="rmac">${cell('kcal', v.kcal, mt?.kcal)}${cell('Proteine', v.p + ' g', mt?.p)}${cell('Carboidrati', v.c + ' g', mt?.c)}${cell('Grassi', v.f + ' g', mt?.f)}</div>

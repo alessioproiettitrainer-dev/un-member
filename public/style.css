@@ -833,3 +833,4 @@ body.qt-open { overflow: hidden; }
 @media (min-width: 760px) and (orientation: landscape) { .rgrid { grid-template-columns: repeat(4, 1fr); } }
 .mplan .row { gap: 6px; margin-top: 8px; }
 .mplan .sbtn.on { background: var(--accent); color: var(--accent-ink); }
+.lbl3 { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .8px; color: var(--muted); margin: 4px 2px 6px; }

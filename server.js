@@ -534,7 +534,8 @@ me.put('/', (req, res) => {
   if (n && (u.nutrition?.by !== 'coach')) {
     const p = Number(n.p), c = Number(n.c), f = Number(n.f);
     if (p + c + f !== 100 || [p, c, f].some((x) => x < 0)) return res.status(400).json({ error: 'Le percentuali devono fare 100' });
-    u.nutrition = { ...DEFAULT_NUTRITION, ...u.nutrition, p, c, f, kcal: n.kcal ?? u.nutrition?.kcal ?? '', by: 'user' };
+    const k = n.kcal === undefined ? u.nutrition?.kcal ?? '' : Number(n.kcal) >= 1000 && Number(n.kcal) <= 6000 ? Math.round(Number(n.kcal)) : ''; // calorie scelte dal membro, vuoto = calcolo automatico
+    u.nutrition = { ...DEFAULT_NUTRITION, ...u.nutrition, p, c, f, kcal: k, by: 'user' };
   }
   save();
   res.json(publicUser(u));

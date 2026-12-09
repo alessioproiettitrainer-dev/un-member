@@ -18,12 +18,18 @@ for (const l of fs.readFileSync(dir + 'ingredienti.txt', 'utf8').split('\n')) {
     return { n: name, g: Number(g), r, m: DB[name], ...(name === 'Uovo intero' ? { u: 60, un: ['uovo', 'uova'] } : {}) };
   });
 }
+// tipologie di dieta: Animal based = catalogo AB; vegetariana = niente carne e pesce; vegana = niente di animale
+const MEAT = /pollo|tacchino|manzo|vitello|maiale|agnello|coniglio|cavallo|prosciutto|bresaola|speck|salame|mortadella|wurstel|salsiccia|hamburger|bistecca|filetto|carne|salmone|tonno|merluzzo|orata|branzino|sgombro|gamberi|calamari|cozze|polpo|sardine|platessa|pesce|seppie/i;
+const ANIMAL = /uov|albume|latte(?! di)|yogurt(?! di soia)|skyr|ricotta|fiocchi di latte|mozzarella|parmigiano|grana|pecorino|emmental|scamorza|stracchino|gorgonzola|feta|formaggio|burrata|panna|burro(?! di arachidi)|ghee|miele|proteine whey|pancake|biscotti|cioccolato al latte|crema spalmabile|maionese|pesto/i;
+const diets = (r, items) => { if (r.id.startsWith('AB-')) return ['Animal based'];
+  const meat = items.some((i) => MEAT.test(i.n)), anim = meat || items.some((i) => ANIMAL.test(i.n));
+  return ['Mediterranea', ...(!meat ? ['Vegetariana'] : []), ...(!anim ? ['Vegana'] : [])]; };
 const out = src.map((r) => {
   if (!ing[r.id]) throw new Error(`Mancano gli ingredienti di ${r.id}`);
   const tot = [0, 0, 0, 0]; for (const i of ing[r.id]) i.m.forEach((v, k) => (tot[k] += (v * i.g) / 100));
   return { id: r.id, title: r.ricetta === r.ricetta.toUpperCase() ? r.ricetta[0] + r.ricetta.slice(1).toLowerCase() : r.ricetta, meals: r.pasti, img: `/img/ricette/${r.id}.webp`,
-    variant: r.variante, prep: r.preparazione, subs: r.sostituzioni, ing: ing[r.id], base: tot.map((x) => Math.round(x)) };
+    variant: r.variante, diet: diets(r, ing[r.id]), prep: r.preparazione, subs: r.sostituzioni, ing: ing[r.id], base: tot.map((x) => Math.round(x)) };
 });
 fs.writeFileSync(new URL('../../ricette.json', import.meta.url), JSON.stringify(out));
-console.log(out.length, 'ricette');
+console.log(out.length, 'ricette'); const cnt = {}; out.forEach((r) => r.diet.forEach((d) => (cnt[d] = (cnt[d] || 0) + 1))); console.log(cnt, out.filter((r) => r.diet.includes('Vegana')).map((r) => r.title).join(', '));
 for (const r of out.filter((_, i) => i % 15 === 0)) console.log(r.id, r.title, r.base.join(' / '));

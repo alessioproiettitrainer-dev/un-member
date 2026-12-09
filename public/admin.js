@@ -319,6 +319,7 @@ function coachingView() {
   return `<div class="card" style="max-width:900px">
     <div class="h2" style="margin-top:0">Coaching online</div>
     <div class="muted small">Chi entra con un link personale vede solo: la sua scheda, i tutorial, la chat "Coach" con te (anche video degli esercizi, tenuti 30 giorni), Progressi e Cibo. Niente community, niente prova né abbonamento, niente email automatiche. Ogni 2 settimane gli si apre il check.</div>
+    <div class="row" style="margin:12px 0 0;gap:10px;flex-wrap:wrap;align-items:center"><button class="sbtn ${S.settings.recipesCoaching ? 'acc' : ''}" data-act="rc-toggle">🍽️ Ricette nel Cibo: ${S.settings.recipesCoaching ? 'ACCESE per i clienti' : 'spente per i clienti'}</button><span class="muted small">150 ricette con le dosi calcolate sui macro di ognuno (anche quelli che imposti tu). Tu le vedi sempre.</span></div>
     <div class="row" style="margin:12px 0;gap:8px;flex-wrap:wrap"><input id="cinote" placeholder="Per chi è il link (es. Mario Rossi)" style="flex:1;min-width:200px"><button class="sbtn acc" data-act="ci-new">+ Crea link d'invito</button></div>
     ${C.invites.length ? `<div class="lbl2">Link non ancora usati</div>${C.invites.map((i) => `<div class="small" style="margin:6px 0"><b>${esc(i.note || 'Senza nome')}</b> · <code style="user-select:all">${esc(i.url)}</code> <button class="sbtn" data-act="ci-copy" data-url="${esc(i.url)}">Copia</button></div>`).join('')}<div class="muted small">Ogni link vale per una persona sola: mandalo in privato (WhatsApp, Instagram…).</div>` : ''}
   </div>
@@ -1123,6 +1124,7 @@ root.addEventListener('click', async (e) => {
         await call('POST', `/api/admin/moderation/ban/${t.dataset.id}`, { banned: ban }); S.mod = await call('GET', '/api/admin/moderation');
         toast(ban ? 'Escluso dalla community' : 'Riammesso'); break;
       }
+      case 'rc-toggle': { const on = !S.settings.recipesCoaching; S.settings = await call('PUT', '/api/admin/settings', { recipesCoaching: on }); toast(on ? 'Ricette accese per il coaching online' : 'Ricette spente per il coaching online'); break; }
       case 'fn-toggle': { const on = !S.funnel.on; if (on && !confirm('Accendere il funnel? Da oggi chi attiva la prova riceve la nuova sequenza (un contatto al giorno al massimo).')) return;
         await call('PUT', '/api/admin/settings', { funnelOn: on }); S.funnel = await call('GET', '/api/admin/funnel'); toast(on ? 'Funnel acceso' : 'Funnel spento'); break; }
       case 'fn-step': { const off = { ...(S.funnel.off || {}) }; if (t.checked) delete off[t.dataset.id]; else off[t.dataset.id] = true;

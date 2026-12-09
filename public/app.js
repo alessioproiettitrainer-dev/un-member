@@ -1,6 +1,7 @@
 import { blockSummary, embedUrl, estimateSeconds, fmt, PHASE_TYPES, setPace, withLevels, levelNames, isLeveled } from './engine.js';
 import { playerOpen, startPlayer, stopPlayer } from './player.js';
 import { FOODS } from './foods.js';
+import { scaleRecipe, mealTarget, qty, MEAL_SHARE } from './ricette.js';
 import { qualityTest, QT_EX, qtPoints } from './qtest.js';
 
 const $app = document.getElementById('app');
@@ -292,6 +293,8 @@ async function route() {
     if (parts[0] === 'w' && parts[2]) return await workoutView(parts[1], parts[2]);
     if (parts[0] === 'play' && parts[2]) return await playView(parts[1], parts[2]);
     if (parts[0] === 'progress') return progressView(parts[1], parts[2]);
+    if (parts[0] === 'food' && parts[1] === 'ricette' && ME.recipes) return await recipesView(decodeURIComponent(parts[2] || ''));
+    if (parts[0] === 'food' && parts[1] === 'ricetta' && ME.recipes) return await recipeView(parts[2], decodeURIComponent(parts[3] || ''));
     if (parts[0] === 'food') return foodView(parts[1]);
     if (parts[0] === 'profile') return profileView();
     return await homeView();
@@ -1132,7 +1135,7 @@ function foodView(day) {
   const recent = [...new Map(ME.food.slice().reverse().map((f) => [f.name.toLowerCase(), f])).values()].slice(0, 8);
   const hour = new Date().getHours();
   const defMeal = hour < 11 ? 'Colazione' : hour < 16 ? 'Pranzo' : hour < 22 ? 'Cena' : 'Spuntino';
-  page('food', `<div class="h1">Cibo</div>
+  page('food', `<div class="h1">Cibo</div>${foodTabs('diary')}
     <div class="row between daynav"><a class="sbtn" href="#/food/${shift(-1)}">‹</a><b>${d === todayIso() ? 'Oggi' : new Date(d + 'T12:00').toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'short' })}</b>${d < todayIso() ? `<a class="sbtn" href="#/food/${shift(1)}">›</a>` : '<span class="sbtn" style="opacity:.3">›</span>'}</div>
     <div class="card">
       ${tg ? `<div class="kcal"><b>${kcal}</b><span>/ ${tg.kcal} kcal</span></div><div class="meter"><i style="width:${Math.min(100, (kcal / tg.kcal) * 100)}%;${kcal > tg.kcal ? 'background:#ff6b6b' : ''}"></i></div>
@@ -1207,6 +1210,50 @@ function foodView(day) {
     mf.oninput = upd; upd();
     mf.onsubmit = (e) => { e.preventDefault(); saveMacros(Number(mf.p.value), Number(mf.c.value), Number(mf.f.value)); };
   }
+}
+
+// ---- ricette che si adattano ai macro (per ora coach e, se acceso, coaching online) ----
+const foodTabs = (on) => (ME.recipes ? `<div class="seg"><a href="#/food" class="${on === 'diary' ? 'on' : ''}">Diario</a><a href="#/food/ricette" class="${on === 'recipes' ? 'on' : ''}">Ricette</a></div>` : '');
+let RECIPES = null;
+const loadRecipes = async () => (RECIPES ||= await api('/api/recipes'));
+const RMEALS = Object.keys(MEAL_SHARE);
+async function recipesView(meal) {
+  const list = await loadRecipes(), tg = targets();
+  const m = RMEALS.includes(meal) ? meal : '';
+  const nrm = (x) => x.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+  const card = (r) => { const ml = m || r.meals[0], v = scaleRecipe(r, mealTarget(tg, ml));
+    return `<a class="rcard" href="#/food/ricetta/${r.id}/${encodeURIComponent(ml)}" data-q="${esc(nrm(`${r.title} ${r.ing.map((i) => i.n).join(' ')}`))}"><img src="${r.img}" alt="" loading="lazy"><b>${esc(r.title)}</b><span>${v.kcal} kcal · P ${v.p} · C ${v.c} · G ${v.f}</span></a>`; };
+  page('food', `<div class="h1">Cibo</div>${foodTabs('recipes')}
+    <div class="muted small" style="margin:-6px 0 10px">${tg ? `Le dosi sono già calcolate sui <b>tuoi macro</b> (${tg.kcal} kcal al giorno) per il pasto scelto.` : 'Metti peso, altezza, sesso e anno di nascita nel <a href="#/profile">profilo</a>: adatto le dosi ai tuoi macro. Per ora vedi la porzione base.'}</div>
+    <div class="chips">${['', ...RMEALS].map((x) => `<a class="chip ${x === m ? 'on' : ''}" href="#/food/ricette/${encodeURIComponent(x)}">${x || 'Tutte'}</a>`).join('')}</div>
+    <input type="search" class="tsearch" id="rq" placeholder="🔍 Cerca una ricetta o un ingrediente…">
+    <div class="rgrid" id="rgrid">${list.filter((r) => !m || r.meals.includes(m)).map(card).join('')}</div>
+    <div class="empty" id="rnone" hidden>Nessuna ricetta trovata.</div>`);
+  const q = document.getElementById('rq');
+  q.oninput = () => { const w = nrm(q.value).split(/\s+/).filter(Boolean); let n = 0;
+    document.querySelectorAll('.rcard').forEach((c) => { const ok = w.every((x) => c.dataset.q.includes(x)); c.hidden = !ok; n += ok; }); document.getElementById('rnone').hidden = !!n; };
+}
+async function recipeView(id, meal) {
+  const r = (await loadRecipes()).find((x) => x.id === id); if (!r) return recipesView('');
+  const m = r.meals.includes(meal) ? meal : r.meals[0], tg = targets(), mt = mealTarget(tg, m);
+  const v = scaleRecipe(r, mt), base = scaleRecipe(r, null);
+  const cell = (l, a, b) => `<span><b>${a}</b>${l}${b != null ? `<i>obiettivo ${Math.round(b)}</i>` : ''}</span>`;
+  page('food', `<a class="back" href="#/food/ricette">‹ Ricette</a>
+    <div class="rhero"><img src="${r.img}" alt=""></div>
+    <div class="h1" style="font-size:26px">${esc(r.title)}</div>
+    <div class="muted small" style="margin:-4px 0 10px">Per quale pasto? Le dosi cambiano in base a quanto deve pesare il pasto nella tua giornata.</div>
+    <div class="chips">${r.meals.map((x) => `<a class="chip ${x === m ? 'on' : ''}" href="#/food/ricetta/${r.id}/${encodeURIComponent(x)}">${x}</a>`).join('')}</div>
+    <div class="card"><div class="rmac">${cell('kcal', v.kcal, mt?.kcal)}${cell('Proteine', v.p + ' g', mt?.p)}${cell('Carboidrati', v.c + ' g', mt?.c)}${cell('Grassi', v.f + ' g', mt?.f)}</div>
+      <div class="muted small">${tg ? `Calcolata sui tuoi macro: ${Math.round(MEAL_SHARE[m] * 100)}% della giornata (${m.toLowerCase()}). Porzione base: ${base.kcal} kcal.` : 'Porzione base. Completa il <a href="#/profile">profilo</a> per avere le dosi sui tuoi macro.'}</div></div>
+    <div class="h2">Ingredienti</div>
+    <div class="card ring">${v.items.map((i) => `<div class="row between"><span>${esc(i.n)}</span><b>${qty(i)}</b></div>`).join('')}</div>
+    <div class="h2">Preparazione</div><div class="card"><div>${esc(r.prep)}</div></div>
+    ${r.subs?.length ? `<div class="h2">Sostituzioni</div><div class="card ring">${r.subs.map((x) => `<div class="row between"><span>${esc(x.ingrediente)}</span><span class="muted">→ ${esc(x.alternativa)}</span></div>`).join('')}</div>` : ''}
+    <button class="btn primary block" id="radd" style="margin-top:14px">Aggiungi al diario · ${esc(m)}</button>
+    <div class="muted small" style="margin:10px 2px 20px">Valori medi indicativi (tabelle CREA/USDA). Pesa gli alimenti come indicato: crudi se non è scritto "cotto".</div>`);
+  document.getElementById('radd').onclick = async () => {
+    try { ME.food.push(await api('/api/me/food', 'POST', { date: todayIso(), name: r.title, kcal: v.kcal, protein: v.p, carbs: v.c, fat: v.f, meal: m })); toast(`Aggiunta a ${m}`); location.hash = '#/food'; } catch (e) { toast(e.message, true); }
+  };
 }
 
 // ---- profilo -------------------------------------------------------------------

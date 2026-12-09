@@ -187,11 +187,15 @@ function member(req, res, next) {
 }
 // chi vede già il Quality Test (in prova): il coach e queste email (salvate come impronta sha256, il repository è pubblico)
 const QT_TESTERS = new Set(['5fe1b29f0b5f4fd4f026372a81c95215471202bb691c7e7607d7ece53036bb2c', ...String(process.env.QTEST_EMAILS || '').split(',').filter(Boolean).map((e) => crypto.createHash('sha256').update(e.trim().toLowerCase()).digest('hex'))]);
+// Ricette che si adattano ai macro: per ora solo Alessio (account coach o email personale), l'admin e, se acceso dal pannello, i clienti del coaching online
+let RICETTE = []; try { RICETTE = JSON.parse(fs.readFileSync(path.join(__dirname, 'ricette.json'), 'utf8')); } catch {}
+const OWNER_HASH = '5fe1b29f0b5f4fd4f026372a81c95215471202bb691c7e7607d7ece53036bb2c'; // email personale di Alessio (impronta sha256)
+const recipesOn = (u) => !!u && (isCoach(u) || crypto.createHash('sha256').update(String(u.email || '').toLowerCase()).digest('hex') === OWNER_HASH || (isClient(u) && !!db.settings.recipesCoaching));
 const qtTester = (u) => isCoach(u) || QT_TESTERS.has(crypto.createHash('sha256').update(String(u.email || '').toLowerCase()).digest('hex'));
 const publicUser = (u) => {
   const { password, accessLog, ...rest } = u;
   const c = u.community || {};
-  return { ...rest, nutrition: { ...DEFAULT_NUTRITION, ...(u.nutrition || {}) }, active: canUse(u), paid: hasAccess(u), trial: inTrial(u), trialAvailable: trialAvailable(u), trialUsed: !hasAccess(u) && !u.trialUntil && db.trialEmails.includes(trialKey(u.email)), coach: isCoach(u), qtest: qtTester(u), coaching: isClient(u) ? { on: true, coachId: coachUser()?.id || '', checkDue: checkDue(u), lastCheck: (u.checks || []).at(-1)?.date || '' } : null,
+  return { ...rest, nutrition: { ...DEFAULT_NUTRITION, ...(u.nutrition || {}) }, active: canUse(u), paid: hasAccess(u), trial: inTrial(u), trialAvailable: trialAvailable(u), trialUsed: !hasAccess(u) && !u.trialUntil && db.trialEmails.includes(trialKey(u.email)), coach: isCoach(u), qtest: qtTester(u), recipes: recipesOn(u), coaching: isClient(u) ? { on: true, coachId: coachUser()?.id || '', checkDue: checkDue(u), lastCheck: (u.checks || []).at(-1)?.date || '' } : null,
     community: { joined: !!c.joined, bio: c.bio || '', avatar: c.avatar ? `/api/avatars/${c.avatar}` : '', blocked: c.blocked || [], banned: !!c.banned } };
 };
 // Contenuti riservati a chi ha l'abbonamento attivo (l'admin passa sempre).
@@ -362,6 +366,8 @@ app.get('/api/programs/:id', member, active, (req, res) => {
   for (const t of db.tutorials) if (t.published && t.exerciseId && used.has(t.exerciseId)) tutorials[t.exerciseId] = { id: t.id, title: t.title, videoUrl: t.videoUrl };
   res.json({ ...summary(p), ...p, workouts, trialWeek: tw, exercises: Object.fromEntries(used), tutorials, startedOn: (p.clientId && u?.programStarts?.[p.id]) || '' });
 });
+
+app.get('/api/recipes', member, (req, res) => (recipesOn(req.user) || isAdmin(req) ? res.json(RICETTE) : res.status(403).json({ error: 'Le ricette non sono ancora attive per il tuo account' })));
 
 // in prova si vede solo il primo tutorial di ogni area (masterclass): gli altri arrivano col lucchetto, senza video
 const ytThumb = (url) => { const id = (String(url || '').match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/|live\/)|youtu\.be\/)([\w-]{11})/) || [])[1]; return id ? `https://i.ytimg.com/vi/${id}/hqdefault.jpg` : ''; };

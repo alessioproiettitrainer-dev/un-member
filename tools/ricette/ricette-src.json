@@ -1,0 +1,3303 @@
+[
+  {
+    "id": "K001",
+    "ricetta": "Petto di pollo con salsa tahina",
+    "pasti": [
+      "Pranzo",
+      "Cena"
+    ],
+    "foto": "foto/K001-petto-di-pollo-con-salsa-tahina.webp",
+    "preparazione": "Rosola il pollo e cuocilo fino al centro. Servilo con riso, zucchine e tahina diluita con limone e acqua.",
+    "sostituzioni": [
+      {
+        "ingrediente": "Pollo",
+        "alternativa": "tacchino"
+      },
+      {
+        "ingrediente": "Riso",
+        "alternativa": "cous cous"
+      },
+      {
+        "ingrediente": "Tahina",
+        "alternativa": "crema di semi di girasole"
+      }
+    ],
+    "variante": "Catalogo generale"
+  },
+  {
+    "id": "K002",
+    "ricetta": "Manzo con patate dolci",
+    "pasti": [
+      "Pranzo",
+      "Cena"
+    ],
+    "foto": "foto/K002-manzo-con-patate-dolci.webp",
+    "preparazione": "Arrostisci le patate dolci a cubetti. Rosola il manzo e servi con asparagi e salsa di yogurt.",
+    "sostituzioni": [
+      {
+        "ingrediente": "Manzo",
+        "alternativa": "tacchino macinato"
+      },
+      {
+        "ingrediente": "Patate dolci",
+        "alternativa": "patate"
+      }
+    ],
+    "variante": "Catalogo generale"
+  },
+  {
+    "id": "K003",
+    "ricetta": "Burger wrap",
+    "pasti": [
+      "Pranzo",
+      "Cena"
+    ],
+    "foto": "foto/K003-burger-wrap.webp",
+    "preparazione": "Cuoci il manzo sbriciolato. Scalda la piadina e farciscila con carne, insalata, cetrioli e salsa.",
+    "sostituzioni": [
+      {
+        "ingrediente": "Manzo",
+        "alternativa": "pollo macinato"
+      },
+      {
+        "ingrediente": "Piadina",
+        "alternativa": "tortilla di mais"
+      }
+    ],
+    "variante": "Catalogo generale"
+  },
+  {
+    "id": "K004",
+    "ricetta": "Polpette di manzo e patate",
+    "pasti": [
+      "Pranzo",
+      "Cena"
+    ],
+    "foto": "foto/K004-polpette-di-manzo-e-patate.webp",
+    "preparazione": "Mescola manzo e uovo, forma le polpette e cuocile fino al centro. Servi con patate e zucchine al forno.",
+    "sostituzioni": [
+      {
+        "ingrediente": "Manzo",
+        "alternativa": "tacchino"
+      },
+      {
+        "ingrediente": "Zucchine",
+        "alternativa": "melanzane"
+      }
+    ],
+    "variante": "Catalogo generale"
+  },
+  {
+    "id": "K005",
+    "ricetta": "Insalata mediterranea con tofu",
+    "pasti": [
+      "Pranzo",
+      "Cena"
+    ],
+    "foto": "foto/K005-insalata-mediterranea-con-tofu.webp",
+    "preparazione": "Lessa il farro e lascialo intiepidire. Unisci tofu a cubetti, cetrioli, pomodori e olive.",
+    "sostituzioni": [
+      {
+        "ingrediente": "Farro",
+        "alternativa": "quinoa"
+      },
+      {
+        "ingrediente": "Tofu",
+        "alternativa": "tempeh"
+      }
+    ],
+    "variante": "Catalogo generale"
+  },
+  {
+    "id": "K006",
+    "ricetta": "Insalata di asparagi con uova e prosciutto",
+    "pasti": [
+      "Pranzo",
+      "Cena"
+    ],
+    "foto": "foto/K006-insalata-di-asparagi-con-uova-e-prosciutto.webp",
+    "preparazione": "Cuoci gli asparagi al vapore e rassoda le uova. Taglia e mescola con il prosciutto.",
+    "sostituzioni": [
+      {
+        "ingrediente": "Asparagi",
+        "alternativa": "fagiolini"
+      },
+      {
+        "ingrediente": "Prosciutto",
+        "alternativa": "fesa di tacchino"
+      }
+    ],
+    "variante": "Catalogo generale"
+  },
+  {
+    "id": "K007",
+    "ricetta": "Spiedini di gamberi e more con quinoa",
+    "pasti": [
+      "Pranzo",
+      "Cena"
+    ],
+    "foto": "foto/K007-spiedini-di-gamberi-e-more-con-quinoa.webp",
+    "preparazione": "Lessa la quinoa e cuoci gli spiedini di gamberi. Servi con more fresche e limone.",
+    "sostituzioni": [
+      {
+        "ingrediente": "Gamberi",
+        "alternativa": "merluzzo"
+      },
+      {
+        "ingrediente": "Quinoa",
+        "alternativa": "riso"
+      },
+      {
+        "ingrediente": "More",
+        "alternativa": "lamponi"
+      }
+    ],
+    "variante": "Catalogo generale"
+  },
+  {
+    "id": "K008",
+    "ricetta": "Merluzzo alla mediterranea",
+    "pasti": [
+      "Pranzo",
+      "Cena"
+    ],
+    "foto": "foto/K008-merluzzo-alla-mediterranea.webp",
+    "preparazione": "Cuoci i pomodorini con olive ed erbe. Aggiungi il merluzzo, copri e cuoci fino a cottura completa.",
+    "sostituzioni": [
+      {
+        "ingrediente": "Merluzzo",
+        "alternativa": "nasello"
+      },
+      {
+        "ingrediente": "Olive",
+        "alternativa": "capperi"
+      }
+    ],
+    "variante": "Catalogo generale"
+  },
+  {
+    "id": "K009",
+    "ricetta": "Bocconcini di maiale",
+    "pasti": [
+      "Pranzo",
+      "Cena"
+    ],
+    "foto": "foto/K009-bocconcini-di-maiale.webp",
+    "preparazione": "Taglia la lonza a cubetti, rosolala con erbe e completa la cottura. Servi con un contorno croccante.",
+    "sostituzioni": [
+      {
+        "ingrediente": "Lonza",
+        "alternativa": "tacchino"
+      },
+      {
+        "ingrediente": "Rosmarino",
+        "alternativa": "salvia"
+      }
+    ],
+    "variante": "Catalogo generale"
+  },
+  {
+    "id": "K010",
+    "ricetta": "Salmone con insalata di ceci croccanti",
+    "pasti": [
+      "Pranzo",
+      "Cena"
+    ],
+    "foto": "foto/K010-salmone-con-insalata-di-ceci-croccanti.webp",
+    "preparazione": "Asciuga i ceci prima di arrostirli. Cuoci il salmone e servi con ceci croccanti e insalata.",
+    "sostituzioni": [
+      {
+        "ingrediente": "Salmone",
+        "alternativa": "trota"
+      },
+      {
+        "ingrediente": "Ceci",
+        "alternativa": "cannellini"
+      }
+    ],
+    "variante": "Catalogo generale"
+  },
+  {
+    "id": "K011",
+    "ricetta": "Yogurt bowl proteica",
+    "pasti": [
+      "Spuntino",
+      "Colazione"
+    ],
+    "foto": "foto/K011-yogurt-bowl-proteica.webp",
+    "preparazione": "Mescola yogurt greco e proteine in polvere. Completa con mirtilli, mandorle e corn flakes.",
+    "sostituzioni": [
+      {
+        "ingrediente": "Yogurt greco",
+        "alternativa": "skyr"
+      },
+      {
+        "ingrediente": "Mirtilli",
+        "alternativa": "fragole"
+      },
+      {
+        "ingrediente": "Corn flakes",
+        "alternativa": "avena"
+      }
+    ],
+    "variante": "Catalogo generale"
+  },
+  {
+    "id": "K012",
+    "ricetta": "Smoothie alla frutta con scaglie di cioccolato",
+    "pasti": [
+      "Colazione",
+      "Spuntino"
+    ],
+    "foto": "foto/K012-smoothie-alla-frutta-con-scaglie-di-cioccolato.webp",
+    "preparazione": "Frulla frutta e yogurt o latte fino a ottenere una consistenza cremosa. Completa con scaglie di cioccolato.",
+    "sostituzioni": [
+      {
+        "ingrediente": "Yogurt",
+        "alternativa": "alternativa di soia"
+      },
+      {
+        "ingrediente": "Cioccolato",
+        "alternativa": "granella di cacao"
+      }
+    ],
+    "variante": "Catalogo generale"
+  },
+  {
+    "id": "K013",
+    "ricetta": "Bowl di salmone e uova",
+    "pasti": [
+      "Pranzo",
+      "Cena"
+    ],
+    "foto": "foto/K013-bowl-di-salmone-e-uova.webp",
+    "preparazione": "Cuoci il salmone e rassoda le uova. Disponili in una bowl con una base di verdure e limone.",
+    "sostituzioni": [
+      {
+        "ingrediente": "Salmone",
+        "alternativa": "trota"
+      },
+      {
+        "ingrediente": "Uova",
+        "alternativa": "albumi cotti"
+      }
+    ],
+    "variante": "Catalogo generale"
+  },
+  {
+    "id": "K014",
+    "ricetta": "Tagliata di manzo con uovo e patate",
+    "pasti": [
+      "Pranzo",
+      "Cena"
+    ],
+    "foto": "foto/K014-tagliata-di-manzo-con-uovo-e-patate.webp",
+    "preparazione": "Arrostisci le patate. Cuoci la tagliata e falla riposare, poi affettala e completa con un uovo cotto a parte.",
+    "sostituzioni": [
+      {
+        "ingrediente": "Manzo",
+        "alternativa": "filetto di maiale"
+      },
+      {
+        "ingrediente": "Patate",
+        "alternativa": "patate dolci"
+      }
+    ],
+    "variante": "Catalogo generale"
+  },
+  {
+    "id": "K015",
+    "ricetta": "Bowl con fiocchi di latte e uova",
+    "pasti": [
+      "Colazione",
+      "Pranzo",
+      "Cena",
+      "Spuntino"
+    ],
+    "foto": "foto/K015-bowl-con-fiocchi-di-latte-e-uova.webp",
+    "preparazione": "Arrostisci le patate dolci e rassoda le uova. Assembla con pomodori e fiocchi di latte.",
+    "sostituzioni": [
+      {
+        "ingrediente": "Fiocchi di latte",
+        "alternativa": "ricotta leggera"
+      },
+      {
+        "ingrediente": "Patate dolci",
+        "alternativa": "patate"
+      }
+    ],
+    "variante": "Catalogo generale"
+  },
+  {
+    "id": "K016",
+    "ricetta": "Overnight alle fragole e Chia",
+    "pasti": [
+      "Colazione",
+      "Spuntino"
+    ],
+    "foto": "foto/K016-overnight-alle-fragole-e-chia.webp",
+    "preparazione": "Mescola avena, chia e yogurt in un vasetto. Metti in frigo per la notte e completa con fragole.",
+    "sostituzioni": [
+      {
+        "ingrediente": "Fragole",
+        "alternativa": "lamponi"
+      },
+      {
+        "ingrediente": "Yogurt",
+        "alternativa": "skyr"
+      }
+    ],
+    "variante": "Catalogo generale"
+  },
+  {
+    "id": "K017",
+    "ricetta": "Toast con uova e gamberi",
+    "pasti": [
+      "Colazione",
+      "Pranzo",
+      "Cena",
+      "Spuntino"
+    ],
+    "foto": "foto/K017-toast-con-uova-e-gamberi.webp",
+    "preparazione": "Tosta il pane, cuoci le uova e salta i gamberi a parte. Assembla appena prima di servire.",
+    "sostituzioni": [
+      {
+        "ingrediente": "Gamberi",
+        "alternativa": "salmone cotto"
+      },
+      {
+        "ingrediente": "Pane",
+        "alternativa": "pane senza glutine"
+      }
+    ],
+    "variante": "Catalogo generale"
+  },
+  {
+    "id": "K018",
+    "ricetta": "Bowl con Fiocchi di latte",
+    "pasti": [
+      "Colazione",
+      "Spuntino"
+    ],
+    "foto": "foto/K018-bowl-con-fiocchi-di-latte.webp",
+    "preparazione": "Metti i fiocchi di latte in una bowl con pomodori, cetrioli ed erbe. Aggiungi il pane se previsto.",
+    "sostituzioni": [
+      {
+        "ingrediente": "Fiocchi di latte",
+        "alternativa": "ricotta leggera"
+      },
+      {
+        "ingrediente": "Cetrioli",
+        "alternativa": "finocchi"
+      }
+    ],
+    "variante": "Catalogo generale"
+  },
+  {
+    "id": "K019",
+    "ricetta": "Riso con tonno uova e maionese",
+    "pasti": [
+      "Pranzo",
+      "Cena"
+    ],
+    "foto": "foto/K019-riso-con-tonno-uova-e-maionese.webp",
+    "preparazione": "Lessa il riso e rassoda le uova. Mescola con tonno sgocciolato e maionese.",
+    "sostituzioni": [
+      {
+        "ingrediente": "Tonno",
+        "alternativa": "sgombro al naturale"
+      },
+      {
+        "ingrediente": "Maionese",
+        "alternativa": "yogurt greco"
+      }
+    ],
+    "variante": "Catalogo generale"
+  },
+  {
+    "id": "K020",
+    "ricetta": "Spinacine di pollo",
+    "pasti": [
+      "Pranzo",
+      "Cena"
+    ],
+    "foto": "foto/K020-spinacine-di-pollo.webp",
+    "preparazione": "Mescola pollo macinato e spinaci strizzati. Forma le cotolette, impanale e cuocile fino al centro.",
+    "sostituzioni": [
+      {
+        "ingrediente": "Pollo",
+        "alternativa": "tacchino"
+      },
+      {
+        "ingrediente": "Spinaci",
+        "alternativa": "bietole"
+      }
+    ],
+    "variante": "Catalogo generale"
+  },
+  {
+    "id": "K021",
+    "ricetta": "Panino crudo e mozzarella",
+    "pasti": [
+      "Pranzo",
+      "Spuntino",
+      "Colazione",
+      "Cena"
+    ],
+    "foto": "foto/K021-panino-crudo-e-mozzarella.webp",
+    "preparazione": "Apri il pane, asciuga la mozzarella e farcisci con prosciutto crudo e mozzarella.",
+    "sostituzioni": [
+      {
+        "ingrediente": "Prosciutto",
+        "alternativa": "bresaola"
+      },
+      {
+        "ingrediente": "Mozzarella",
+        "alternativa": "fiocchi di latte"
+      }
+    ],
+    "variante": "Catalogo generale"
+  },
+  {
+    "id": "K022",
+    "ricetta": "Panino vegetariano con frittata",
+    "pasti": [
+      "Colazione",
+      "Pranzo",
+      "Cena",
+      "Spuntino"
+    ],
+    "foto": "foto/K022-panino-vegetariano-con-frittata.webp",
+    "preparazione": "Cuoci una frittata con zucchine e falla intiepidire. Farcisci il pane con frittata e verdure.",
+    "sostituzioni": [
+      {
+        "ingrediente": "Zucchine",
+        "alternativa": "spinaci"
+      },
+      {
+        "ingrediente": "Pane",
+        "alternativa": "piadina"
+      }
+    ],
+    "variante": "Catalogo generale"
+  },
+  {
+    "id": "K023",
+    "ricetta": "Panino Bresaola rucola e grana",
+    "pasti": [
+      "Colazione",
+      "Pranzo",
+      "Cena",
+      "Spuntino"
+    ],
+    "foto": "foto/K023-panino-bresaola-rucola-e-grana.webp",
+    "preparazione": "Farcisci il pane con bresaola, rucola e scaglie di grana. Completa con limone.",
+    "sostituzioni": [
+      {
+        "ingrediente": "Bresaola",
+        "alternativa": "fesa di tacchino"
+      },
+      {
+        "ingrediente": "Grana",
+        "alternativa": "parmigiano"
+      }
+    ],
+    "variante": "Catalogo generale"
+  },
+  {
+    "id": "K024",
+    "ricetta": "Pane con ricotta e pomodorini",
+    "pasti": [
+      "Colazione",
+      "Spuntino"
+    ],
+    "foto": "foto/K024-pane-con-ricotta-e-pomodorini.webp",
+    "preparazione": "Tosta il pane, spalma la ricotta e termina con pomodorini e basilico.",
+    "sostituzioni": [
+      {
+        "ingrediente": "Ricotta",
+        "alternativa": "fiocchi di latte"
+      },
+      {
+        "ingrediente": "Pomodorini",
+        "alternativa": "pomodori maturi"
+      }
+    ],
+    "variante": "Catalogo generale"
+  },
+  {
+    "id": "K025",
+    "ricetta": "Pane con burro di arachidi e marmellata",
+    "pasti": [
+      "Colazione",
+      "Spuntino"
+    ],
+    "foto": "foto/K025-pane-con-burro-di-arachidi-e-marmellata.webp",
+    "preparazione": "Tosta il pane e spalma prima il burro di arachidi, poi la marmellata.",
+    "sostituzioni": [
+      {
+        "ingrediente": "Burro di arachidi",
+        "alternativa": "crema di mandorle"
+      },
+      {
+        "ingrediente": "Marmellata",
+        "alternativa": "composta di frutta"
+      }
+    ],
+    "variante": "Catalogo generale"
+  },
+  {
+    "id": "K026",
+    "ricetta": "Peperoni Ripieni",
+    "pasti": [
+      "Pranzo",
+      "Cena"
+    ],
+    "foto": "foto/K026-peperoni-ripieni.webp",
+    "preparazione": "Taglia i peperoni a metà e farciscili con riso e macinato rosolato. Cuoci in forno fino a renderli teneri.",
+    "sostituzioni": [
+      {
+        "ingrediente": "Peperoni",
+        "alternativa": "zucchine tonde"
+      },
+      {
+        "ingrediente": "Macinato",
+        "alternativa": "lenticchie cotte"
+      }
+    ],
+    "variante": "Catalogo generale"
+  },
+  {
+    "id": "K027",
+    "ricetta": "Pulled Chicken",
+    "pasti": [
+      "Pranzo",
+      "Cena"
+    ],
+    "foto": "foto/K027-pulled-chicken.webp",
+    "preparazione": "Cuoci il pollo coperto con passata, spezie e poca acqua finché si sfalda. Sfilaccialo e mescolalo al fondo. Servilo al piatto o come farcitura per un panino.",
+    "sostituzioni": [
+      {
+        "ingrediente": "Pollo",
+        "alternativa": "tacchino"
+      },
+      {
+        "ingrediente": "Passata",
+        "alternativa": "salsa di pomodoro senza zuccheri aggiunti"
+      }
+    ],
+    "variante": "Catalogo generale"
+  },
+  {
+    "id": "K028",
+    "ricetta": "Mele cotte con yogurt",
+    "pasti": [
+      "Spuntino",
+      "Colazione"
+    ],
+    "foto": "foto/K028-mele-cotte-con-yogurt.webp",
+    "preparazione": "Fai ammorbidire le mele in padella con acqua e cannella. Servile con yogurt.",
+    "sostituzioni": [
+      {
+        "ingrediente": "Mele",
+        "alternativa": "pere"
+      },
+      {
+        "ingrediente": "Yogurt",
+        "alternativa": "skyr"
+      }
+    ],
+    "variante": "Catalogo generale"
+  },
+  {
+    "id": "K029",
+    "ricetta": "Polpette al sugo con pane",
+    "pasti": [
+      "Pranzo",
+      "Cena"
+    ],
+    "foto": "foto/K029-polpette-al-sugo-con-pane.webp",
+    "preparazione": "Forma le polpette, rosolale e finisci di cuocerle nella passata. Accompagna con pane tostato.",
+    "sostituzioni": [
+      {
+        "ingrediente": "Manzo",
+        "alternativa": "tacchino macinato"
+      },
+      {
+        "ingrediente": "Pane",
+        "alternativa": "patate"
+      }
+    ],
+    "variante": "Catalogo generale"
+  },
+  {
+    "id": "K030",
+    "ricetta": "Pane con ricotta light, miele e noci",
+    "pasti": [
+      "Colazione",
+      "Spuntino"
+    ],
+    "foto": "foto/K030-pane-con-ricotta-light-miele-e-noci.webp",
+    "preparazione": "Tosta il pane, spalma la ricotta e completa con miele e noci tritate.",
+    "sostituzioni": [
+      {
+        "ingrediente": "Noci",
+        "alternativa": "nocciole"
+      },
+      {
+        "ingrediente": "Miele",
+        "alternativa": "composta di mele"
+      }
+    ],
+    "variante": "Catalogo generale"
+  },
+  {
+    "id": "K031",
+    "ricetta": "Pasta prosciutto e piselli",
+    "pasti": [
+      "Pranzo",
+      "Cena"
+    ],
+    "foto": "foto/K031-pasta-prosciutto-e-piselli.webp",
+    "preparazione": "Cuoci la pasta. Salta piselli e prosciutto a cubetti, poi manteca con acqua di cottura.",
+    "sostituzioni": [
+      {
+        "ingrediente": "Prosciutto",
+        "alternativa": "fesa di tacchino"
+      },
+      {
+        "ingrediente": "Piselli",
+        "alternativa": "fave"
+      }
+    ],
+    "variante": "Catalogo generale"
+  },
+  {
+    "id": "K032",
+    "ricetta": "Torta proteica allo yogurt",
+    "pasti": [
+      "Colazione",
+      "Spuntino"
+    ],
+    "foto": "foto/K032-torta-proteica-allo-yogurt.webp",
+    "preparazione": "Mescola yogurt, uova e farina d’avena con lievito. Versa nello stampo e cuoci finché il centro è asciutto.",
+    "sostituzioni": [
+      {
+        "ingrediente": "Yogurt",
+        "alternativa": "skyr"
+      },
+      {
+        "ingrediente": "Farina d’avena",
+        "alternativa": "farina di grano"
+      }
+    ],
+    "variante": "Catalogo generale"
+  },
+  {
+    "id": "K033",
+    "ricetta": "Insalata ricca con avocado",
+    "pasti": [
+      "Pranzo",
+      "Cena"
+    ],
+    "foto": "foto/K033-insalata-ricca-con-avocado.webp",
+    "preparazione": "Affetta l’avocado e taglia le verdure. Disponi in una ciotola con tonno scolato, mais e uovo sodo. Condisci al momento.",
+    "sostituzioni": [
+      {
+        "ingrediente": "Avocado",
+        "alternativa": "olive"
+      },
+      {
+        "ingrediente": "Tonno",
+        "alternativa": "ceci cotti"
+      }
+    ],
+    "variante": "Catalogo generale"
+  },
+  {
+    "id": "K034",
+    "ricetta": "Pasta con Ricotta e Noci",
+    "pasti": [
+      "Pranzo",
+      "Cena"
+    ],
+    "foto": "foto/K034-pasta-con-ricotta-e-noci.webp",
+    "preparazione": "Stempera la ricotta con acqua di cottura e condisci la pasta. Aggiungi le noci all’ultimo.",
+    "sostituzioni": [
+      {
+        "ingrediente": "Ricotta",
+        "alternativa": "robiola leggera"
+      },
+      {
+        "ingrediente": "Noci",
+        "alternativa": "nocciole"
+      }
+    ],
+    "variante": "Catalogo generale"
+  },
+  {
+    "id": "K035",
+    "ricetta": "Yogurt e biscotti",
+    "pasti": [
+      "Spuntino",
+      "Colazione"
+    ],
+    "foto": "foto/K035-yogurt-e-biscotti.webp",
+    "preparazione": "Versa lo yogurt in una ciotola e sbriciola i biscotti al momento.",
+    "sostituzioni": [
+      {
+        "ingrediente": "Yogurt",
+        "alternativa": "skyr"
+      },
+      {
+        "ingrediente": "Biscotti",
+        "alternativa": "granola"
+      }
+    ],
+    "variante": "Catalogo generale"
+  },
+  {
+    "id": "K036",
+    "ricetta": "Pancake alla zucca",
+    "pasti": [
+      "Colazione",
+      "Pranzo",
+      "Cena",
+      "Spuntino"
+    ],
+    "foto": "foto/K036-pancake-alla-zucca.webp",
+    "preparazione": "Schiaccia la zucca cotta, uniscila a uova e farina e cuoci l’impasto a cucchiaiate.",
+    "sostituzioni": [
+      {
+        "ingrediente": "Zucca",
+        "alternativa": "patata dolce"
+      },
+      {
+        "ingrediente": "Farina d’avena",
+        "alternativa": "farina di grano"
+      }
+    ],
+    "variante": "Catalogo generale"
+  },
+  {
+    "id": "K037",
+    "ricetta": "Ricotta e pomodori",
+    "pasti": [
+      "Pranzo",
+      "Cena",
+      "Spuntino"
+    ],
+    "foto": "foto/K037-ricotta-e-pomodori.webp",
+    "preparazione": "Affetta i pomodori e servili con ricotta, basilico e pepe.",
+    "sostituzioni": [
+      {
+        "ingrediente": "Ricotta",
+        "alternativa": "fiocchi di latte"
+      },
+      {
+        "ingrediente": "Pomodori",
+        "alternativa": "pomodorini"
+      }
+    ],
+    "variante": "Catalogo generale"
+  },
+  {
+    "id": "K038",
+    "ricetta": "Pasta al pomodoro con ricotta",
+    "pasti": [
+      "Pranzo",
+      "Cena"
+    ],
+    "foto": "foto/K038-pasta-al-pomodoro-con-ricotta.webp",
+    "preparazione": "Cuoci la passata e lessa la pasta. Manteca col sugo e aggiungi la ricotta fuori dal fuoco.",
+    "sostituzioni": [
+      {
+        "ingrediente": "Ricotta",
+        "alternativa": "fiocchi di latte"
+      },
+      {
+        "ingrediente": "Pasta",
+        "alternativa": "pasta di lenticchie"
+      }
+    ],
+    "variante": "Catalogo generale"
+  },
+  {
+    "id": "K039",
+    "ricetta": "Uova al pomodoro e piselli",
+    "pasti": [
+      "Pranzo",
+      "Cena"
+    ],
+    "foto": "foto/K039-uova-al-pomodoro-e-piselli.webp",
+    "preparazione": "Cuoci i piselli nella passata. Forma degli incavi, rompi dentro le uova e prosegui la cottura con il coperchio.",
+    "sostituzioni": [
+      {
+        "ingrediente": "Piselli",
+        "alternativa": "ceci già cotti"
+      },
+      {
+        "ingrediente": "Uova",
+        "alternativa": "tofu sbriciolato"
+      }
+    ],
+    "variante": "Catalogo generale"
+  },
+  {
+    "id": "K040",
+    "ricetta": "Pasta aglio olio e peperoncino",
+    "pasti": [
+      "Pranzo",
+      "Cena"
+    ],
+    "foto": "foto/K040-pasta-aglio-olio-e-peperoncino.webp",
+    "preparazione": "Scalda olio, aglio e peperoncino senza bruciare l’aglio. Salta la pasta con poca acqua di cottura.",
+    "sostituzioni": [
+      {
+        "ingrediente": "Spaghetti",
+        "alternativa": "linguine"
+      },
+      {
+        "ingrediente": "Peperoncino fresco",
+        "alternativa": "secco"
+      }
+    ],
+    "variante": "Catalogo generale"
+  },
+  {
+    "id": "K041",
+    "ricetta": "Waffle Proteici",
+    "pasti": [
+      "Colazione",
+      "Spuntino"
+    ],
+    "foto": "foto/K041-waffle-proteici.webp",
+    "preparazione": "Mescola uova o albumi, yogurt e farina con lievito. Cuoci nella piastra per waffle.",
+    "sostituzioni": [
+      {
+        "ingrediente": "Yogurt",
+        "alternativa": "skyr"
+      },
+      {
+        "ingrediente": "Farina d’avena",
+        "alternativa": "farina di grano"
+      }
+    ],
+    "variante": "Catalogo generale"
+  },
+  {
+    "id": "K042",
+    "ricetta": "Seppie e piselli",
+    "pasti": [
+      "Pranzo",
+      "Cena"
+    ],
+    "foto": "foto/K042-seppie-e-piselli.webp",
+    "preparazione": "Rosola le seppie pulite, aggiungi piselli e passata e cuoci dolcemente finché sono tenere.",
+    "sostituzioni": [
+      {
+        "ingrediente": "Seppie",
+        "alternativa": "calamari"
+      },
+      {
+        "ingrediente": "Piselli",
+        "alternativa": "fave"
+      }
+    ],
+    "variante": "Catalogo generale"
+  },
+  {
+    "id": "K043",
+    "ricetta": "Spaghetti ai frutti di mare",
+    "pasti": [
+      "Pranzo",
+      "Cena"
+    ],
+    "foto": "foto/K043-spaghetti-ai-frutti-di-mare.webp",
+    "preparazione": "Apri i molluschi in padella e scarta quelli rimasti chiusi. Salta gli spaghetti con i frutti di mare e il loro fondo filtrato.",
+    "sostituzioni": [
+      {
+        "ingrediente": "Mix di mare",
+        "alternativa": "gamberi e cozze"
+      },
+      {
+        "ingrediente": "Spaghetti",
+        "alternativa": "linguine"
+      }
+    ],
+    "variante": "Catalogo generale"
+  },
+  {
+    "id": "K044",
+    "ricetta": "Hamburger di manzo con patate",
+    "pasti": [
+      "Pranzo",
+      "Cena"
+    ],
+    "foto": "foto/K044-hamburger-di-manzo-con-patate.webp",
+    "preparazione": "Cuoci l’hamburger di manzo fino al centro e servi con patate arrostite.",
+    "sostituzioni": [
+      {
+        "ingrediente": "Manzo",
+        "alternativa": "tacchino macinato"
+      },
+      {
+        "ingrediente": "Patate",
+        "alternativa": "patate dolci"
+      }
+    ],
+    "variante": "Catalogo generale"
+  },
+  {
+    "id": "K045",
+    "ricetta": "Insalata ricca",
+    "pasti": [
+      "Pranzo",
+      "Cena"
+    ],
+    "foto": "foto/K045-insalata-ricca.webp",
+    "preparazione": "Assembla insalata, pomodori, verdure croccanti e tonno sgocciolato. Condisci al momento.",
+    "sostituzioni": [
+      {
+        "ingrediente": "Tonno",
+        "alternativa": "pollo cotto"
+      },
+      {
+        "ingrediente": "Insalata",
+        "alternativa": "rucola"
+      }
+    ],
+    "variante": "Catalogo generale"
+  },
+  {
+    "id": "K046",
+    "ricetta": "Avocado toast con salmone",
+    "pasti": [
+      "Colazione",
+      "Pranzo",
+      "Cena",
+      "Spuntino"
+    ],
+    "foto": "foto/K046-avocado-toast-con-salmone.webp",
+    "preparazione": "Tosta il pane. Schiaccia l’avocado con limone e aggiungi il salmone.",
+    "sostituzioni": [
+      {
+        "ingrediente": "Salmone",
+        "alternativa": "trota"
+      },
+      {
+        "ingrediente": "Avocado",
+        "alternativa": "crema di piselli"
+      }
+    ],
+    "variante": "Catalogo generale"
+  },
+  {
+    "id": "K047",
+    "ricetta": "Pollo con zucca e patate",
+    "pasti": [
+      "Pranzo",
+      "Cena"
+    ],
+    "foto": "foto/K047-pollo-con-zucca-e-patate.webp",
+    "preparazione": "Taglia zucca e patate a cubetti, arrostiscile e cuoci il pollo fino al centro prima di servire.",
+    "sostituzioni": [
+      {
+        "ingrediente": "Pollo",
+        "alternativa": "tacchino"
+      },
+      {
+        "ingrediente": "Zucca",
+        "alternativa": "carote"
+      }
+    ],
+    "variante": "Catalogo generale"
+  },
+  {
+    "id": "K048",
+    "ricetta": "Risotto alla zucca",
+    "pasti": [
+      "Pranzo",
+      "Cena"
+    ],
+    "foto": "foto/K048-risotto-alla-zucca.webp",
+    "preparazione": "Rosola la zucca a cubetti, tosta il riso e aggiungi brodo caldo poco alla volta. Manteca fuori dal fuoco.",
+    "sostituzioni": [
+      {
+        "ingrediente": "Zucca",
+        "alternativa": "carote"
+      },
+      {
+        "ingrediente": "Parmigiano",
+        "alternativa": "grana"
+      }
+    ],
+    "variante": "Catalogo generale"
+  },
+  {
+    "id": "K049",
+    "ricetta": "Pasta con legumi",
+    "pasti": [
+      "Pranzo",
+      "Cena"
+    ],
+    "foto": "foto/K049-pasta-con-legumi.webp",
+    "preparazione": "Cuoci i legumi già lessati con un soffritto leggero. Unisci la pasta e termina la cottura insieme.",
+    "sostituzioni": [
+      {
+        "ingrediente": "Ceci",
+        "alternativa": "cannellini"
+      },
+      {
+        "ingrediente": "Pasta",
+        "alternativa": "pasta integrale"
+      }
+    ],
+    "variante": "Catalogo generale"
+  },
+  {
+    "id": "K050",
+    "ricetta": "Minestrone di verdure vegano con tofu",
+    "pasti": [
+      "Pranzo",
+      "Cena"
+    ],
+    "foto": "foto/K050-minestrone-di-verdure-vegano-con-tofu.webp",
+    "preparazione": "Cuoci le verdure in brodo vegetale. A fine cottura aggiungi tofu a cubetti e servi caldo.",
+    "sostituzioni": [
+      {
+        "ingrediente": "Tofu",
+        "alternativa": "tempeh"
+      },
+      {
+        "ingrediente": "Verdure fresche",
+        "alternativa": "minestrone surgelato"
+      }
+    ],
+    "variante": "Catalogo generale"
+  },
+  {
+    "id": "K051",
+    "ricetta": "Minestrone di verdure con pollo",
+    "pasti": [
+      "Pranzo",
+      "Cena"
+    ],
+    "foto": "foto/K051-minestrone-di-verdure-con-pollo.webp",
+    "preparazione": "Cuoci le verdure in brodo e aggiungi pollo a cubetti. Prosegui finché il pollo è cotto fino al centro.",
+    "sostituzioni": [
+      {
+        "ingrediente": "Pollo",
+        "alternativa": "tacchino"
+      },
+      {
+        "ingrediente": "Verdure fresche",
+        "alternativa": "minestrone surgelato"
+      }
+    ],
+    "variante": "Catalogo generale"
+  },
+  {
+    "id": "K052",
+    "ricetta": "Insalata Greca",
+    "pasti": [
+      "Pranzo",
+      "Cena"
+    ],
+    "foto": "foto/K052-insalata-greca.webp",
+    "preparazione": "Taglia pomodori, cetriolo e cipolla. Unisci olive e feta e condisci con origano.",
+    "sostituzioni": [
+      {
+        "ingrediente": "Feta",
+        "alternativa": "primo sale"
+      },
+      {
+        "ingrediente": "Cetriolo",
+        "alternativa": "finocchio"
+      }
+    ],
+    "variante": "Catalogo generale"
+  },
+  {
+    "id": "K053",
+    "ricetta": "Pasta zucchine e gamberetti",
+    "pasti": [
+      "Cena",
+      "Pranzo"
+    ],
+    "foto": "foto/K053-pasta-zucchine-e-gamberetti.webp",
+    "preparazione": "Salta le zucchine, aggiungi i gamberetti e cuocili. Manteca con la pasta e poca acqua di cottura.",
+    "sostituzioni": [
+      {
+        "ingrediente": "Gamberetti",
+        "alternativa": "merluzzo"
+      },
+      {
+        "ingrediente": "Zucchine",
+        "alternativa": "asparagi"
+      }
+    ],
+    "variante": "Catalogo generale"
+  },
+  {
+    "id": "K054",
+    "ricetta": "Polpo e patate",
+    "pasti": [
+      "Pranzo",
+      "Cena"
+    ],
+    "foto": "foto/K054-polpo-e-patate.webp",
+    "preparazione": "Cuoci il polpo finché è tenero e lessa le patate. Taglia e condisci con limone e prezzemolo.",
+    "sostituzioni": [
+      {
+        "ingrediente": "Polpo",
+        "alternativa": "seppia"
+      },
+      {
+        "ingrediente": "Patate",
+        "alternativa": "ceci scolati"
+      }
+    ],
+    "variante": "Catalogo generale"
+  },
+  {
+    "id": "K055",
+    "ricetta": "Snack con proteine, parmigiano e pane",
+    "pasti": [
+      "Colazione",
+      "Spuntino"
+    ],
+    "foto": "foto/K055-snack-con-proteine-parmigiano-e-pane.webp",
+    "preparazione": "Tosta il pane e porziona il parmigiano. Servi con una fonte proteica come uovo sodo e prosciutto.",
+    "sostituzioni": [
+      {
+        "ingrediente": "Parmigiano",
+        "alternativa": "grana"
+      },
+      {
+        "ingrediente": "Prosciutto",
+        "alternativa": "fesa di tacchino"
+      }
+    ],
+    "variante": "Catalogo generale"
+  },
+  {
+    "id": "K056",
+    "ricetta": "Insalata di Tonno e Legumi",
+    "pasti": [
+      "Pranzo",
+      "Cena"
+    ],
+    "foto": "foto/K056-insalata-di-tonno-e-legumi.webp",
+    "preparazione": "Sgocciola tonno e legumi, poi uniscili a pomodorini ed erbe. Condisci appena prima di mangiare.",
+    "sostituzioni": [
+      {
+        "ingrediente": "Tonno",
+        "alternativa": "sgombro"
+      },
+      {
+        "ingrediente": "Ceci",
+        "alternativa": "cannellini"
+      }
+    ],
+    "variante": "Catalogo generale"
+  },
+  {
+    "id": "K057",
+    "ricetta": "Pasta al pesto con carne",
+    "pasti": [
+      "Pranzo",
+      "Cena"
+    ],
+    "foto": "foto/K057-pasta-al-pesto-con-carne.webp",
+    "preparazione": "Cuoci la pasta e rosola il pollo o il manzo scelto. Mescola con pesto diluito in acqua di cottura.",
+    "sostituzioni": [
+      {
+        "ingrediente": "Carne",
+        "alternativa": "tacchino"
+      },
+      {
+        "ingrediente": "Pesto al basilico",
+        "alternativa": "pesto di rucola"
+      }
+    ],
+    "variante": "Catalogo generale"
+  },
+  {
+    "id": "K058",
+    "ricetta": "Filetto di merluzzo con patate",
+    "pasti": [
+      "Pranzo",
+      "Cena"
+    ],
+    "foto": "foto/K058-filetto-di-merluzzo-con-patate.webp",
+    "preparazione": "Arrostisci le patate e cuoci il merluzzo al forno con limone. Servi insieme.",
+    "sostituzioni": [
+      {
+        "ingrediente": "Merluzzo",
+        "alternativa": "nasello"
+      },
+      {
+        "ingrediente": "Patate",
+        "alternativa": "patate dolci"
+      }
+    ],
+    "variante": "Catalogo generale"
+  },
+  {
+    "id": "K059",
+    "ricetta": "Pollo in salsa di soia",
+    "pasti": [
+      "Pranzo",
+      "Cena"
+    ],
+    "foto": "foto/K059-pollo-in-salsa-di-soia.webp",
+    "preparazione": "Taglia il pollo a strisce, saltalo in padella e aggiungi la salsa di soia verso fine cottura.",
+    "sostituzioni": [
+      {
+        "ingrediente": "Pollo",
+        "alternativa": "tacchino"
+      },
+      {
+        "ingrediente": "Salsa di soia",
+        "alternativa": "tamari"
+      }
+    ],
+    "variante": "Catalogo generale"
+  },
+  {
+    "id": "K060",
+    "ricetta": "Scaloppine al limone",
+    "pasti": [
+      "Pranzo",
+      "Cena"
+    ],
+    "foto": "foto/K060-scaloppine-al-limone.webp",
+    "preparazione": "Infarina leggermente la carne, rosolala e finisci con succo di limone e poca acqua.",
+    "sostituzioni": [
+      {
+        "ingrediente": "Tacchino",
+        "alternativa": "pollo"
+      },
+      {
+        "ingrediente": "Farina di grano",
+        "alternativa": "farina di riso"
+      }
+    ],
+    "variante": "Catalogo generale"
+  },
+  {
+    "id": "K061",
+    "ricetta": "Mozzarelle in carrozza fit",
+    "pasti": [
+      "Pranzo",
+      "Cena"
+    ],
+    "foto": "foto/K061-mozzarelle-in-carrozza-fit.webp",
+    "preparazione": "Chiudi mozzarella ben scolata tra due fette di pane, passa in uovo e pangrattato e cuoci finché dorata.",
+    "sostituzioni": [
+      {
+        "ingrediente": "Mozzarella",
+        "alternativa": "scamorza"
+      },
+      {
+        "ingrediente": "Pane",
+        "alternativa": "pane senza glutine"
+      }
+    ],
+    "variante": "Catalogo generale"
+  },
+  {
+    "id": "K062",
+    "ricetta": "Polpette filanti di pollo",
+    "pasti": [
+      "Pranzo",
+      "Cena"
+    ],
+    "foto": "foto/K062-polpette-filanti-di-pollo.webp",
+    "preparazione": "Forma le polpette di pollo attorno a un cubetto di mozzarella. Cuoci fino al centro prima di servire.",
+    "sostituzioni": [
+      {
+        "ingrediente": "Pollo",
+        "alternativa": "tacchino"
+      },
+      {
+        "ingrediente": "Mozzarella",
+        "alternativa": "scamorza"
+      }
+    ],
+    "variante": "Catalogo generale"
+  },
+  {
+    "id": "K063",
+    "ricetta": "Piadine proteiche agli spinaci",
+    "pasti": [
+      "Pranzo",
+      "Cena"
+    ],
+    "foto": "foto/K063-piadine-proteiche-agli-spinaci.webp",
+    "preparazione": "Frulla gli spinaci con albumi e farina. Stendi nella padella calda, cuoci entrambi i lati e farcisci.",
+    "sostituzioni": [
+      {
+        "ingrediente": "Spinaci",
+        "alternativa": "bietole"
+      },
+      {
+        "ingrediente": "Farina d’avena",
+        "alternativa": "farina di grano"
+      }
+    ],
+    "variante": "Catalogo generale"
+  },
+  {
+    "id": "K064",
+    "ricetta": "Gnocchi alla Sorrentina",
+    "pasti": [
+      "Pranzo",
+      "Cena"
+    ],
+    "foto": "foto/K064-gnocchi-alla-sorrentina.webp",
+    "preparazione": "Lessa gli gnocchi e mescolali con passata e mozzarella. Passali al forno finché il formaggio fonde.",
+    "sostituzioni": [
+      {
+        "ingrediente": "Mozzarella",
+        "alternativa": "scamorza"
+      },
+      {
+        "ingrediente": "Gnocchi",
+        "alternativa": "pasta corta"
+      }
+    ],
+    "variante": "Catalogo generale"
+  },
+  {
+    "id": "K065",
+    "ricetta": "Gnocchi ai formaggi e funghi",
+    "pasti": [
+      "Pranzo",
+      "Cena"
+    ],
+    "foto": "foto/K065-gnocchi-ai-formaggi-e-funghi.webp",
+    "preparazione": "Salta i funghi, sciogli il formaggio con poca acqua di cottura e unisci gli gnocchi lessati.",
+    "sostituzioni": [
+      {
+        "ingrediente": "Funghi champignon",
+        "alternativa": "pleurotus"
+      },
+      {
+        "ingrediente": "Formaggio scelto",
+        "alternativa": "ricotta"
+      }
+    ],
+    "variante": "Catalogo generale"
+  },
+  {
+    "id": "K066",
+    "ricetta": "Caprese",
+    "pasti": [
+      "Pranzo",
+      "Cena"
+    ],
+    "foto": "foto/K066-caprese.webp",
+    "preparazione": "Affetta pomodori e mozzarella, alternali nel piatto e finisci con basilico.",
+    "sostituzioni": [
+      {
+        "ingrediente": "Mozzarella",
+        "alternativa": "burrata o primo sale"
+      },
+      {
+        "ingrediente": "Pomodori",
+        "alternativa": "pomodorini"
+      }
+    ],
+    "variante": "Catalogo generale"
+  },
+  {
+    "id": "K067",
+    "ricetta": "Budino proteico di albumi",
+    "pasti": [
+      "Colazione",
+      "Spuntino"
+    ],
+    "foto": "foto/K067-budino-proteico-di-albumi.webp",
+    "preparazione": "Cuoci gli albumi con latte e cacao a fuoco dolce mescolando. Frulla e fai rassodare in frigo.",
+    "sostituzioni": [
+      {
+        "ingrediente": "Cacao",
+        "alternativa": "vaniglia"
+      },
+      {
+        "ingrediente": "Latte",
+        "alternativa": "bevanda di soia"
+      }
+    ],
+    "variante": "Catalogo generale"
+  },
+  {
+    "id": "K068",
+    "ricetta": "Cous cous con tonno e pomodorini",
+    "pasti": [
+      "Pranzo",
+      "Cena"
+    ],
+    "foto": "foto/K068-cous-cous-con-tonno-e-pomodorini.webp",
+    "preparazione": "Reidrata il cous cous, sgrana e aggiungi tonno sgocciolato e pomodorini.",
+    "sostituzioni": [
+      {
+        "ingrediente": "Cous cous",
+        "alternativa": "bulgur"
+      },
+      {
+        "ingrediente": "Tonno",
+        "alternativa": "sgombro"
+      }
+    ],
+    "variante": "Catalogo generale"
+  },
+  {
+    "id": "K069",
+    "ricetta": "Carpaccio di manzo rucola e grana",
+    "pasti": [
+      "Pranzo",
+      "Cena"
+    ],
+    "foto": "foto/K069-carpaccio-di-manzo-rucola-e-grana.webp",
+    "preparazione": "Disponi il carpaccio pronto per consumo a crudo, poi aggiungi rucola, grana e limone.",
+    "sostituzioni": [
+      {
+        "ingrediente": "Carpaccio",
+        "alternativa": "roast beef cotto"
+      },
+      {
+        "ingrediente": "Grana",
+        "alternativa": "parmigiano"
+      }
+    ],
+    "variante": "Catalogo generale"
+  },
+  {
+    "id": "K070",
+    "ricetta": "Snack di frutta e proteine",
+    "pasti": [
+      "Colazione",
+      "Spuntino"
+    ],
+    "foto": "foto/K070-snack-di-frutta-e-proteine.webp",
+    "preparazione": "Taglia la frutta e servi con uno yogurt proteico o uno shaker preparato a parte.",
+    "sostituzioni": [
+      {
+        "ingrediente": "Frutta fresca",
+        "alternativa": "frutti di bosco"
+      },
+      {
+        "ingrediente": "Shaker",
+        "alternativa": "skyr"
+      }
+    ],
+    "variante": "Catalogo generale"
+  },
+  {
+    "id": "K071",
+    "ricetta": "Pasta al tonno al pomodoro",
+    "pasti": [
+      "Pranzo",
+      "Cena"
+    ],
+    "foto": "foto/K071-pasta-al-tonno-al-pomodoro.webp",
+    "preparazione": "Cuoci la passata, aggiungi il tonno sgocciolato e salta con la pasta lessata.",
+    "sostituzioni": [
+      {
+        "ingrediente": "Tonno",
+        "alternativa": "sgombro"
+      },
+      {
+        "ingrediente": "Pasta",
+        "alternativa": "pasta integrale"
+      }
+    ],
+    "variante": "Catalogo generale"
+  },
+  {
+    "id": "K072",
+    "ricetta": "Riso al Tonno",
+    "pasti": [
+      "Pranzo",
+      "Cena"
+    ],
+    "foto": "foto/K072-riso-al-tonno.webp",
+    "preparazione": "Lessa il riso, sgrana e mescola con tonno sgocciolato, limone ed erbe.",
+    "sostituzioni": [
+      {
+        "ingrediente": "Riso",
+        "alternativa": "quinoa"
+      },
+      {
+        "ingrediente": "Tonno",
+        "alternativa": "pollo cotto"
+      }
+    ],
+    "variante": "Catalogo generale"
+  },
+  {
+    "id": "K073",
+    "ricetta": "Riso venere con salmone",
+    "pasti": [
+      "Pranzo",
+      "Cena"
+    ],
+    "foto": "foto/K073-riso-venere-con-salmone.webp",
+    "preparazione": "Lessa il riso venere, cuoci il salmone e mescolalo al riso spezzettandolo con una forchetta.",
+    "sostituzioni": [
+      {
+        "ingrediente": "Riso venere",
+        "alternativa": "riso integrale"
+      },
+      {
+        "ingrediente": "Salmone",
+        "alternativa": "trota"
+      }
+    ],
+    "variante": "Catalogo generale"
+  },
+  {
+    "id": "K074",
+    "ricetta": "Riso con ragù fit",
+    "pasti": [
+      "Pranzo",
+      "Cena"
+    ],
+    "foto": "foto/K074-riso-con-ragu-fit.webp",
+    "preparazione": "Lessa il riso. Rosola il macinato magro e cuocilo nella passata con carota e cipolla.",
+    "sostituzioni": [
+      {
+        "ingrediente": "Manzo",
+        "alternativa": "tacchino macinato"
+      },
+      {
+        "ingrediente": "Riso",
+        "alternativa": "cous cous"
+      }
+    ],
+    "variante": "Catalogo generale"
+  },
+  {
+    "id": "K075",
+    "ricetta": "Risotto agli asparagi",
+    "pasti": [
+      "Pranzo",
+      "Cena"
+    ],
+    "foto": "foto/K075-risotto-agli-asparagi.webp",
+    "preparazione": "Salta gli asparagi a pezzetti. Tosta il riso, bagna con brodo poco alla volta e aggiungi gli asparagi verso fine cottura.",
+    "sostituzioni": [
+      {
+        "ingrediente": "Asparagi",
+        "alternativa": "zucchine"
+      },
+      {
+        "ingrediente": "Parmigiano",
+        "alternativa": "grana"
+      }
+    ],
+    "variante": "Catalogo generale"
+  },
+  {
+    "id": "K076",
+    "ricetta": "Riso al pomodoro con pollo",
+    "pasti": [
+      "Pranzo",
+      "Cena"
+    ],
+    "foto": "foto/K076-riso-al-pomodoro-con-pollo.webp",
+    "preparazione": "Rosola il pollo a cubetti e cuocilo nella passata. Servilo con riso lessato ed erbe.",
+    "sostituzioni": [
+      {
+        "ingrediente": "Pollo",
+        "alternativa": "tacchino"
+      },
+      {
+        "ingrediente": "Riso",
+        "alternativa": "bulgur"
+      }
+    ],
+    "variante": "Catalogo generale"
+  },
+  {
+    "id": "K077",
+    "ricetta": "Smoothie post workout",
+    "pasti": [
+      "Spuntino"
+    ],
+    "foto": "foto/K077-smoothie-post-workout.webp",
+    "preparazione": "Frulla banana, latte e yogurt greco con ghiaccio. Servi subito.",
+    "sostituzioni": [
+      {
+        "ingrediente": "Latte",
+        "alternativa": "bevanda di soia"
+      },
+      {
+        "ingrediente": "Yogurt greco",
+        "alternativa": "skyr"
+      }
+    ],
+    "variante": "Catalogo generale"
+  },
+  {
+    "id": "K078",
+    "ricetta": "Smoothie ai frutti di bosco",
+    "pasti": [
+      "Spuntino"
+    ],
+    "foto": "foto/K078-smoothie-ai-frutti-di-bosco.webp",
+    "preparazione": "Frulla frutti di bosco, yogurt e latte fino a una consistenza liscia.",
+    "sostituzioni": [
+      {
+        "ingrediente": "Frutti di bosco",
+        "alternativa": "fragole"
+      },
+      {
+        "ingrediente": "Yogurt",
+        "alternativa": "skyr"
+      }
+    ],
+    "variante": "Catalogo generale"
+  },
+  {
+    "id": "K079",
+    "ricetta": "Smoothie alla banana",
+    "pasti": [
+      "Spuntino"
+    ],
+    "foto": "foto/K079-smoothie-alla-banana.webp",
+    "preparazione": "Frulla banana, latte e yogurt con un pizzico di cannella.",
+    "sostituzioni": [
+      {
+        "ingrediente": "Latte",
+        "alternativa": "bevanda di soia"
+      },
+      {
+        "ingrediente": "Banana",
+        "alternativa": "mango"
+      }
+    ],
+    "variante": "Catalogo generale"
+  },
+  {
+    "id": "K080",
+    "ricetta": "Latte e fette biscottate",
+    "pasti": [
+      "Colazione",
+      "Spuntino"
+    ],
+    "foto": "foto/K080-latte-e-fette-biscottate.webp",
+    "preparazione": "Scalda o raffredda il latte secondo preferenza e servi con le fette biscottate.",
+    "sostituzioni": [
+      {
+        "ingrediente": "Latte",
+        "alternativa": "bevanda di soia"
+      },
+      {
+        "ingrediente": "Fette biscottate",
+        "alternativa": "pane tostato"
+      }
+    ],
+    "variante": "Catalogo generale"
+  },
+  {
+    "id": "K081",
+    "ricetta": "Latte e biscotti",
+    "pasti": [
+      "Colazione",
+      "Spuntino"
+    ],
+    "foto": "foto/K081-latte-e-biscotti.webp",
+    "preparazione": "Servi il latte con biscotti a parte o spezzettati all’ultimo.",
+    "sostituzioni": [
+      {
+        "ingrediente": "Latte",
+        "alternativa": "bevanda di soia"
+      },
+      {
+        "ingrediente": "Biscotti",
+        "alternativa": "fette biscottate"
+      }
+    ],
+    "variante": "Catalogo generale"
+  },
+  {
+    "id": "K082",
+    "ricetta": "Latte e cereali",
+    "pasti": [
+      "Spuntino",
+      "Colazione"
+    ],
+    "foto": "foto/K082-latte-e-cereali.webp",
+    "preparazione": "Versa i cereali nella ciotola e aggiungi il latte solo al momento.",
+    "sostituzioni": [
+      {
+        "ingrediente": "Latte",
+        "alternativa": "bevanda di soia"
+      },
+      {
+        "ingrediente": "Cereali",
+        "alternativa": "fiocchi d’avena"
+      }
+    ],
+    "variante": "Catalogo generale"
+  },
+  {
+    "id": "K083",
+    "ricetta": "Crostini al salmone",
+    "pasti": [
+      "Colazione",
+      "Pranzo",
+      "Cena",
+      "Spuntino"
+    ],
+    "foto": "foto/K083-crostini-al-salmone.webp",
+    "preparazione": "Tosta il pane, spalma un velo di formaggio fresco e aggiungi salmone e limone.",
+    "sostituzioni": [
+      {
+        "ingrediente": "Salmone",
+        "alternativa": "trota affumicata"
+      },
+      {
+        "ingrediente": "Formaggio",
+        "alternativa": "ricotta"
+      }
+    ],
+    "variante": "Catalogo generale"
+  },
+  {
+    "id": "K084",
+    "ricetta": "Avocado toast",
+    "pasti": [
+      "Colazione",
+      "Spuntino",
+      "Pranzo",
+      "Cena"
+    ],
+    "foto": "foto/K084-avocado-toast.webp",
+    "preparazione": "Tosta il pane e aggiungi avocado schiacciato con limone e pepe.",
+    "sostituzioni": [
+      {
+        "ingrediente": "Avocado",
+        "alternativa": "crema di piselli"
+      },
+      {
+        "ingrediente": "Pane",
+        "alternativa": "pane senza glutine"
+      }
+    ],
+    "variante": "Catalogo generale"
+  },
+  {
+    "id": "K085",
+    "ricetta": "Uova con pane tostato",
+    "pasti": [
+      "Colazione",
+      "Pranzo",
+      "Cena",
+      "Spuntino"
+    ],
+    "foto": "foto/K085-uova-con-pane-tostato.webp",
+    "preparazione": "Cuoci le uova e servi subito con pane tostato.",
+    "sostituzioni": [
+      {
+        "ingrediente": "Uova intere",
+        "alternativa": "uova e albumi"
+      },
+      {
+        "ingrediente": "Pane",
+        "alternativa": "patate cotte"
+      }
+    ],
+    "variante": "Catalogo generale"
+  },
+  {
+    "id": "K086",
+    "ricetta": "Bowl di Yogurt e cereali",
+    "pasti": [
+      "Colazione",
+      "Spuntino"
+    ],
+    "foto": "foto/K086-bowl-di-yogurt-e-cereali.webp",
+    "preparazione": "Versa lo yogurt in una bowl e aggiungi i cereali al momento.",
+    "sostituzioni": [
+      {
+        "ingrediente": "Yogurt",
+        "alternativa": "skyr"
+      },
+      {
+        "ingrediente": "Cereali",
+        "alternativa": "fiocchi d’avena"
+      }
+    ],
+    "variante": "Catalogo generale"
+  },
+  {
+    "id": "K087",
+    "ricetta": "Overnight porridge con banana",
+    "pasti": [
+      "Colazione",
+      "Spuntino"
+    ],
+    "foto": "foto/K087-overnight-porridge-con-banana.webp",
+    "preparazione": "Mescola avena, latte e yogurt in un vasetto. Lascia in frigo durante la notte e completa con banana.",
+    "sostituzioni": [
+      {
+        "ingrediente": "Banana",
+        "alternativa": "pera"
+      },
+      {
+        "ingrediente": "Latte",
+        "alternativa": "bevanda di soia"
+      }
+    ],
+    "variante": "Catalogo generale"
+  },
+  {
+    "id": "K088",
+    "ricetta": "Porridge caldo",
+    "pasti": [
+      "Colazione",
+      "Spuntino"
+    ],
+    "foto": "foto/K088-porridge-caldo.webp",
+    "preparazione": "Cuoci i fiocchi d’avena con latte o acqua mescolando finché diventano cremosi.",
+    "sostituzioni": [
+      {
+        "ingrediente": "Avena",
+        "alternativa": "fiocchi di riso"
+      },
+      {
+        "ingrediente": "Latte",
+        "alternativa": "bevanda di soia"
+      }
+    ],
+    "variante": "Catalogo generale"
+  },
+  {
+    "id": "K089",
+    "ricetta": "Bowl di Yogurt e fragole",
+    "pasti": [
+      "Colazione",
+      "Spuntino"
+    ],
+    "foto": "foto/K089-bowl-di-yogurt-e-fragole.webp",
+    "preparazione": "Taglia le fragole e aggiungile allo yogurt poco prima di servire.",
+    "sostituzioni": [
+      {
+        "ingrediente": "Fragole",
+        "alternativa": "lamponi"
+      },
+      {
+        "ingrediente": "Yogurt",
+        "alternativa": "skyr"
+      }
+    ],
+    "variante": "Catalogo generale"
+  },
+  {
+    "id": "K090",
+    "ricetta": "Pancake classico con nutella fit",
+    "pasti": [
+      "Colazione",
+      "Spuntino"
+    ],
+    "foto": "foto/K090-pancake-classico-con-nutella-fit.webp",
+    "preparazione": "Cuoci i pancake su una padella antiaderente e completa con crema di cacao e nocciole.",
+    "sostituzioni": [
+      {
+        "ingrediente": "Crema cacao e nocciole",
+        "alternativa": "burro di arachidi"
+      },
+      {
+        "ingrediente": "Farina",
+        "alternativa": "farina d’avena"
+      }
+    ],
+    "variante": "Catalogo generale"
+  },
+  {
+    "id": "K091",
+    "ricetta": "Bowl di yogurt con banana e frutta secca",
+    "pasti": [
+      "Spuntino",
+      "Colazione"
+    ],
+    "foto": "foto/K091-bowl-di-yogurt-con-banana-e-frutta-secca.webp",
+    "preparazione": "Aggiungi banana a rondelle e frutta secca allo yogurt.",
+    "sostituzioni": [
+      {
+        "ingrediente": "Banana",
+        "alternativa": "pera"
+      },
+      {
+        "ingrediente": "Noci",
+        "alternativa": "mandorle"
+      }
+    ],
+    "variante": "Catalogo generale"
+  },
+  {
+    "id": "K092",
+    "ricetta": "Crostini al philadelpia",
+    "pasti": [
+      "Colazione",
+      "Spuntino"
+    ],
+    "foto": "foto/K092-crostini-al-philadelpia.webp",
+    "preparazione": "Tosta il pane e spalma formaggio fresco, poi condisci con erba cipollina.",
+    "sostituzioni": [
+      {
+        "ingrediente": "Formaggio spalmabile",
+        "alternativa": "ricotta"
+      },
+      {
+        "ingrediente": "Pane",
+        "alternativa": "cracker integrali"
+      }
+    ],
+    "variante": "Catalogo generale"
+  },
+  {
+    "id": "K093",
+    "ricetta": "Panino con fesa di tacchino",
+    "pasti": [
+      "Colazione",
+      "Pranzo",
+      "Cena",
+      "Spuntino"
+    ],
+    "foto": "foto/K093-panino-con-fesa-di-tacchino.webp",
+    "preparazione": "Farcisci il pane con fesa di tacchino, lattuga e pomodoro.",
+    "sostituzioni": [
+      {
+        "ingrediente": "Tacchino",
+        "alternativa": "pollo arrosto"
+      },
+      {
+        "ingrediente": "Pane",
+        "alternativa": "piadina"
+      }
+    ],
+    "variante": "Catalogo generale"
+  },
+  {
+    "id": "K094",
+    "ricetta": "Overnight porridge con fragole",
+    "pasti": [
+      "Colazione",
+      "Spuntino"
+    ],
+    "foto": "foto/K094-overnight-porridge-con-fragole.webp",
+    "preparazione": "Mescola avena, yogurt e latte e lascia riposare in frigo. Aggiungi fragole al mattino.",
+    "sostituzioni": [
+      {
+        "ingrediente": "Fragole",
+        "alternativa": "frutti di bosco"
+      },
+      {
+        "ingrediente": "Yogurt",
+        "alternativa": "skyr"
+      }
+    ],
+    "variante": "Catalogo generale"
+  },
+  {
+    "id": "K095",
+    "ricetta": "Snack di parmigiano e frutta",
+    "pasti": [
+      "Spuntino"
+    ],
+    "foto": "foto/K095-snack-di-parmigiano-e-frutta.webp",
+    "preparazione": "Taglia la frutta e servi con scaglie o cubetti di parmigiano.",
+    "sostituzioni": [
+      {
+        "ingrediente": "Parmigiano",
+        "alternativa": "grana"
+      },
+      {
+        "ingrediente": "Mela",
+        "alternativa": "pera"
+      }
+    ],
+    "variante": "Catalogo generale"
+  },
+  {
+    "id": "K096",
+    "ricetta": "Gelato proteico",
+    "pasti": [
+      "Spuntino"
+    ],
+    "foto": "foto/K096-gelato-proteico.webp",
+    "preparazione": "Frulla banana congelata e yogurt greco freddo e cacao e servi subito, oppure riponi brevemente in freezer.",
+    "sostituzioni": [
+      {
+        "ingrediente": "Yogurt",
+        "alternativa": "skyr"
+      },
+      {
+        "ingrediente": "Banana",
+        "alternativa": "mango congelato"
+      }
+    ],
+    "variante": "Catalogo generale"
+  },
+  {
+    "id": "K097",
+    "ricetta": "Kebab fit proteico",
+    "pasti": [
+      "Pranzo",
+      "Cena"
+    ],
+    "foto": "foto/K097-kebab-fit-proteico.webp",
+    "preparazione": "Cuoci striscioline di pollo con paprika e cumino. Farcisci una piadina con carne, insalata e salsa di yogurt.",
+    "sostituzioni": [
+      {
+        "ingrediente": "Pollo",
+        "alternativa": "tacchino"
+      },
+      {
+        "ingrediente": "Piadina",
+        "alternativa": "pita"
+      }
+    ],
+    "variante": "Catalogo generale"
+  },
+  {
+    "id": "K098",
+    "ricetta": "Mc chicken fit",
+    "pasti": [
+      "Pranzo",
+      "Cena"
+    ],
+    "foto": "foto/K098-mc-chicken-fit.webp",
+    "preparazione": "Cuoci pollo impanato fino al centro e assembla il panino con lattuga e salsa allo yogurt.",
+    "sostituzioni": [
+      {
+        "ingrediente": "Pollo",
+        "alternativa": "tacchino"
+      },
+      {
+        "ingrediente": "Pane",
+        "alternativa": "panino senza glutine"
+      }
+    ],
+    "variante": "Catalogo generale"
+  },
+  {
+    "id": "K099",
+    "ricetta": "Bruschetta proteica Light",
+    "pasti": [
+      "Pranzo",
+      "Cena"
+    ],
+    "foto": "foto/K099-bruschetta-proteica-light.webp",
+    "preparazione": "Tosta il pane e distribuisci pomodorini e fiocchi di latte con erbe fresche.",
+    "sostituzioni": [
+      {
+        "ingrediente": "Fiocchi di latte",
+        "alternativa": "ricotta magra"
+      },
+      {
+        "ingrediente": "Pomodorini",
+        "alternativa": "peperoni arrostiti"
+      }
+    ],
+    "variante": "Catalogo generale"
+  },
+  {
+    "id": "K100",
+    "ricetta": "Pancake proteico con budino proteico",
+    "pasti": [
+      "Colazione",
+      "Spuntino"
+    ],
+    "foto": "foto/K100-pancake-proteico-con-budino-proteico.webp",
+    "preparazione": "Cuoci una pastella di avena e albumi in dischi. Aggiungi il budino proteico come topping.",
+    "sostituzioni": [
+      {
+        "ingrediente": "Budino",
+        "alternativa": "skyr al cacao"
+      },
+      {
+        "ingrediente": "Avena",
+        "alternativa": "farina di grano"
+      }
+    ],
+    "variante": "Catalogo generale"
+  },
+  {
+    "id": "K101",
+    "ricetta": "Cookies americani fit",
+    "pasti": [
+      "Colazione",
+      "Spuntino"
+    ],
+    "foto": "foto/K101-cookies-americani-fit.webp",
+    "preparazione": "Mescola avena, uovo e gocce di cioccolato con la base scelta. Forma i biscotti e cuoci in forno fino a doratura.",
+    "sostituzioni": [
+      {
+        "ingrediente": "Gocce di cioccolato",
+        "alternativa": "nocciole"
+      },
+      {
+        "ingrediente": "Avena",
+        "alternativa": "farina integrale"
+      }
+    ],
+    "variante": "Catalogo generale"
+  },
+  {
+    "id": "K102",
+    "ricetta": "Brownie fit",
+    "pasti": [
+      "Colazione",
+      "Spuntino"
+    ],
+    "foto": "foto/K102-brownie-fit.webp",
+    "preparazione": "Unisci cacao, yogurt, uova e farina e versa in uno stampo basso. Cuoci finché il centro è appena compatto.",
+    "sostituzioni": [
+      {
+        "ingrediente": "Yogurt",
+        "alternativa": "skyr"
+      },
+      {
+        "ingrediente": "Farina d’avena",
+        "alternativa": "farina di grano"
+      }
+    ],
+    "variante": "Catalogo generale"
+  },
+  {
+    "id": "K103",
+    "ricetta": "Parmigiana fit",
+    "pasti": [
+      "Pranzo",
+      "Cena"
+    ],
+    "foto": "foto/K103-parmigiana-fit.webp",
+    "preparazione": "Griglia le melanzane. Alternale in teglia con passata e mozzarella e gratina.",
+    "sostituzioni": [
+      {
+        "ingrediente": "Melanzane",
+        "alternativa": "zucchine"
+      },
+      {
+        "ingrediente": "Mozzarella",
+        "alternativa": "scamorza"
+      }
+    ],
+    "variante": "Catalogo generale"
+  },
+  {
+    "id": "K104",
+    "ricetta": "Ragù fit",
+    "pasti": [
+      "Pranzo",
+      "Cena"
+    ],
+    "foto": "foto/K104-ragu-fit.webp",
+    "preparazione": "Rosola il macinato magro con verdure tritate, quindi fai sobbollire il ragù nella passata.",
+    "sostituzioni": [
+      {
+        "ingrediente": "Manzo",
+        "alternativa": "tacchino"
+      },
+      {
+        "ingrediente": "Passata",
+        "alternativa": "pomodori pelati"
+      }
+    ],
+    "variante": "Catalogo generale"
+  },
+  {
+    "id": "K105",
+    "ricetta": "Pizza fit",
+    "pasti": [
+      "Pranzo",
+      "Cena"
+    ],
+    "foto": "foto/K105-pizza-fit.webp",
+    "preparazione": "Stendi la base, aggiungi passata e mozzarella ben scolata e cuoci in forno fino a doratura.",
+    "sostituzioni": [
+      {
+        "ingrediente": "Mozzarella",
+        "alternativa": "scamorza"
+      },
+      {
+        "ingrediente": "Base classica",
+        "alternativa": "base integrale"
+      }
+    ],
+    "variante": "Catalogo generale"
+  },
+  {
+    "id": "K106",
+    "ricetta": "Pancake classico con marmellata",
+    "pasti": [
+      "Colazione",
+      "Spuntino"
+    ],
+    "foto": "foto/K106-pancake-classico-con-marmellata.webp",
+    "preparazione": "Cuoci la pastella a cucchiaiate su una padella antiaderente e aggiungi la marmellata al momento.",
+    "sostituzioni": [
+      {
+        "ingrediente": "Marmellata",
+        "alternativa": "composta"
+      },
+      {
+        "ingrediente": "Farina di grano",
+        "alternativa": "farina d’avena"
+      }
+    ],
+    "variante": "Catalogo generale"
+  },
+  {
+    "id": "K107",
+    "ricetta": "Smoothie vegano",
+    "pasti": [
+      "Colazione",
+      "Spuntino"
+    ],
+    "foto": "foto/K107-smoothie-vegano.webp",
+    "preparazione": "Frulla banana, fragole e bevanda di soia con ghiaccio.",
+    "sostituzioni": [
+      {
+        "ingrediente": "Fragole",
+        "alternativa": "lamponi"
+      },
+      {
+        "ingrediente": "Soia",
+        "alternativa": "bevanda di piselli"
+      }
+    ],
+    "variante": "Catalogo generale"
+  },
+  {
+    "id": "K108",
+    "ricetta": "Burger di ceci vegani",
+    "pasti": [
+      "Pranzo",
+      "Cena"
+    ],
+    "foto": "foto/K108-burger-di-ceci-vegani.webp",
+    "preparazione": "Trita ceci con spezie e farina d’avena. Forma i burger e cuocili in padella o al forno.",
+    "sostituzioni": [
+      {
+        "ingrediente": "Ceci",
+        "alternativa": "lenticchie"
+      },
+      {
+        "ingrediente": "Avena",
+        "alternativa": "farina di ceci"
+      }
+    ],
+    "variante": "Catalogo generale"
+  },
+  {
+    "id": "K109",
+    "ricetta": "Straccetti di soia con verdure",
+    "pasti": [
+      "Pranzo",
+      "Cena"
+    ],
+    "foto": "foto/K109-straccetti-di-soia-con-verdure.webp",
+    "preparazione": "Reidrata gli straccetti di soia se secchi, strizzali e saltali con verdure a strisce.",
+    "sostituzioni": [
+      {
+        "ingrediente": "Straccetti di soia",
+        "alternativa": "tempeh"
+      },
+      {
+        "ingrediente": "Peperoni",
+        "alternativa": "zucchine"
+      }
+    ],
+    "variante": "Catalogo generale"
+  },
+  {
+    "id": "K110",
+    "ricetta": "Wrap con tempeh e verdure",
+    "pasti": [
+      "Pranzo",
+      "Cena"
+    ],
+    "foto": "foto/K110-wrap-con-tempeh-e-verdure.webp",
+    "preparazione": "Rosola il tempeh e salta le verdure. Scalda la tortilla e farciscila.",
+    "sostituzioni": [
+      {
+        "ingrediente": "Tempeh",
+        "alternativa": "tofu compatto"
+      },
+      {
+        "ingrediente": "Tortilla",
+        "alternativa": "piadina vegana"
+      }
+    ],
+    "variante": "Catalogo generale"
+  },
+  {
+    "id": "K111",
+    "ricetta": "Bowl di riso e tofu in salsa di soia",
+    "pasti": [
+      "Pranzo",
+      "Cena"
+    ],
+    "foto": "foto/K111-bowl-di-riso-e-tofu-in-salsa-di-soia.webp",
+    "preparazione": "Cuoci il riso. Rosola il tofu e aggiungi salsa di soia, poi assembla con verdure.",
+    "sostituzioni": [
+      {
+        "ingrediente": "Riso",
+        "alternativa": "quinoa"
+      },
+      {
+        "ingrediente": "Tofu",
+        "alternativa": "tempeh"
+      },
+      {
+        "ingrediente": "Salsa di soia",
+        "alternativa": "tamari"
+      }
+    ],
+    "variante": "Catalogo generale"
+  },
+  {
+    "id": "K112",
+    "ricetta": "Avocado toast vegano",
+    "pasti": [
+      "Colazione",
+      "Pranzo",
+      "Cena",
+      "Spuntino"
+    ],
+    "foto": "foto/K112-avocado-toast-vegano.webp",
+    "preparazione": "Tosta il pane, spalma avocado schiacciato e aggiungi semi e limone.",
+    "sostituzioni": [
+      {
+        "ingrediente": "Avocado",
+        "alternativa": "hummus"
+      },
+      {
+        "ingrediente": "Semi di sesamo",
+        "alternativa": "semi di zucca"
+      }
+    ],
+    "variante": "Catalogo generale"
+  },
+  {
+    "id": "K113",
+    "ricetta": "Bowl di yogurt vegano",
+    "pasti": [
+      "Colazione",
+      "Spuntino"
+    ],
+    "foto": "foto/K113-bowl-di-yogurt-vegano.webp",
+    "preparazione": "Versa yogurt di soia in una ciotola e aggiungi frutta fresca e granola.",
+    "sostituzioni": [
+      {
+        "ingrediente": "Yogurt di soia",
+        "alternativa": "yogurt vegetale proteico"
+      },
+      {
+        "ingrediente": "Granola",
+        "alternativa": "avena"
+      }
+    ],
+    "variante": "Catalogo generale"
+  },
+  {
+    "id": "K114",
+    "ricetta": "Tofu con verdure",
+    "pasti": [
+      "Pranzo",
+      "Cena"
+    ],
+    "foto": "foto/K114-tofu-con-verdure.webp",
+    "preparazione": "Asciuga il tofu, taglialo a cubetti e rosolalo con verdure a pezzetti.",
+    "sostituzioni": [
+      {
+        "ingrediente": "Tofu",
+        "alternativa": "tempeh"
+      },
+      {
+        "ingrediente": "Verdure fresche",
+        "alternativa": "verdure surgelate"
+      }
+    ],
+    "variante": "Catalogo generale"
+  },
+  {
+    "id": "K115",
+    "ricetta": "Pancake vegano",
+    "pasti": [
+      "Colazione",
+      "Spuntino"
+    ],
+    "foto": "foto/K115-pancake-vegano.webp",
+    "preparazione": "Mescola farina, bevanda vegetale e lievito. Cuoci i pancake in padella e servi con frutta.",
+    "sostituzioni": [
+      {
+        "ingrediente": "Bevanda di soia",
+        "alternativa": "bevanda di avena"
+      },
+      {
+        "ingrediente": "Farina di grano",
+        "alternativa": "farina d’avena"
+      }
+    ],
+    "variante": "Catalogo generale"
+  },
+  {
+    "id": "K116",
+    "ricetta": "Overnight porridge vegano",
+    "pasti": [
+      "Colazione",
+      "Spuntino"
+    ],
+    "foto": "foto/K116-overnight-porridge-vegano.webp",
+    "preparazione": "Mescola avena, bevanda di soia e chia. Lascia riposare in frigo per la notte e aggiungi frutta.",
+    "sostituzioni": [
+      {
+        "ingrediente": "Chia",
+        "alternativa": "lino macinato"
+      },
+      {
+        "ingrediente": "Bevanda di soia",
+        "alternativa": "bevanda di piselli"
+      }
+    ],
+    "variante": "Catalogo generale"
+  },
+  {
+    "id": "K117",
+    "ricetta": "SMOOTHIE VEGANO",
+    "pasti": [
+      "Colazione",
+      "Spuntino"
+    ],
+    "foto": "foto/K117-smoothie-vegano.webp",
+    "preparazione": "Frulla mirtilli, lamponi e bevanda di soia. Versa nel bicchiere e aggiungi semi di chia al momento.",
+    "sostituzioni": [
+      {
+        "ingrediente": "Lamponi",
+        "alternativa": "more"
+      },
+      {
+        "ingrediente": "Bevanda di soia",
+        "alternativa": "bevanda di piselli"
+      }
+    ],
+    "variante": "Catalogo generale"
+  },
+  {
+    "id": "K118",
+    "ricetta": "Filetto di tonno con patate",
+    "pasti": [
+      "Pranzo",
+      "Cena"
+    ],
+    "foto": "foto/K118-filetto-di-tonno-con-patate.webp",
+    "preparazione": "Arrostisci le patate e cuoci il filetto di tonno in padella. Servi insieme con limone.",
+    "sostituzioni": [
+      {
+        "ingrediente": "Tonno",
+        "alternativa": "salmone"
+      },
+      {
+        "ingrediente": "Patate",
+        "alternativa": "patate dolci"
+      }
+    ],
+    "variante": "Catalogo generale"
+  },
+  {
+    "id": "K119",
+    "ricetta": "Frittata di zucchine con pane",
+    "pasti": [
+      "Pranzo",
+      "Cena"
+    ],
+    "foto": "foto/K119-frittata-di-zucchine-con-pane.webp",
+    "preparazione": "Salta le zucchine, versa le uova sbattute e cuoci la frittata. Servi con pane tostato.",
+    "sostituzioni": [
+      {
+        "ingrediente": "Zucchine",
+        "alternativa": "spinaci"
+      },
+      {
+        "ingrediente": "Pane",
+        "alternativa": "patate"
+      }
+    ],
+    "variante": "Catalogo generale"
+  },
+  {
+    "id": "K120",
+    "ricetta": "Filetto di tonno con verdure e pane",
+    "pasti": [
+      "Pranzo",
+      "Cena"
+    ],
+    "foto": "foto/K120-filetto-di-tonno-con-verdure-e-pane.webp",
+    "preparazione": "Cuoci il tonno in padella e le verdure alla griglia. Servi con pane tostato.",
+    "sostituzioni": [
+      {
+        "ingrediente": "Tonno",
+        "alternativa": "merluzzo"
+      },
+      {
+        "ingrediente": "Pane",
+        "alternativa": "cous cous"
+      }
+    ],
+    "variante": "Catalogo generale"
+  },
+  {
+    "id": "K121",
+    "ricetta": "Filetto di manzo con pane",
+    "pasti": [
+      "Pranzo",
+      "Cena"
+    ],
+    "foto": "foto/K121-filetto-di-manzo-con-pane.webp",
+    "preparazione": "Cuoci il filetto in padella, fallo riposare e servilo a fette con pane e verdure.",
+    "sostituzioni": [
+      {
+        "ingrediente": "Manzo",
+        "alternativa": "filetto di maiale"
+      },
+      {
+        "ingrediente": "Pane",
+        "alternativa": "patate"
+      }
+    ],
+    "variante": "Catalogo generale"
+  },
+  {
+    "id": "K122",
+    "ricetta": "Manzo magro con patate",
+    "pasti": [
+      "Pranzo",
+      "Cena"
+    ],
+    "foto": "foto/K122-manzo-magro-con-patate.webp",
+    "preparazione": "Arrostisci le patate e cuoci il manzo magro in padella. Servi con erbe e verdure.",
+    "sostituzioni": [
+      {
+        "ingrediente": "Manzo",
+        "alternativa": "tacchino"
+      },
+      {
+        "ingrediente": "Patate",
+        "alternativa": "patate dolci"
+      }
+    ],
+    "variante": "Catalogo generale"
+  },
+  {
+    "id": "K123",
+    "ricetta": "Pancake con banana",
+    "pasti": [
+      "Colazione",
+      "Spuntino"
+    ],
+    "foto": "foto/K123-pancake-con-banana.webp",
+    "preparazione": "Schiaccia la banana, mescola con uova e avena e cuoci a cucchiaiate in padella.",
+    "sostituzioni": [
+      {
+        "ingrediente": "Banana",
+        "alternativa": "mela cotta schiacciata"
+      },
+      {
+        "ingrediente": "Avena",
+        "alternativa": "farina di grano"
+      }
+    ],
+    "variante": "Catalogo generale"
+  },
+  {
+    "id": "K124",
+    "ricetta": "Hummus vegano",
+    "pasti": [
+      "Colazione",
+      "Cena",
+      "Spuntino",
+      "Pranzo"
+    ],
+    "foto": "foto/K124-hummus-vegano.webp",
+    "preparazione": "Frulla ceci, tahina, limone e acqua fino alla consistenza desiderata.",
+    "sostituzioni": [
+      {
+        "ingrediente": "Ceci",
+        "alternativa": "cannellini"
+      },
+      {
+        "ingrediente": "Tahina",
+        "alternativa": "crema di semi di girasole"
+      }
+    ],
+    "variante": "Catalogo generale"
+  },
+  {
+    "id": "K125",
+    "ricetta": "Hummus fit",
+    "pasti": [
+      "Colazione",
+      "Pranzo",
+      "Cena",
+      "Spuntino"
+    ],
+    "foto": "foto/K125-hummus-fit.webp",
+    "preparazione": "Frulla ceci, yogurt greco, limone e poco cumino. Regola la consistenza con acqua.",
+    "sostituzioni": [
+      {
+        "ingrediente": "Yogurt greco",
+        "alternativa": "yogurt di soia"
+      },
+      {
+        "ingrediente": "Ceci",
+        "alternativa": "cannellini"
+      }
+    ],
+    "variante": "Catalogo generale"
+  },
+  {
+    "id": "K126",
+    "ricetta": "Salmone con verdure e pane",
+    "pasti": [
+      "Pranzo",
+      "Cena"
+    ],
+    "foto": "foto/K126-salmone-con-verdure-e-pane.webp",
+    "preparazione": "Arrostisci o salta le verdure, cuoci il salmone e servi con pane tostato.",
+    "sostituzioni": [
+      {
+        "ingrediente": "Salmone",
+        "alternativa": "trota"
+      },
+      {
+        "ingrediente": "Pane",
+        "alternativa": "patate"
+      }
+    ],
+    "variante": "Catalogo generale"
+  },
+  {
+    "id": "K127",
+    "ricetta": "Trancio di salmone con patate",
+    "pasti": [
+      "Pranzo",
+      "Cena"
+    ],
+    "foto": "foto/K127-trancio-di-salmone-con-patate.webp",
+    "preparazione": "Arrostisci le patate fino a doratura e cuoci il trancio in padella o in forno.",
+    "sostituzioni": [
+      {
+        "ingrediente": "Salmone",
+        "alternativa": "trota"
+      },
+      {
+        "ingrediente": "Patate",
+        "alternativa": "patate dolci"
+      }
+    ],
+    "variante": "Catalogo generale"
+  },
+  {
+    "id": "K128",
+    "ricetta": "Petto di pollo con patate",
+    "pasti": [
+      "Pranzo",
+      "Cena"
+    ],
+    "foto": "foto/K128-petto-di-pollo-con-patate.webp",
+    "preparazione": "Arrostisci le patate e cuoci il petto di pollo fino al centro. Condisci con limone ed erbe.",
+    "sostituzioni": [
+      {
+        "ingrediente": "Pollo",
+        "alternativa": "tacchino"
+      },
+      {
+        "ingrediente": "Patate",
+        "alternativa": "patate dolci"
+      }
+    ],
+    "variante": "Catalogo generale"
+  },
+  {
+    "id": "K129",
+    "ricetta": "Pesce bianco con patate",
+    "pasti": [
+      "Pranzo",
+      "Cena"
+    ],
+    "foto": "foto/K129-pesce-bianco-con-patate.webp",
+    "preparazione": "Cuoci le patate al forno e il pesce bianco con limone. Servi insieme con erbe.",
+    "sostituzioni": [
+      {
+        "ingrediente": "Merluzzo",
+        "alternativa": "nasello"
+      },
+      {
+        "ingrediente": "Patate",
+        "alternativa": "patate dolci"
+      }
+    ],
+    "variante": "Catalogo generale"
+  },
+  {
+    "id": "K130",
+    "ricetta": "Filetti di pesce impanati",
+    "pasti": [
+      "Pranzo",
+      "Cena"
+    ],
+    "foto": "foto/K130-filetti-di-pesce-impanati.webp",
+    "preparazione": "Passa i filetti asciutti nell’uovo e nel pangrattato. Cuoci al forno finché dorati e cotti al centro.",
+    "sostituzioni": [
+      {
+        "ingrediente": "Merluzzo",
+        "alternativa": "nasello"
+      },
+      {
+        "ingrediente": "Pangrattato",
+        "alternativa": "corn flakes tritati"
+      }
+    ],
+    "variante": "Catalogo generale"
+  },
+  {
+    "id": "K131",
+    "ricetta": "Crocchette di pollo impanate e croccanti",
+    "pasti": [
+      "Pranzo",
+      "Cena"
+    ],
+    "foto": "foto/K131-crocchette-di-pollo-impanate-e-croccanti.webp",
+    "preparazione": "Taglia il pollo a bocconcini, passa in uovo e pangrattato e cuoci fino al centro.",
+    "sostituzioni": [
+      {
+        "ingrediente": "Pollo",
+        "alternativa": "tacchino"
+      },
+      {
+        "ingrediente": "Pangrattato",
+        "alternativa": "corn flakes tritati"
+      }
+    ],
+    "variante": "Catalogo generale"
+  },
+  {
+    "id": "K132",
+    "ricetta": "Petto di pollo con pane",
+    "pasti": [
+      "Pranzo",
+      "Cena"
+    ],
+    "foto": "foto/K132-petto-di-pollo-con-pane.webp",
+    "preparazione": "Cuoci il petto di pollo, affettalo e servi con pane tostato e verdure.",
+    "sostituzioni": [
+      {
+        "ingrediente": "Pollo",
+        "alternativa": "tacchino"
+      },
+      {
+        "ingrediente": "Pane",
+        "alternativa": "piadina"
+      }
+    ],
+    "variante": "Catalogo generale"
+  },
+  {
+    "id": "K133",
+    "ricetta": "Pasta di lenticchie al pomodoro",
+    "pasti": [
+      "Pranzo",
+      "Cena"
+    ],
+    "foto": "foto/K133-pasta-di-lenticchie-al-pomodoro.webp",
+    "preparazione": "Cuoci la pasta di lenticchie e condiscila con passata, basilico e un filo d’olio.",
+    "sostituzioni": [
+      {
+        "ingrediente": "Pasta di lenticchie",
+        "alternativa": "pasta di ceci"
+      },
+      {
+        "ingrediente": "Passata",
+        "alternativa": "pelati"
+      }
+    ],
+    "variante": "Catalogo generale"
+  },
+  {
+    "id": "K134",
+    "ricetta": "Carbonara fit",
+    "pasti": [
+      "Pranzo",
+      "Cena"
+    ],
+    "foto": "foto/K134-carbonara-fit.webp",
+    "preparazione": "Rosola il prosciutto o la pancetta. Mescola pasta calda, uovo pastorizzato e formaggio fuori dal fuoco.",
+    "sostituzioni": [
+      {
+        "ingrediente": "Prosciutto",
+        "alternativa": "fesa di tacchino"
+      },
+      {
+        "ingrediente": "Pecorino",
+        "alternativa": "parmigiano"
+      }
+    ],
+    "variante": "Catalogo generale"
+  },
+  {
+    "id": "K135",
+    "ricetta": "Pasta al ragù fit",
+    "pasti": [
+      "Pranzo",
+      "Cena"
+    ],
+    "foto": "foto/K135-pasta-al-ragu-fit.webp",
+    "preparazione": "Rosola il macinato magro, aggiungi passata e termina la cottura. Condisci la pasta lessata.",
+    "sostituzioni": [
+      {
+        "ingrediente": "Manzo",
+        "alternativa": "tacchino"
+      },
+      {
+        "ingrediente": "Pasta",
+        "alternativa": "pasta integrale"
+      }
+    ],
+    "variante": "Catalogo generale"
+  },
+  {
+    "id": "K136",
+    "ricetta": "Pasta ai formaggi light",
+    "pasti": [
+      "Pranzo",
+      "Cena"
+    ],
+    "foto": "foto/K136-pasta-ai-formaggi-light.webp",
+    "preparazione": "Stempera ricotta e parmigiano con acqua di cottura. Manteca la pasta fuori dal fuoco.",
+    "sostituzioni": [
+      {
+        "ingrediente": "Ricotta",
+        "alternativa": "formaggio fresco leggero"
+      },
+      {
+        "ingrediente": "Parmigiano",
+        "alternativa": "grana"
+      }
+    ],
+    "variante": "Catalogo generale"
+  },
+  {
+    "id": "K137",
+    "ricetta": "Pasta al pomodoro e petto di pollo con verdure",
+    "pasti": [
+      "Pranzo",
+      "Cena"
+    ],
+    "foto": "foto/K137-pasta-al-pomodoro-e-petto-di-pollo-con-verdure.webp",
+    "preparazione": "Cuoci il pollo e le verdure, lessa la pasta e condiscila con passata. Servi insieme o nello stesso piatto.",
+    "sostituzioni": [
+      {
+        "ingrediente": "Pollo",
+        "alternativa": "tacchino"
+      },
+      {
+        "ingrediente": "Verdure",
+        "alternativa": "zucchine o melanzane"
+      }
+    ],
+    "variante": "Catalogo generale"
+  },
+  {
+    "id": "K138",
+    "ricetta": "Pancake con burro d'arachidi",
+    "pasti": [
+      "Colazione",
+      "Spuntino"
+    ],
+    "foto": "foto/K138-pancake-con-burro-d-arachidi.webp",
+    "preparazione": "Cuoci i pancake in padella e termina con burro di arachidi spalmato o stemperato.",
+    "sostituzioni": [
+      {
+        "ingrediente": "Burro di arachidi",
+        "alternativa": "crema di mandorle"
+      },
+      {
+        "ingrediente": "Farina di grano",
+        "alternativa": "farina d’avena"
+      }
+    ],
+    "variante": "Catalogo generale"
+  },
+  {
+    "id": "AB-A01",
+    "ricetta": "Uova strapazzate e salmone",
+    "variante": "Solo animale",
+    "pasti": [
+      "Colazione"
+    ],
+    "foto": "foto/AB-A01-uova-strapazzate-e-salmone.webp",
+    "ingredienti_base": [
+      "Uova",
+      "albumi",
+      "salmone affumicato senza zuccheri aggiunti",
+      "burro"
+    ],
+    "preparazione": "Sbatti uova e albumi, cuoci dolcemente nel burro mescolando e aggiungi il salmone a fuoco spento.",
+    "sostituzioni": [
+      {
+        "ingrediente": "Salmone",
+        "alternativa": "trota affumicata"
+      }
+    ],
+    "regolazione_macro": {
+      "proteine": "Albumi e salmone",
+      "grassi": "Uova intere e burro",
+      "carboidrati": ""
+    },
+    "fonte_ispirazione": "https://www.bbcgoodfood.com/recipes/superfood-scrambled-eggs"
+  },
+  {
+    "id": "AB-A02",
+    "ricetta": "Bistecca e uova",
+    "variante": "Solo animale",
+    "pasti": [
+      "Colazione",
+      "Pranzo"
+    ],
+    "foto": "foto/AB-A02-bistecca-e-uova.webp",
+    "ingredienti_base": [
+      "Controfiletto",
+      "uova",
+      "ghee"
+    ],
+    "preparazione": "Rosola il controfiletto e lascialo riposare mentre cuoci le uova nella stessa padella.",
+    "sostituzioni": [
+      {
+        "ingrediente": "Controfiletto",
+        "alternativa": "filetto di manzo"
+      }
+    ],
+    "regolazione_macro": {
+      "proteine": "Manzo",
+      "grassi": "Uova intere e ghee",
+      "carboidrati": ""
+    },
+    "fonte_ispirazione": null
+  },
+  {
+    "id": "AB-A03",
+    "ricetta": "Burger di manzo e uovo",
+    "variante": "Solo animale",
+    "pasti": [
+      "Pranzo",
+      "Cena"
+    ],
+    "foto": "foto/AB-A03-burger-di-manzo-e-uovo.webp",
+    "ingredienti_base": [
+      "Macinato di manzo",
+      "uovo",
+      "ghee"
+    ],
+    "preparazione": "Forma il burger, cuocilo fino al centro e aggiungi l’uovo cotto a parte.",
+    "sostituzioni": [
+      {
+        "ingrediente": "Manzo",
+        "alternativa": "macinato di tacchino"
+      }
+    ],
+    "regolazione_macro": {
+      "proteine": "Macinato",
+      "grassi": "Taglio del macinato, uovo e ghee",
+      "carboidrati": ""
+    },
+    "fonte_ispirazione": null
+  },
+  {
+    "id": "AB-A04",
+    "ricetta": "Pollo croccante al ghee",
+    "variante": "Solo animale",
+    "pasti": [
+      "Pranzo",
+      "Cena"
+    ],
+    "foto": "foto/AB-A04-pollo-croccante-al-ghee.webp",
+    "ingredienti_base": [
+      "Coscia di pollo disossata con pelle",
+      "ghee",
+      "sale"
+    ],
+    "preparazione": "Asciuga il pollo, rosolalo dalla parte della pelle e termina la cottura fino al centro.",
+    "sostituzioni": [
+      {
+        "ingrediente": "Coscia",
+        "alternativa": "petto di pollo con pelle"
+      }
+    ],
+    "regolazione_macro": {
+      "proteine": "Pollo",
+      "grassi": "Pelle e ghee",
+      "carboidrati": ""
+    },
+    "fonte_ispirazione": null
+  },
+  {
+    "id": "AB-A05",
+    "ricetta": "Salmone e gamberi in padella",
+    "variante": "Solo animale",
+    "pasti": [
+      "Pranzo",
+      "Cena"
+    ],
+    "foto": "foto/AB-A05-salmone-e-gamberi-in-padella.webp",
+    "ingredienti_base": [
+      "Salmone",
+      "gamberi",
+      "burro"
+    ],
+    "preparazione": "Cuoci il salmone in padella e aggiungi i gamberi verso la fine. Servi appena cotti.",
+    "sostituzioni": [
+      {
+        "ingrediente": "Salmone",
+        "alternativa": "trota"
+      },
+      {
+        "ingrediente": "Gamberi",
+        "alternativa": "merluzzo"
+      }
+    ],
+    "regolazione_macro": {
+      "proteine": "Gamberi e salmone",
+      "grassi": "Salmone e burro",
+      "carboidrati": ""
+    },
+    "fonte_ispirazione": null
+  },
+  {
+    "id": "AB-A06",
+    "ricetta": "Merluzzo e uova sode",
+    "variante": "Solo animale",
+    "pasti": [
+      "Pranzo",
+      "Cena"
+    ],
+    "foto": "foto/AB-A06-merluzzo-e-uova-sode.webp",
+    "ingredienti_base": [
+      "Merluzzo",
+      "uova",
+      "burro"
+    ],
+    "preparazione": "Rassoda le uova. Cuoci il merluzzo coperto con un po’ d’acqua e aggiungi il burro a fine cottura.",
+    "sostituzioni": [
+      {
+        "ingrediente": "Merluzzo",
+        "alternativa": "nasello"
+      }
+    ],
+    "regolazione_macro": {
+      "proteine": "Pesce bianco",
+      "grassi": "Uova intere e burro",
+      "carboidrati": ""
+    },
+    "fonte_ispirazione": null
+  },
+  {
+    "id": "AB-C01",
+    "ricetta": "Yogurt greco, banana e frutti di bosco",
+    "variante": "Con frutta, patate e riso",
+    "pasti": [
+      "Colazione",
+      "Spuntino"
+    ],
+    "foto": "foto/AB-C01-yogurt-greco-banana-e-frutti-di-bosco.webp",
+    "ingredienti_base": [
+      "Yogurt greco bianco",
+      "banana",
+      "mirtilli"
+    ],
+    "preparazione": "Metti lo yogurt in una ciotola, aggiungi banana a rondelle e completa con mirtilli.",
+    "sostituzioni": [
+      {
+        "ingrediente": "Yogurt",
+        "alternativa": "skyr bianco"
+      },
+      {
+        "ingrediente": "Mirtilli",
+        "alternativa": "lamponi"
+      }
+    ],
+    "regolazione_macro": {
+      "proteine": "Yogurt",
+      "grassi": "Tenore di grassi dello yogurt",
+      "carboidrati": "Banana e frutti di bosco"
+    },
+    "fonte_ispirazione": null
+  },
+  {
+    "id": "AB-C02",
+    "ricetta": "Pancake di banana e uova",
+    "variante": "Con frutta, patate e riso",
+    "pasti": [
+      "Colazione",
+      "Spuntino"
+    ],
+    "foto": "foto/AB-C02-pancake-di-banana-e-uova.webp",
+    "ingredienti_base": [
+      "Banana",
+      "uova",
+      "ghee"
+    ],
+    "preparazione": "Schiaccia la banana, incorporala alle uova e cuoci piccoli dischi in una padella unta. Girali quando si rassodano.",
+    "sostituzioni": [
+      {
+        "ingrediente": "Ghee",
+        "alternativa": "burro"
+      },
+      {
+        "ingrediente": "",
+        "alternativa": "Se serve più proteina, abbina skyr"
+      }
+    ],
+    "regolazione_macro": {
+      "proteine": "Uova e skyr se previsto",
+      "grassi": "Uova e ghee",
+      "carboidrati": "Banana"
+    },
+    "fonte_ispirazione": null
+  },
+  {
+    "id": "AB-C03",
+    "ricetta": "Bowl di pollo e riso basmati",
+    "variante": "Con frutta, patate e riso",
+    "pasti": [
+      "Pranzo",
+      "Cena"
+    ],
+    "foto": "foto/AB-C03-bowl-di-pollo-e-riso-basmati.webp",
+    "ingredienti_base": [
+      "Petto di pollo",
+      "riso basmati",
+      "ghee"
+    ],
+    "preparazione": "Cuoci il riso. Rosola il pollo a bocconcini e termina la cottura fino al centro. Servi insieme.",
+    "sostituzioni": [
+      {
+        "ingrediente": "Pollo",
+        "alternativa": "tacchino"
+      },
+      {
+        "ingrediente": "Basmati",
+        "alternativa": "jasmine"
+      }
+    ],
+    "regolazione_macro": {
+      "proteine": "Pollo",
+      "grassi": "Ghee",
+      "carboidrati": "Riso"
+    },
+    "fonte_ispirazione": "https://www.bbcgoodfood.com/recipes/chicken-rice-bowl"
+  },
+  {
+    "id": "AB-C04",
+    "ricetta": "Salmone e patate al forno",
+    "variante": "Con frutta, patate e riso",
+    "pasti": [
+      "Pranzo",
+      "Cena"
+    ],
+    "foto": "foto/AB-C04-salmone-e-patate-al-forno.webp",
+    "ingredienti_base": [
+      "Salmone",
+      "patate",
+      "ghee"
+    ],
+    "preparazione": "Taglia le patate e avviane la cottura in forno. Aggiungi il salmone più tardi e completa la cottura di entrambi.",
+    "sostituzioni": [
+      {
+        "ingrediente": "Salmone",
+        "alternativa": "trota"
+      },
+      {
+        "ingrediente": "Patate",
+        "alternativa": "patate dolci"
+      }
+    ],
+    "regolazione_macro": {
+      "proteine": "Pesce",
+      "grassi": "Pesce e ghee",
+      "carboidrati": "Patate"
+    },
+    "fonte_ispirazione": "https://www.bbcgoodfoodme.com/recipes/creamy-salmon-leek-potato-traybake/"
+  },
+  {
+    "id": "AB-C05",
+    "ricetta": "Riso, manzo e uovo",
+    "variante": "Con frutta, patate e riso",
+    "pasti": [
+      "Pranzo",
+      "Cena"
+    ],
+    "foto": "foto/AB-C05-riso-manzo-e-uovo.webp",
+    "ingredienti_base": [
+      "Riso jasmine",
+      "manzo macinato magro",
+      "uovo"
+    ],
+    "preparazione": "Cuoci il riso, rosola il macinato fino a cottura completa e servi con l’uovo cotto in padella.",
+    "sostituzioni": [
+      {
+        "ingrediente": "Manzo",
+        "alternativa": "tacchino"
+      },
+      {
+        "ingrediente": "Jasmine",
+        "alternativa": "basmati"
+      }
+    ],
+    "regolazione_macro": {
+      "proteine": "Macinato",
+      "grassi": "Taglio del macinato e uovo",
+      "carboidrati": "Riso"
+    },
+    "fonte_ispirazione": null
+  },
+  {
+    "id": "AB-C06",
+    "ricetta": "Mela cotta e skyr",
+    "variante": "Con frutta, patate e riso",
+    "pasti": [
+      "Colazione",
+      "Spuntino"
+    ],
+    "foto": "foto/AB-C06-mela-cotta-e-skyr.webp",
+    "ingredienti_base": [
+      "Mela",
+      "skyr bianco"
+    ],
+    "preparazione": "Taglia la mela e cuocila coperta in padella con poca acqua. Lasciala intiepidire e servila con lo skyr.",
+    "sostituzioni": [
+      {
+        "ingrediente": "Mela",
+        "alternativa": "pera"
+      },
+      {
+        "ingrediente": "Skyr",
+        "alternativa": "yogurt greco"
+      }
+    ],
+    "regolazione_macro": {
+      "proteine": "Skyr",
+      "grassi": "Tenore di grassi dello yogurt se usato",
+      "carboidrati": "Mela"
+    },
+    "fonte_ispirazione": null
+  }
+]

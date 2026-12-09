@@ -1,0 +1,153 @@
+# Ingredienti della porzione base di ogni ricetta (grammi) e ruolo per il ricalcolo sui macro:
+# P = fonte di proteine, C = fonte di carboidrati, F = grassi aggiunti, V = fisso (verdure, condimenti, spezie).
+# Formato: ID: Nome del cibo grammi ruolo; ...   (nomi da public/foods.js o da EXTRA in build.mjs)
+K001: Petto di pollo 150 P; Riso basmati (crudo) 70 C; Zucchine 150 V; Tahina 15 F
+K002: Manzo magro (fesa) 150 P; Patate dolci 200 C; Asparagi 120 V; Yogurt greco 0% 50 V; Olio extravergine d'oliva 5 F
+K003: Carne macinata di manzo 5% 130 P; Piadina 90 C; Insalata (lattuga) 40 V; Cetrioli 50 V; Yogurt greco 0% 40 V; Ketchup 10 V
+K004: Carne macinata di manzo 5% 130 P; Uovo intero 30 P; Patate 220 C; Zucchine 150 V; Olio extravergine d'oliva 8 F
+K005: Tofu 150 P; Farro (crudo) 70 C; Cetrioli 100 V; Pomodori 120 V; Olive 20 F; Olio extravergine d'oliva 5 F
+K006: Uovo intero 120 P; Prosciutto crudo sgrassato 50 P; Asparagi 200 V; Pane integrale 50 C; Olio extravergine d'oliva 5 F
+K007: Gamberi 180 P; Quinoa (cruda) 70 C; Frutti di bosco 80 V; Olio extravergine d'oliva 8 F
+K008: Merluzzo 220 P; Pomodori 200 V; Olive 20 F; Pane integrale 70 C; Olio extravergine d'oliva 5 F
+K009: Maiale (lonza) 160 P; Patate 220 C; Insalata (lattuga) 80 V; Olio extravergine d'oliva 8 F
+K010: Salmone fresco 140 P; Ceci in scatola (sgocciolati) 120 C; Insalata (lattuga) 80 V; Pomodori 100 V; Olio extravergine d'oliva 5 F
+K011: Yogurt greco 0% 170 P; Proteine whey (polvere) 15 P; Mirtilli 60 V; Mandorle 12 F; Corn flakes 20 C
+K012: Banana 100 C; Frutti di bosco 100 C; Yogurt greco 0% 150 P; Latte parzialmente scremato 100 V; Cioccolato fondente 70% 10 F
+K013: Salmone fresco 130 P; Uovo intero 60 P; Spinaci 100 V; Cetrioli 100 V; Riso basmati (crudo) 50 C; Olio extravergine d'oliva 5 F
+K014: Manzo magro (fesa) 150 P; Uovo intero 60 P; Patate 220 C; Rucola 30 V; Olio extravergine d'oliva 8 F
+K015: Fiocchi di latte 150 P; Uovo intero 60 P; Patate dolci 180 C; Pomodori 120 V; Olio extravergine d'oliva 5 F
+K016: Avena in fiocchi 50 C; Semi di chia 10 F; Yogurt greco 0% 170 P; Fragole 120 V
+K017: Pane integrale 70 C; Uovo intero 60 P; Albume d'uovo 60 P; Gamberi 80 P; Olio extravergine d'oliva 5 F
+K018: Fiocchi di latte 200 P; Pomodori 120 V; Cetrioli 100 V; Pane integrale 60 C; Olio extravergine d'oliva 5 F
+K019: Riso bianco (crudo) 70 C; Tonno in scatola al naturale 100 P; Uovo intero 60 P; Maionese 12 F; Pomodori 80 V
+K020: Petto di pollo 150 P; Spinaci 80 V; Pangrattato 25 C; Uovo intero 30 P; Patate 150 C; Olio extravergine d'oliva 8 F
+K021: Pane comune (bianco) 90 C; Prosciutto crudo sgrassato 50 P; Mozzarella light 100 P
+K022: Pane integrale 90 C; Uovo intero 120 P; Albume d'uovo 50 P; Zucchine 120 V; Insalata (lattuga) 30 V; Olio extravergine d'oliva 5 F
+K023: Pane integrale 90 C; Bresaola 70 P; Rucola 30 V; Grana Padano 15 F
+K024: Pane integrale 70 C; Ricotta light 120 P; Pomodori 100 V; Olio extravergine d'oliva 3 F
+K025: Pane integrale 60 C; Burro di arachidi 15 F; Marmellata 20 C
+K026: Peperoni 250 V; Carne macinata di manzo 5% 130 P; Riso bianco (crudo) 60 C; Passata di pomodoro 80 V; Grana Padano 10 F
+K027: Petto di pollo 160 P; Passata di pomodoro 150 V; Pane integrale 80 C; Olio extravergine d'oliva 5 F
+K028: Mela 200 C; Yogurt greco 0% 170 P; Noci 8 F
+K029: Carne macinata di manzo 5% 140 P; Passata di pomodoro 150 V; Pane integrale 80 C; Olio extravergine d'oliva 5 F
+K030: Pane integrale 60 C; Ricotta light 100 P; Miele 10 C; Noci 10 F
+K031: Pasta di semola (cruda) 80 C; Prosciutto cotto 70 P; Piselli 100 V; Grana Padano 10 F; Olio extravergine d'oliva 5 F
+K032: Yogurt greco 0% 120 P; Uovo intero 60 P; Albume d'uovo 60 P; Avena in fiocchi 50 C; Miele 10 C
+K033: Tonno in scatola al naturale 100 P; Uovo intero 60 P; Avocado 60 F; Mais in scatola 60 C; Insalata (lattuga) 80 V; Pomodori 100 V; Pane integrale 40 C
+K034: Pasta di semola (cruda) 80 C; Ricotta light 120 P; Noci 15 F; Grana Padano 10 P
+K035: Yogurt greco 0% 170 P; Biscotti secchi 30 C
+K036: Zucca 120 V; Uovo intero 60 P; Albume d'uovo 100 P; Avena in fiocchi 40 C; Miele 10 C
+K037: Ricotta light 200 P; Pomodori 200 V; Pane integrale 60 C; Olio extravergine d'oliva 5 F
+K038: Pasta di semola (cruda) 85 C; Passata di pomodoro 120 V; Ricotta light 120 P; Grana Padano 10 P; Olio extravergine d'oliva 5 F
+K039: Uovo intero 120 P; Albume d'uovo 60 P; Piselli 150 C; Passata di pomodoro 150 V; Pane integrale 50 C; Olio extravergine d'oliva 5 F
+K040: Pasta di semola (cruda) 90 C; Olio extravergine d'oliva 12 F; Grana Padano 10 P; Tonno in scatola al naturale 80 P
+K041: Uovo intero 60 P; Albume d'uovo 100 P; Yogurt greco 0% 80 P; Avena in fiocchi 50 C; Frutti di bosco 60 V
+K042: Seppie 200 P; Piselli 150 C; Passata di pomodoro 100 V; Pane integrale 50 C; Olio extravergine d'oliva 8 F
+K043: Pasta di semola (cruda) 85 C; Cozze 200 P; Gamberi 80 P; Calamari 80 P; Pomodori 100 V; Olio extravergine d'oliva 8 F
+K044: Hamburger di manzo 150 P; Patate 220 C; Insalata (lattuga) 60 V; Olio extravergine d'oliva 5 F
+K045: Tonno in scatola al naturale 120 P; Insalata (lattuga) 100 V; Pomodori 120 V; Carote 80 V; Mais in scatola 50 C; Pane integrale 50 C; Olio extravergine d'oliva 8 F
+K046: Pane integrale 70 C; Avocado 50 F; Salmone affumicato 70 P
+K047: Petto di pollo 160 P; Zucca 200 V; Patate 180 C; Olio extravergine d'oliva 8 F
+K048: Riso bianco (crudo) 80 C; Zucca 200 V; Grana Padano 15 P; Petto di pollo 100 P; Olio extravergine d'oliva 5 F
+K049: Pasta di semola (cruda) 60 C; Fagioli borlotti in scatola 150 P; Passata di pomodoro 60 V; Grana Padano 10 P; Olio extravergine d'oliva 8 F
+K050: Minestrone di verdure 350 V; Tofu 150 P; Pane integrale 50 C; Olio extravergine d'oliva 8 F
+K051: Minestrone di verdure 350 V; Petto di pollo 140 P; Pane integrale 50 C; Olio extravergine d'oliva 8 F
+K052: Pomodori 200 V; Cetrioli 120 V; Cipolla 30 V; Olive 20 F; Feta 70 P; Pane integrale 60 C; Olio extravergine d'oliva 5 F
+K053: Pasta di semola (cruda) 85 C; Zucchine 150 V; Gamberi 150 P; Olio extravergine d'oliva 8 F
+K054: Polpo 250 P; Patate 220 C; Olio extravergine d'oliva 10 F
+K055: Pane integrale 50 C; Parmigiano Reggiano 20 F; Uovo intero 60 P; Prosciutto crudo sgrassato 30 P
+K056: Tonno in scatola al naturale 100 P; Fagioli cannellini in scatola 150 C; Pomodori 150 V; Olio extravergine d'oliva 8 F
+K057: Pasta di semola (cruda) 85 C; Petto di pollo 130 P; Pesto alla genovese 20 F; Pomodori 80 V
+K058: Merluzzo 220 P; Patate 230 C; Olio extravergine d'oliva 8 F; Insalata (lattuga) 60 V
+K059: Petto di pollo 160 P; Salsa di soia 15 V; Riso basmati (crudo) 70 C; Broccoli 150 V; Olio extravergine d'oliva 5 F
+K060: Vitello (fesa) 160 P; Farina 00 10 V; Patate 200 C; Insalata (lattuga) 60 V; Olio extravergine d'oliva 8 F
+K061: Pane in cassetta 60 C; Mozzarella light 100 P; Uovo intero 60 P; Pangrattato 15 C; Insalata (lattuga) 60 V
+K062: Petto di pollo 150 P; Mozzarella light 40 P; Pangrattato 15 C; Patate 180 C; Olio extravergine d'oliva 5 F
+K063: Albume d'uovo 150 P; Spinaci 80 V; Farina 00 40 C; Fesa di tacchino affettata 60 P; Formaggio spalmabile light 30 F
+K064: Gnocchi di patate 250 C; Passata di pomodoro 120 V; Mozzarella light 100 P; Grana Padano 10 P
+K065: Gnocchi di patate 250 C; Funghi champignon 150 V; Ricotta light 100 P; Grana Padano 15 P; Olio extravergine d'oliva 5 F
+K066: Pomodori 250 V; Mozzarella light 150 P; Pane integrale 70 C; Olio extravergine d'oliva 8 F
+K067: Albume d'uovo 200 P; Latte parzialmente scremato 150 V; Cacao amaro 10 V; Miele 10 C
+K068: Couscous (crudo) 75 C; Tonno in scatola al naturale 120 P; Pomodori 150 V; Olio extravergine d'oliva 8 F
+K069: Manzo magro (fesa) 150 P; Rucola 40 V; Grana Padano 15 F; Pane integrale 60 C; Olio extravergine d'oliva 5 F
+K070: Mela 180 C; Banana 80 C; Yogurt greco 0% 170 P
+K071: Pasta di semola (cruda) 85 C; Passata di pomodoro 120 V; Tonno in scatola al naturale 100 P; Olio extravergine d'oliva 8 F
+K072: Riso bianco (crudo) 80 C; Tonno in scatola al naturale 120 P; Zucchine 100 V; Olio extravergine d'oliva 8 F
+K073: Riso venere (crudo) 75 C; Salmone fresco 130 P; Zucchine 120 V; Olio extravergine d'oliva 3 F
+K074: Riso bianco (crudo) 80 C; Carne macinata di manzo 5% 120 P; Passata di pomodoro 150 V; Carote 50 V; Cipolla 30 V; Olio extravergine d'oliva 5 F
+K075: Riso bianco (crudo) 80 C; Asparagi 200 V; Grana Padano 15 P; Petto di pollo 100 P; Olio extravergine d'oliva 5 F
+K076: Riso bianco (crudo) 80 C; Petto di pollo 150 P; Passata di pomodoro 120 V; Olio extravergine d'oliva 5 F
+K077: Banana 120 C; Latte parzialmente scremato 200 V; Yogurt greco 0% 150 P
+K078: Frutti di bosco 150 C; Yogurt greco 0% 150 P; Latte parzialmente scremato 150 V
+K079: Banana 120 C; Latte parzialmente scremato 200 V; Yogurt greco 0% 120 P
+K080: Latte parzialmente scremato 250 P; Fette biscottate 30 C; Marmellata 15 C
+K081: Latte parzialmente scremato 250 P; Biscotti secchi 35 C
+K082: Latte parzialmente scremato 250 P; Corn flakes 40 C
+K083: Pane integrale 70 C; Formaggio spalmabile light 30 F; Salmone affumicato 70 P
+K084: Pane integrale 70 C; Avocado 70 F; Uovo intero 60 P
+K085: Uovo intero 120 P; Albume d'uovo 60 P; Pane integrale 70 C
+K086: Yogurt greco 0% 200 P; Muesli 40 C
+K087: Avena in fiocchi 50 C; Latte parzialmente scremato 120 V; Yogurt greco 0% 120 P; Banana 80 C
+K088: Avena in fiocchi 60 C; Latte parzialmente scremato 200 P; Proteine whey (polvere) 15 P; Mirtilli 50 V
+K089: Yogurt greco 0% 200 P; Fragole 150 C; Miele 5 C
+K090: Pancake 120 C; Crema spalmabile alle nocciole 15 F; Yogurt greco 0% 120 P
+K091: Yogurt greco 0% 200 P; Banana 100 C; Mix frutta secca 15 F
+K092: Pane integrale 70 C; Formaggio spalmabile light 50 F; Fesa di tacchino affettata 40 P
+K093: Pane integrale 90 C; Fesa di tacchino affettata 80 P; Insalata (lattuga) 30 V; Pomodori 60 V
+K094: Avena in fiocchi 50 C; Yogurt greco 0% 120 P; Latte parzialmente scremato 100 V; Fragole 120 C
+K095: Mela 180 C; Parmigiano Reggiano 25 P
+K096: Banana 120 C; Yogurt greco 0% 150 P; Cacao amaro 8 V
+K097: Petto di pollo 150 P; Piadina 90 C; Insalata (lattuga) 50 V; Pomodori 60 V; Yogurt greco 0% 50 V
+K098: Petto di pollo 140 P; Pangrattato 20 C; Pane comune (bianco) 80 C; Insalata (lattuga) 30 V; Yogurt greco 0% 40 V; Olio extravergine d'oliva 5 F
+K099: Pane integrale 80 C; Pomodori 120 V; Fiocchi di latte 150 P; Olio extravergine d'oliva 5 F
+K100: Avena in fiocchi 50 C; Albume d'uovo 150 P; Yogurt greco 0% 100 P; Cacao amaro 5 V; Miele 5 C
+K101: Avena in fiocchi 50 C; Uovo intero 60 P; Proteine whey (polvere) 15 P; Cioccolato fondente 70% 10 F
+K102: Cacao amaro 15 V; Yogurt greco 0% 100 P; Uovo intero 60 P; Albume d'uovo 60 P; Avena in fiocchi 40 C; Miele 10 C
+K103: Melanzane 300 V; Passata di pomodoro 150 V; Mozzarella light 125 P; Grana Padano 15 P; Pane integrale 60 C
+K104: Carne macinata di manzo 5% 150 P; Passata di pomodoro 200 V; Carote 50 V; Cipolla 30 V; Pane integrale 70 C; Olio extravergine d'oliva 5 F
+K105: Farina 00 100 C; Passata di pomodoro 80 V; Mozzarella light 125 P; Olio extravergine d'oliva 5 F
+K106: Pancake 120 C; Marmellata 20 C; Yogurt greco 0% 150 P
+K107: Banana 120 C; Fragole 120 C; Bevanda di soia 250 P
+K108: Ceci in scatola (sgocciolati) 200 P; Avena in fiocchi 20 C; Pane integrale 70 C; Insalata (lattuga) 60 V; Olio extravergine d'oliva 8 F
+K109: Straccetti di soia (secchi) 50 P; Peperoni 150 V; Zucchine 150 V; Riso basmati (crudo) 60 C; Olio extravergine d'oliva 8 F
+K110: Tempeh 120 P; Piadina 80 C; Peperoni 100 V; Zucchine 100 V; Olio extravergine d'oliva 5 F
+K111: Riso basmati (crudo) 75 C; Tofu 150 P; Salsa di soia 15 V; Broccoli 120 V; Carote 60 V; Olio extravergine d'oliva 5 F
+K112: Pane integrale 70 C; Avocado 60 F; Semi di zucca 10 F; Edamame 80 P
+K113: Yogurt di soia 200 P; Fragole 100 C; Granola 30 C
+K114: Tofu 180 P; Zucchine 150 V; Peperoni 100 V; Pane integrale 60 C; Olio extravergine d'oliva 8 F
+K115: Farina 00 50 C; Bevanda di soia 120 P; Proteine vegetali (polvere) 15 P; Frutti di bosco 80 C
+K116: Avena in fiocchi 50 C; Bevanda di soia 200 P; Semi di chia 10 F; Banana 60 C; Proteine vegetali (polvere) 10 P
+K117: Mirtilli 100 C; Frutti di bosco 80 C; Bevanda di soia 250 P; Semi di chia 10 F
+K118: Tonno fresco 160 P; Patate 220 C; Olio extravergine d'oliva 8 F; Insalata (lattuga) 60 V
+K119: Uovo intero 120 P; Albume d'uovo 100 P; Zucchine 150 V; Pane integrale 70 C; Olio extravergine d'oliva 5 F
+K120: Tonno fresco 160 P; Verdure grigliate 200 V; Pane integrale 70 C; Olio extravergine d'oliva 8 F
+K121: Filetto di manzo 160 P; Pane integrale 70 C; Verdure grigliate 150 V; Olio extravergine d'oliva 5 F
+K122: Manzo magro (fesa) 160 P; Patate 220 C; Insalata (lattuga) 60 V; Olio extravergine d'oliva 8 F
+K123: Banana 100 C; Uovo intero 60 P; Albume d'uovo 100 P; Avena in fiocchi 30 C
+K124: Hummus 60 F; Ceci in scatola (sgocciolati) 60 P; Carote 100 V; Pane integrale 50 C
+K125: Ceci in scatola (sgocciolati) 100 C; Yogurt greco 0% 100 P; Carote 100 V; Cetrioli 80 V; Olio extravergine d'oliva 3 F
+K126: Salmone fresco 140 P; Verdure grigliate 200 V; Pane integrale 70 C
+K127: Salmone fresco 150 P; Patate 220 C; Insalata (lattuga) 60 V
+K128: Petto di pollo 160 P; Patate 230 C; Olio extravergine d'oliva 8 F; Insalata (lattuga) 60 V
+K129: Branzino 220 P; Patate 230 C; Olio extravergine d'oliva 8 F; Insalata (lattuga) 60 V
+K130: Merluzzo 200 P; Uovo intero 30 P; Pangrattato 25 C; Patate 180 C; Olio extravergine d'oliva 5 F
+K131: Petto di pollo 160 P; Uovo intero 30 P; Pangrattato 25 C; Patate 180 C; Olio extravergine d'oliva 5 F
+K132: Petto di pollo 160 P; Pane integrale 80 C; Verdure grigliate 150 V; Olio extravergine d'oliva 8 F
+K133: Pasta di legumi (cruda) 90 P; Passata di pomodoro 120 V; Olio extravergine d'oliva 8 F; Grana Padano 10 F
+K134: Pasta di semola (cruda) 85 C; Uovo intero 60 P; Albume d'uovo 60 P; Prosciutto crudo sgrassato 40 P; Pecorino 10 F
+K135: Pasta di semola (cruda) 85 C; Carne macinata di manzo 5% 120 P; Passata di pomodoro 150 V; Olio extravergine d'oliva 5 F
+K136: Pasta di semola (cruda) 85 C; Ricotta light 120 P; Parmigiano Reggiano 15 P; Olio extravergine d'oliva 3 F
+K137: Pasta di semola (cruda) 80 C; Petto di pollo 130 P; Passata di pomodoro 100 V; Zucchine 150 V; Olio extravergine d'oliva 5 F
+K138: Pancake 120 C; Burro di arachidi 15 F; Yogurt greco 0% 120 P
+AB-A01: Uovo intero 120 P; Albume d'uovo 100 P; Salmone affumicato 60 P; Burro 8 F
+AB-A02: Bistecca di manzo 180 P; Uovo intero 120 P; Ghee 5 F
+AB-A03: Carne macinata di manzo 15% 160 P; Uovo intero 60 P; Ghee 5 F
+AB-A04: Cosce di pollo 200 P; Ghee 5 F
+AB-A05: Salmone fresco 140 P; Gamberi 100 P; Burro 8 F
+AB-A06: Merluzzo 220 P; Uovo intero 120 P; Burro 10 F
+AB-C01: Yogurt greco 0% 200 P; Banana 100 C; Mirtilli 80 C
+AB-C02: Banana 120 C; Uovo intero 120 P; Albume d'uovo 60 P; Ghee 3 F
+AB-C03: Petto di pollo 160 P; Riso basmati (crudo) 80 C; Ghee 8 F
+AB-C04: Salmone fresco 150 P; Patate 250 C; Ghee 5 F
+AB-C05: Riso basmati (crudo) 80 C; Carne macinata di manzo 5% 130 P; Uovo intero 60 P
+AB-C06: Mela 200 C; Skyr 170 P

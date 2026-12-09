@@ -1,7 +1,7 @@
 import { blockSummary, embedUrl, estimateSeconds, fmt, PHASE_TYPES, setPace, withLevels, levelNames, isLeveled } from './engine.js';
 import { playerOpen, startPlayer, stopPlayer } from './player.js';
 import { FOODS } from './foods.js';
-import { scaleRecipe, mealTarget, qty, MEAL_SHARE } from './ricette.js';
+import { scaleRecipe, mealTarget, mealShare, qty, DEF_PLAN } from './ricette.js';
 import { qualityTest, QT_EX, qtPoints } from './qtest.js';
 
 const $app = document.getElementById('app');
@@ -1216,26 +1216,35 @@ function foodView(day) {
 const foodTabs = (on) => (ME.recipes ? `<div class="seg"><a href="#/food" class="${on === 'diary' ? 'on' : ''}">Diario</a><a href="#/food/ricette" class="${on === 'recipes' ? 'on' : ''}">Ricette</a></div>` : '');
 let RECIPES = null;
 const loadRecipes = async () => (RECIPES ||= await api('/api/recipes'));
-const RMEALS = Object.keys(MEAL_SHARE);
+const RMEALS = Object.keys(DEF_PLAN);
+const mealPlan = () => ({ ...DEF_PLAN, ...(ME.profile.mealPlan || {}) });
 async function recipesView(meal) {
-  const list = await loadRecipes(), tg = targets();
+  const list = await loadRecipes(), tg = targets(), plan = mealPlan();
   const m = RMEALS.includes(meal) ? meal : '';
   const nrm = (x) => x.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
-  const card = (r) => { const ml = m || r.meals[0], v = scaleRecipe(r, mealTarget(tg, ml));
+  const card = (r) => { const ml = m || r.meals.find((x) => plan[x]) || r.meals[0], v = scaleRecipe(r, mealTarget(tg, ml, plan));
     return `<a class="rcard" href="#/food/ricetta/${r.id}/${encodeURIComponent(ml)}" data-q="${esc(nrm(`${r.title} ${r.ing.map((i) => i.n).join(' ')}`))}"><img src="${r.img}" alt="" loading="lazy"><b>${esc(r.title)}</b><span>${v.kcal} kcal · P ${v.p} · C ${v.c} · G ${v.f}</span></a>`; };
   page('food', `<div class="h1">Cibo</div>${foodTabs('recipes')}
     <div class="muted small" style="margin:-6px 0 10px">${tg ? `Le dosi sono già calcolate sui <b>tuoi macro</b> (${tg.kcal} kcal al giorno) per il pasto scelto.` : 'Metti peso, altezza, sesso e anno di nascita nel <a href="#/profile">profilo</a>: adatto le dosi ai tuoi macro. Per ora vedi la porzione base.'}</div>
+    <div class="card mplan"><b>I tuoi pasti al giorno</b><div class="muted small">Tocca quelli che fai: le calorie si dividono solo tra questi.</div>
+      <div class="row">${['Colazione', 'Pranzo', 'Cena'].map((x) => `<button class="sbtn ${plan[x] ? 'on' : ''}" data-mp="${x}">${x}</button>`).join('')}</div>
+      <div class="row" style="align-items:center"><span class="small">Spuntini</span>${[0, 1, 2].map((n) => `<button class="sbtn ${plan.Spuntino === n ? 'on' : ''}" data-sn="${n}">${n}</button>`).join('')}</div>
+      <div class="muted small">${RMEALS.filter((x) => plan[x]).map((x) => `${plan[x] > 1 ? `${plan[x]} × ` : ''}${x.toLowerCase()} ${Math.round(mealShare(plan, x) * 100)}%`).join(' · ')}</div></div>
     <div class="chips">${['', ...RMEALS].map((x) => `<a class="chip ${x === m ? 'on' : ''}" href="#/food/ricette/${encodeURIComponent(x)}">${x || 'Tutte'}</a>`).join('')}</div>
     <input type="search" class="tsearch" id="rq" placeholder="🔍 Cerca una ricetta o un ingrediente…">
     <div class="rgrid" id="rgrid">${list.filter((r) => !m || r.meals.includes(m)).map(card).join('')}</div>
     <div class="empty" id="rnone" hidden>Nessuna ricetta trovata.</div>`);
+  const savePlan = async (pl) => { if (!['Colazione', 'Pranzo', 'Cena'].some((x) => pl[x]) && !pl.Spuntino) return toast('Scegli almeno un pasto', true);
+    try { ME = await api('/api/me', 'PUT', { profile: { mealPlan: pl } }); recipesView(m); } catch (e) { toast(e.message, true); } };
+  $app.querySelectorAll('[data-mp]').forEach((b) => (b.onclick = () => savePlan({ ...plan, [b.dataset.mp]: plan[b.dataset.mp] ? 0 : 1 })));
+  $app.querySelectorAll('[data-sn]').forEach((b) => (b.onclick = () => savePlan({ ...plan, Spuntino: Number(b.dataset.sn) })));
   const q = document.getElementById('rq');
   q.oninput = () => { const w = nrm(q.value).split(/\s+/).filter(Boolean); let n = 0;
     document.querySelectorAll('.rcard').forEach((c) => { const ok = w.every((x) => c.dataset.q.includes(x)); c.hidden = !ok; n += ok; }); document.getElementById('rnone').hidden = !!n; };
 }
 async function recipeView(id, meal) {
   const r = (await loadRecipes()).find((x) => x.id === id); if (!r) return recipesView('');
-  const m = r.meals.includes(meal) ? meal : r.meals[0], tg = targets(), mt = mealTarget(tg, m);
+  const plan = mealPlan(), m = r.meals.includes(meal) ? meal : r.meals.find((x) => plan[x]) || r.meals[0], tg = targets(), mt = mealTarget(tg, m, plan);
   const v = scaleRecipe(r, mt), base = scaleRecipe(r, null);
   const cell = (l, a, b) => `<span><b>${a}</b>${l}${b != null ? `<i>obiettivo ${Math.round(b)}</i>` : ''}</span>`;
   page('food', `<a class="back" href="#/food/ricette">‹ Ricette</a>
@@ -1244,7 +1253,7 @@ async function recipeView(id, meal) {
     <div class="muted small" style="margin:-4px 0 10px">Per quale pasto? Le dosi cambiano in base a quanto deve pesare il pasto nella tua giornata.</div>
     <div class="chips">${r.meals.map((x) => `<a class="chip ${x === m ? 'on' : ''}" href="#/food/ricetta/${r.id}/${encodeURIComponent(x)}">${x}</a>`).join('')}</div>
     <div class="card"><div class="rmac">${cell('kcal', v.kcal, mt?.kcal)}${cell('Proteine', v.p + ' g', mt?.p)}${cell('Carboidrati', v.c + ' g', mt?.c)}${cell('Grassi', v.f + ' g', mt?.f)}</div>
-      <div class="muted small">${tg ? `Calcolata sui tuoi macro: ${Math.round(MEAL_SHARE[m] * 100)}% della giornata (${m.toLowerCase()}). Porzione base: ${base.kcal} kcal.` : 'Porzione base. Completa il <a href="#/profile">profilo</a> per avere le dosi sui tuoi macro.'}</div></div>
+      <div class="muted small">${tg ? `Calcolata sui tuoi macro: ${Math.round(mealShare(plan, m) * 100)}% della giornata (${plan[m] ? `${m.toLowerCase()}${plan[m] > 1 ? ', uno dei tuoi spuntini' : ''}` : `${m.toLowerCase()} come pasto in più: di solito non lo fai`}). Porzione base: ${base.kcal} kcal.` : 'Porzione base. Completa il <a href="#/profile">profilo</a> per avere le dosi sui tuoi macro.'}</div></div>
     <div class="h2">Ingredienti</div>
     <div class="card ring">${v.items.map((i) => `<div class="row between"><span>${esc(i.n)}</span><b>${qty(i)}</b></div>`).join('')}</div>
     <div class="h2">Preparazione</div><div class="card"><div>${esc(r.prep)}</div></div>

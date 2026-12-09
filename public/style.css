@@ -831,3 +831,5 @@ body.qt-open { overflow: hidden; }
 .ring .row { padding: 8px 0; border-bottom: 1px solid var(--line); gap: 10px; }
 .ring .row:last-child { border-bottom: 0; }
 @media (min-width: 760px) and (orientation: landscape) { .rgrid { grid-template-columns: repeat(4, 1fr); } }
+.mplan .row { gap: 6px; margin-top: 8px; }
+.mplan .sbtn.on { background: var(--accent); color: var(--accent-ink); }

@@ -1,7 +1,11 @@
 // Ricette che si adattano ai macro di ognuno.
 // Ogni ingrediente ha un ruolo: P (proteine), C (carboidrati), F (grassi aggiunti), V (fisso: verdure, condimenti).
 // Si cerca per ogni gruppo P/C/F un moltiplicatore (0,4-3; grassi 0,3-2) che porti il piatto più vicino ai macro del pasto.
-export const MEAL_SHARE = { Colazione: 0.25, Pranzo: 0.35, Cena: 0.3, Spuntino: 0.12 };
+// peso di ogni pasto nella giornata; si divide per i pasti che la persona fa davvero (profile.mealPlan, spuntini 0-2)
+const W = { Colazione: 25, Pranzo: 35, Cena: 30, Spuntino: 10 };
+export const DEF_PLAN = { Colazione: 1, Pranzo: 1, Cena: 1, Spuntino: 1 };
+export const mealShare = (plan, meal) => { const pl = { ...DEF_PLAN, ...plan }, tot = Object.keys(W).reduce((a, k) => a + W[k] * (pl[k] || 0), 0);
+  return pl[meal] ? W[meal] / tot : W[meal] / (tot + W[meal]); }; // pasto che di solito non fa: come un pasto in più
 const G = ['P', 'C', 'F'];
 
 // grammi arrotondati come si pesano in cucina: uova intere, sotto i 20 g al grammo, poi a 5 g
@@ -31,5 +35,5 @@ function pack(items, s) {
 }
 // "2 uova (120 g)" oppure "150 g"
 export const qty = (i) => (i.u ? `${i.g / i.u} ${i.g / i.u === 1 ? i.un[0] : i.un[1]} <span class="muted">(${i.g} g)</span>` : `${i.g} g`);
-// macro del singolo pasto: quota delle calorie del giorno, divisa con le percentuali scelte
-export const mealTarget = (tg, meal) => (tg ? { kcal: Math.round(tg.kcal * MEAL_SHARE[meal]), p: tg.p * MEAL_SHARE[meal], c: tg.c * MEAL_SHARE[meal], f: tg.f * MEAL_SHARE[meal] } : null);
+// macro del singolo pasto: la sua quota delle calorie del giorno, divisa con le percentuali dei macro
+export const mealTarget = (tg, meal, plan) => { const q = mealShare(plan, meal); return tg ? { kcal: Math.round(tg.kcal * q), p: tg.p * q, c: tg.c * q, f: tg.f * q } : null; };

@@ -8,8 +8,10 @@ const store = {
 
 let P = null; // stato del player
 
+// avviso breve in basso (il player non ha i toast dell'app)
+function toast(t) { const d = document.createElement('div'); d.textContent = t; d.style.cssText = 'position:fixed;left:16px;right:16px;bottom:calc(24px + env(safe-area-inset-bottom));z-index:9999;background:#202026;color:#f4f4f5;border:1px solid #3a3a42;border-radius:14px;padding:12px 14px;font:700 14px Montserrat,system-ui,sans-serif;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.5)'; document.body.appendChild(d); setTimeout(() => d.remove(), 3500); }
 const ac = () => (window._ac ||= new (window.AudioContext || window.webkitAudioContext)());
-function beep(freq = 880, ms = 150, vol = 0.25) {
+function beep(freq = 880, ms = 150, vol = 0.6) {
   try {
     const a = ac(), o = a.createOscillator(), g = a.createGain();
     o.frequency.value = freq; o.connect(g); g.connect(a.destination);
@@ -131,10 +133,10 @@ export async function startPlayer(root, program, workout, opts) {
   P = {
     root, p: program, w: workout, steps, opts, idx: 0, running: true, endAt: 0, swStart: 0, swAcc: 0, remaining: 0,
     started: Date.now(), ladderStart: {}, focus: 0, lastBeep: null, amrap: {}, fortime: {}, scores: {}, awaiting: false, g: null, lastTick: performance.now(),
-    subs: store.get('subs', {}), voice: store.get('voice', true), full: !!store.get('full', false), tz: Number(store.get('tz', 0)) || 0,
+    subs: store.get('subs', {}), voice: store.get('voice', true), mix: !!store.get('mix', false), full: !!store.get('full', false), tz: Number(store.get('tz', 0)) || 0,
   };
   // iPhone (iOS 17+): voce e bip si sentono anche col tasto silenzioso attivo
-  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch {}
+  try { if (navigator.audioSession) navigator.audioSession.type = P.mix ? 'ambient' : 'playback'; } catch {}
   keepAwake();
   document.addEventListener('visibilitychange', onVisible);
   document.addEventListener('keydown', onKey); mediaKeys(true);
@@ -190,7 +192,7 @@ function advanceGuide() {
   // EMOM: "Fatto" lo preme il membro, al suo ritmo; il minuto intanto va avanti.
   // Con più esercizi nello stesso minuto si passa al successivo; dopo l'ultimo il tempo che resta è recupero.
   if (s.emom) {
-    if (g.i < s.items.length) { P.focus = g.i; beep(1200, 40, 0.06); render(); return say(`${exSay(s.items[g.i])}.`); }
+    if (g.i < s.items.length) { P.focus = g.i; beep(1200, 60, 0.3); render(); return say(`${exSay(s.items[g.i])}.`); }
     g.i = s.items.length - 1; g.finished = true; g.doneIn = Math.max(1, Math.round(s.dur - P.remaining)); beep(990, 120);
     const nx = P.steps.slice(P.idx + 1).find((x) => !x.rest || x.ready), ni = nx && !nx.video && nx.items[0];
     say(`${pick(['Fatto', 'Bravo', 'Ottimo'])} in ${g.doneIn} secondi! Recupera.${ni ? ` Poi: ${exSay(ni)}.` : ''}`); return render();
@@ -207,6 +209,17 @@ function advanceGuide() {
   say(`${exSay(it)}.`);
 }
 
+// metà tempo: negli esercizi a tempo con la nota "cambia a metà" / "cambia lato a metà" / "a metà cambia" (riscaldamenti, defaticamenti…)
+// a metà parte un doppio bip e la voce dice cosa cambiare. Una volta sola per esercizio.
+const HALF_RE = /(cambia\w*[^.]{0,20}a\s+met[aà])|(a\s+met[aà][^.]{0,10}cambia)/i;
+function halfCheck(it, total, left, key) {
+  if (!it || !(total >= 10) || P.halfKey === key || !HALF_RE.test(`${it.notes || ''} ${it.reps || ''}`)) return;
+  if (left > total / 2) return;
+  P.halfKey = key;
+  beep(990, 130); setTimeout(() => beep(990, 130), 220);
+  const n = String(it.notes || '');
+  say(/giro|verso|direzion|rotaz/i.test(n) ? 'Metà. Cambia verso.' : /lato|braccio|gamba|arto/i.test(n) ? 'Metà. Cambia lato.' : 'Metà. Cambia.');
+}
 function tick() {
   if (!P || P.awaiting) return; // in attesa del risultato: tutto fermo
   const s = P.steps[P.idx];
@@ -216,6 +229,7 @@ function tick() {
     if (P.running) P.remaining = Math.max(0, (P.endAt - now) / 1000);
     const whole = Math.ceil(P.remaining);
     if (P.running && whole <= 3 && whole >= 1 && P.lastBeep !== whole) { P.lastBeep = whole; beep(660, 120); }
+    if (P.running && !s.rest && !s.emom && s.items.length === 1) halfCheck(s.items[0], s.dur, P.remaining, `s${P.idx}`);
 
     if (P.running && P.remaining <= 0) {
       beep(1046, 400);
@@ -245,10 +259,11 @@ function tick() {
       P.g.t += dt;
       if (!splitOf(s) && P.g.t >= Math.max(pace.dur, s.items.length > 1 ? EMOM_MIN : 0)) {
         P.g.i = (P.g.i + 1) % s.items.length; P.g.t = 0; P.focus = P.g.i;
-        if (s.items.length > 1) { beep(1200, 40, 0.06); render(); return say(`${exSay(s.items[P.g.i])}.`); }
+        if (s.items.length > 1) { beep(1200, 60, 0.3); render(); return say(`${exSay(s.items[P.g.i])}.`); }
       }
     } else if (!pace.reps) {
       P.g.t += dt;
+      halfCheck(s.items[P.g.i], pace.dur, pace.dur - P.g.t, `g${P.idx}.${P.g.i}`);
       if (P.g.t >= pace.dur) return advanceGuide();
       const left = Math.ceil(pace.dur - P.g.t);
       if (left !== P.g.rep) { P.g.rep = left; updateRep(pace); }
@@ -521,7 +536,7 @@ function render() {
       <button class="icon" data-act="close" aria-label="Chiudi">✕</button>
       <div class="ttl">${s.pause && s.nextBlock && s.nextBlock !== s.block ? `<small>Recupero · poi ${esc(s.nextPhase || s.phase)}</small>${esc(s.nextBlock)}` : `<small>${esc(s.phase)}</small>${esc(s.block)}`}</div>
       <span class="row" style="gap:6px"><button class="icon" data-act="full" aria-label="Schermo intero">⛶</button><button class="icon" data-act="tv" aria-label="Guarda sulla TV">📺</button><button class="icon tz" data-act="tz" aria-label="Grandezza del testo">A<small>${['', '+', '++'][P.tz]}</small></button>
-      <button class="icon ${P.voice ? 'on' : ''}" data-act="voice" aria-label="Voce">${P.voice ? '🔊' : '🔈'}</button></span>
+      ${navigator.audioSession ? `<button class="icon ${P.mix ? 'on' : ''}" data-act="mix" aria-label="Musica in sottofondo">🎵</button>` : ''}<button class="icon ${P.voice ? 'on' : ''}" data-act="voice" aria-label="Voce">${P.voice ? '🔊' : '🔈'}</button></span>
     </div>
     <div class="p-scroll">
       ${wholeBar()}
@@ -664,6 +679,8 @@ function onClick(ev) {
       let j = P.idx; while (j < P.steps.length && P.steps[j].phaseType === ph) j++;
       P.running = true; enterStep(j); break;
     }
+    case 'mix': P.mix = !P.mix; store.set('mix', P.mix); try { navigator.audioSession.type = P.mix ? 'ambient' : 'playback'; } catch {}
+      toast(P.mix ? '🎵 Musica in sottofondo: la tua musica continua (col tasto silenzioso attivo bip e voce non si sentono)' : 'Musica in sottofondo spenta: bip e voce si sentono anche col tasto silenzioso'); render(); break;
     case 'voice': P.voice = !P.voice; store.set('voice', P.voice); if (!P.voice) speechSynthesis?.cancel?.(); render(); break;
     case 'pause': togglePause(); break;
     case 'tut': {

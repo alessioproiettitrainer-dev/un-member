@@ -1136,7 +1136,7 @@ admin.get('/users', (req, res) => res.json(db.users.map((u) => ({
   weight: u.weights.at(-1)?.kg || '',
   source: u.source || null,
   inApp: !!liveOf(u), inWorkout: liveOf(u)?.workout || '', owner: qtTester(u),
-  device: u.device || null, devSeen: u.devSeen || {}, lastSeen: u.lastSeen || '', visits: u.visits || 0, convertedFromTrial: u.convertedFromTrial || '', trialStart: u.trialStart || '',
+  extraWeeks: u.extraWeeks || 0, androidWeek: u.androidWeek || '', device: u.device || null, devSeen: u.devSeen || {}, lastSeen: u.lastSeen || '', visits: u.visits || 0, convertedFromTrial: u.convertedFromTrial || '', trialStart: u.trialStart || '',
   days7: (u.activeDays || []).filter((d) => d >= new Date(Date.now() - 6 * 864e5).toISOString().slice(0, 10)).length,
   days30: (u.activeDays || []).filter((d) => d >= new Date(Date.now() - 29 * 864e5).toISOString().slice(0, 10)).length,
 }))));

@@ -1,0 +1,457 @@
+<!doctype html>
+<html lang="it" translate="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="google" content="notranslate">
+<title>UN-COACHING · Personal coaching online con Alessio Proietti</title>
+<meta name="description" content="Percorso di coaching individuale UN METHOD: valutazione iniziale, programmazione su misura, check settimanali e videochiamate con Alessio Proietti. Posti limitati.">
+<meta property="og:title" content="UN-COACHING · Costruisci un corpo realmente capace">
+<meta property="og:description" content="Coaching individuale di 12 o 24 settimane con Alessio Proietti. Candidati e prenota una call gratuita.">
+<meta property="og:image" content="/img/coach.webp">
+<meta name="theme-color" content="#0c0c0e">
+<link rel="icon" href="/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;700;800;900&display=swap">
+<style>
+/* Landing del personal coaching (www.un-member.com/coaching): stessa grafica della landing dell'app, la candidatura va su app.un-member.com */
+:root{--bg:#0c0c0e;--card:#16161a;--card2:#202026;--line:#2c2c34;--text:#f4f4f5;--muted:#a1a1aa;--accent:#ff7a00;--ink:#1a0c00}
+[hidden]{display:none!important}*{box-sizing:border-box}html,body{margin:0;overflow-x:hidden;background:var(--bg);color:var(--text);font-family:Montserrat,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}img{max-width:100%;display:block}
+.wrap{max-width:1100px;margin:0 auto;padding:0 18px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:56px;padding:0 26px;border-radius:16px;font-weight:900;text-transform:uppercase;letter-spacing:.5px;font-size:15px;background:var(--accent);color:var(--ink);box-shadow:0 10px 30px rgba(255,122,0,.28);border:0;cursor:pointer;font-family:inherit;transition:transform .15s}
+.btn:active{transform:scale(.98)}.btn.ghost{background:var(--card2);color:var(--text);box-shadow:none}
+.pill{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.8px;padding:7px 12px;border-radius:99px;background:rgba(255,122,0,.14);color:var(--accent)}
+.h{font-weight:900;text-transform:uppercase;letter-spacing:-.5px;line-height:1.04;margin:0}.h em{font-style:normal;color:var(--accent)}
+.h2{font-size:clamp(28px,6vw,46px);margin:14px 0 12px}
+.muted{color:var(--muted)}section{padding:64px 0}
+.lead{font-size:17px;line-height:1.6;color:#d4d4d8;margin:0;max-width:680px}
+.top{position:sticky;top:0;z-index:10;background:rgba(12,12,14,.86);backdrop-filter:blur(10px);border-bottom:1px solid #1d1d22}
+.top .wrap{display:flex;align-items:center;justify-content:space-between;height:62px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:900;letter-spacing:.5px}.logo svg{height:22px}
+.top .btn{min-height:42px;padding:0 16px;font-size:12px;box-shadow:none}
+/* hero */
+.hero{padding:34px 0 20px;background:radial-gradient(90% 60% at 80% 10%,rgba(255,122,0,.18),transparent 60%)}
+.hero .wrap{display:grid;gap:28px;align-items:center}
+.hero h1{font-size:clamp(32px,8.2vw,64px);margin:16px 0 16px}
+.hero .ph{position:relative;border-radius:26px;overflow:hidden;border:1px solid var(--line);max-width:440px;margin:0 auto;width:100%}
+.hero .ph img{width:100%;aspect-ratio:4/5;object-fit:cover;object-position:top}
+.hero .ph .badge{position:absolute;left:14px;bottom:14px;right:14px;background:rgba(12,12,14,.86);border-radius:14px;padding:12px 14px;font-weight:900;font-size:13px;text-transform:uppercase}
+.hero .ph .badge span{color:var(--accent)}
+.spots{display:inline-flex;align-items:center;gap:10px;margin-top:16px;font-size:13px;font-weight:800;color:var(--muted)}
+.spots i{width:10px;height:10px;border-radius:50%;background:#22c55e;box-shadow:0 0 0 4px rgba(34,197,94,.18)}.spots.full i{background:#ef4444;box-shadow:0 0 0 4px rgba(239,68,68,.18)}
+.spots b{color:var(--text)}
+/* griglie */
+.grid{display:grid;gap:12px;margin-top:26px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:20px}
+.card h3{margin:0 0 6px;font-size:17px;font-weight:900;text-transform:uppercase}.card p{margin:0;color:var(--muted);line-height:1.55;font-size:15px}
+.ico{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;font-size:22px;background:rgba(255,122,0,.12);margin-bottom:12px}
+.pains{display:grid;gap:10px;margin-top:24px}
+.pain{display:flex;gap:12px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:15px 16px;font-size:15px;line-height:1.5}
+.pain:before{content:'✕';flex:0 0 26px;height:26px;border-radius:8px;display:grid;place-items:center;background:#2a1414;color:#f87171;font-weight:900;font-size:13px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}.chips span{font-size:12px;font-weight:800;padding:7px 12px;border-radius:99px;background:var(--card2);text-transform:uppercase;letter-spacing:.4px}
+/* pilastri */
+.pil{position:relative;overflow:hidden}
+.pil .n{font-size:44px;font-weight:900;color:rgba(255,122,0,.22);position:absolute;right:14px;top:6px;line-height:1}
+.pil h3{font-size:19px}.pil h3 small{display:block;color:var(--accent);font-size:11px;letter-spacing:.8px;margin-top:2px}
+/* assessment */
+.days{display:grid;gap:12px;margin-top:24px}
+.day{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:20px;border-top:3px solid var(--accent)}
+.day .d{font-size:12px;font-weight:900;color:var(--accent);letter-spacing:1px}.day h3{margin:4px 0 10px;font-size:18px;font-weight:900;text-transform:uppercase}
+.day ul{margin:0;padding-left:18px;color:#d4d4d8;line-height:1.7;font-size:14px}.day ul b{color:var(--text)}
+.levels{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:18px}
+.levels div{background:var(--card2);border-radius:12px;padding:10px 6px;text-align:center;font-size:11px;font-weight:900;text-transform:uppercase;letter-spacing:.4px}
+.levels div:nth-child(4){background:var(--accent);color:var(--ink)}
+.disc{font-size:12px;color:var(--muted);margin-top:14px;line-height:1.5}
+/* esempio dashboard */
+.demo{display:grid;gap:16px;margin-top:26px;align-items:start}
+.dash{background:linear-gradient(160deg,#1c1c21,#121215);border:1px solid var(--line);border-radius:26px;padding:18px;box-shadow:0 30px 70px rgba(0,0,0,.5);max-width:420px;width:100%;margin:0 auto}
+.dash .top2{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--muted);font-weight:800;text-transform:uppercase;letter-spacing:.5px}
+.dash .nm{font-size:22px;font-weight:900;text-transform:uppercase;margin:6px 0 2px}
+.dash .kp{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0}
+.dash .kp div{background:#0f0f12;border:1px solid #26262c;border-radius:12px;padding:10px 8px;text-align:center}
+.dash .kp b{display:block;font-size:20px;font-weight:900}.dash .kp span{font-size:9px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.4px}
+.dash svg{width:100%;height:auto;display:block}
+.leg{display:flex;gap:14px;justify-content:center;font-size:11px;font-weight:800;color:var(--muted);text-transform:uppercase}
+.leg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.rep{font-size:14px;line-height:1.55}
+.rep .row{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid #222228}.rep .row b{color:var(--accent)}
+.tagdemo{display:inline-block;font-size:10px;font-weight:900;padding:4px 8px;border-radius:99px;background:#2a2a30;color:var(--muted);text-transform:uppercase;letter-spacing:.6px}
+/* passi */
+.steps{display:grid;gap:10px;margin-top:24px;counter-reset:s}
+.step{display:flex;gap:14px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+.step:before{counter-increment:s;content:counter(s);flex:0 0 36px;height:36px;border-radius:11px;display:grid;place-items:center;background:var(--accent);color:var(--ink);font-weight:900;font-size:16px}
+.step b{display:block;font-size:15px;margin-bottom:3px}.step span{color:var(--muted);font-size:14px;line-height:1.5}
+/* incluso */
+.inc{display:grid;gap:8px;margin-top:24px}
+.inc div{display:flex;gap:12px;align-items:flex-start;font-size:15px;line-height:1.5;padding:12px 14px;background:var(--card);border:1px solid var(--line);border-radius:14px}
+.inc div:before{content:'✓';flex:0 0 24px;height:24px;border-radius:8px;display:grid;place-items:center;background:rgba(255,122,0,.16);color:var(--accent);font-weight:900;font-size:13px}
+.inc small{display:block;color:var(--muted);font-size:13px}
+/* recensioni */
+.revs{display:grid;gap:12px;margin-top:22px}
+.rev{background:var(--card);border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:18px;padding:18px}
+.rev q{display:block;font-size:16px;line-height:1.55}.rev .who{margin-top:10px;color:var(--accent);font-weight:900;font-size:13px;text-transform:uppercase}
+/* chi sono */
+.about{display:grid;gap:24px;align-items:center}
+.about .photo{border-radius:26px;overflow:hidden;max-width:400px;margin:0 auto;border:1px solid var(--line)}
+.about .photo img{width:100%;aspect-ratio:2/3;object-fit:cover}
+.about p{line-height:1.7;color:#d4d4d8;font-size:16px;margin:0 0 14px}
+.creds{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:18px 0}
+.creds div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;font-size:13px;font-weight:800;line-height:1.35}
+.creds b{display:block;color:var(--accent);font-size:20px;font-weight:900}
+/* prezzi */
+.prices{display:grid;gap:14px;margin-top:26px}
+.price{position:relative;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:24px 22px}
+.price.best{border-color:var(--accent);background:linear-gradient(160deg,#2a1608,#16161a 65%)}
+.price .t{font-size:24px;font-weight:900;letter-spacing:.5px}.price .w{color:var(--accent);font-weight:900;font-size:13px;text-transform:uppercase;letter-spacing:.8px;margin-top:2px}
+.price .p{font-size:44px;font-weight:900;margin:16px 0 2px}.price .r{color:var(--muted);font-size:14px;font-weight:700}
+.price ul{margin:16px 0 0;padding-left:18px;color:#d4d4d8;line-height:1.7;font-size:14px}
+.price .tg{position:absolute;top:-11px;right:16px;background:var(--accent);color:var(--ink);font-size:11px;font-weight:900;padding:5px 11px;border-radius:99px;text-transform:uppercase}
+/* faq */
+details{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px;margin-top:10px}
+summary{cursor:pointer;font-weight:800;list-style:none;display:flex;justify-content:space-between;gap:12px}summary::-webkit-details-marker{display:none}
+summary:after{content:'+';color:var(--accent);font-size:22px;line-height:1}details[open] summary:after{content:'–'}
+details p{color:var(--muted);line-height:1.6;margin:10px 0 0;font-size:15px}
+/* candidatura */
+.apply{background:radial-gradient(70% 60% at 50% 0%,rgba(255,122,0,.16),transparent 70%)}
+.form{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:20px;margin-top:24px;max-width:720px}
+.prog{display:flex;gap:6px;margin-bottom:18px}.prog i{flex:1;height:5px;border-radius:9px;background:#2a2a30}.prog i.on{background:var(--accent)}
+.stp{display:none}.stp.on{display:block}
+.stp h3{margin:0 0 14px;font-size:18px;font-weight:900;text-transform:uppercase}
+.f{margin-bottom:14px}.f label{display:block;font-size:13px;font-weight:800;margin-bottom:7px}
+.f input,.f textarea,.f select{width:100%;background:#0f0f12;border:1px solid #2e2e36;border-radius:12px;color:var(--text);padding:13px 14px;font:500 16px Montserrat,system-ui,sans-serif;outline:none}
+.f input:focus,.f textarea:focus{border-color:var(--accent)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+.opts button{background:#0f0f12;border:1px solid #2e2e36;color:var(--text);border-radius:99px;padding:10px 14px;font:700 14px Montserrat,system-ui,sans-serif;cursor:pointer}
+.opts button.on{background:var(--accent);border-color:var(--accent);color:var(--ink)}
+.chk{display:flex;gap:10px;align-items:flex-start;font-size:13px;color:var(--muted);line-height:1.5;margin:6px 0 14px}.chk input{width:20px;height:20px;flex:none;margin-top:1px;accent-color:var(--accent)}
+.nav{display:flex;gap:10px;margin-top:6px}.nav .btn{flex:1;min-height:52px;padding:0 12px;font-size:13px;white-space:nowrap}
+.err{color:#f87171;font-size:14px;font-weight:700;min-height:20px;margin:4px 0}
+.hp{position:absolute;left:-9999px}
+.done{text-align:center;padding:16px 4px}.done .big{font-size:52px}.done h3{font-size:24px;font-weight:900;text-transform:uppercase;margin:10px 0}
+footer{border-top:1px solid #1d1d22;padding:28px 0 40px;color:var(--muted);font-size:13px;text-align:center}footer a{text-decoration:underline}
+.sticky{position:fixed;left:0;right:0;bottom:0;z-index:20;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:linear-gradient(transparent,rgba(12,12,14,.96) 30%);display:none}
+.sticky .btn{width:100%}
+@media (max-width:759px){.sticky.on{display:block}}
+@media (min-width:760px){
+  section{padding:90px 0}.hero .wrap{grid-template-columns:1.15fr .85fr}
+  .grid.g3{grid-template-columns:repeat(3,1fr)}.grid.g4{grid-template-columns:repeat(4,1fr)}.grid.g2{grid-template-columns:repeat(2,1fr)}
+  .days{grid-template-columns:repeat(3,1fr)}.demo{grid-template-columns:1fr 1fr}.about{grid-template-columns:.8fr 1.2fr}
+  .prices{grid-template-columns:1fr 1fr}.revs{grid-template-columns:repeat(2,1fr)}.pains{grid-template-columns:1fr 1fr}
+  .steps{grid-template-columns:repeat(2,1fr)}.inc{grid-template-columns:1fr 1fr}
+}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="logo" href="#"><svg viewBox="0 0 924 516"><path fill="#f4f4f5" d="M0 0H130V386H313V0H444V516H0Z M480 0H924V516H793V130H610V516H480Z"/></svg>UN-COACHING</a>
+  <a class="btn" href="#candidati">Candidati</a>
+</div></header>
+
+<!-- 1. hero -->
+<section class="hero"><div class="wrap">
+  <div>
+    <span class="pill">UN METHOD · Personal coaching online</span>
+    <h1 class="h">Non allenarti soltanto per avere un bel fisico. <em>Costruisci un corpo realmente capace.</em></h1>
+    <p class="lead">Un percorso di coaching individuale per sviluppare forza, massa muscolare, mobilità, resistenza e controllo del tuo corpo, attraverso una programmazione costruita interamente sulle tue esigenze.</p>
+    <div style="margin-top:24px"><a class="btn" href="#candidati">Candidati al coaching →</a></div>
+    <div class="spots" id="spots" hidden><i></i><span></span></div>
+  </div>
+  <div class="ph"><img src="/img/coach.webp" alt="Alessio Proietti"><div class="badge">Alessio Proietti<br><span>Founder UN METHOD · 14+ anni da coach</span></div></div>
+</div></section>
+
+<!-- 2. risultato -->
+<section style="padding-top:30px"><div class="wrap">
+  <span class="pill">L'obiettivo</span>
+  <h2 class="h h2">Estetica <em>funzionale</em></h2>
+  <p class="lead">Un corpo che si vede e che funziona: forte quando serve forza, mobile quando serve libertà, resistente quando la giornata è lunga. Non un fisico da guardare allo specchio e basta.</p>
+  <div class="grid g4">
+    <div class="card"><div class="ico">💪</div><h3>Forte</h3><p>Forza vera, su spinte, tirate, squat e hinge, con progressioni misurabili.</p></div>
+    <div class="card"><div class="ico">🤸</div><h3>Mobile</h3><p>Anche, spalle e colonna che si muovono bene, senza rigidità.</p></div>
+    <div class="card"><div class="ico">🫀</div><h3>Resistente</h3><p>Fiato e capacità di lavoro per reggere allenamenti e giornate piene.</p></div>
+    <div class="card"><div class="ico">🔥</div><h3>Atletico</h3><p>Massa muscolare dove serve e una composizione corporea da atleta.</p></div>
+  </div>
+</div></section>
+
+<!-- 3. problemi -->
+<section><div class="wrap">
+  <span class="pill">Ti riconosci?</span>
+  <h2 class="h h2">Dopo i 30 le scuse <em>non bastano più</em></h2>
+  <div class="pains">
+    <div class="pain">Ti alleni da anni ma il fisico è fermo, e non sai più cosa cambiare.</div>
+    <div class="pain">Segui schede trovate online che non tengono conto di te, del tuo tempo e dei tuoi attrezzi.</div>
+    <div class="pain">Schiena, spalle o ginocchia ti mandano segnali e hai paura di farti male.</div>
+    <div class="pain">Sei forte in palestra ma rigido, oppure mobile ma senza forza.</div>
+    <div class="pain">Lavoro, famiglia e impegni: parti carico e dopo tre settimane molli.</div>
+    <div class="pain">Nessuno controlla come esegui gli esercizi, e non sai se stai facendo bene.</div>
+  </div>
+</div></section>
+
+<!-- 4. UN METHOD -->
+<section><div class="wrap">
+  <span class="pill">Il metodo</span>
+  <h2 class="h h2">UN <em>METHOD</em></h2>
+  <p class="lead">Il metodo che ho costruito in oltre 14 anni tra gare, palestra e formazione. Non è una disciplina sola: è un sistema che unisce gli attrezzi e le capacità che servono davvero, dosati sul tuo livello e sul tuo obiettivo. Ogni settimana sai cosa fare, perché lo fai e come stai migliorando.</p>
+  <div class="chips"><span>Kettlebell</span><span>Calisthenics</span><span>TRX</span><span>Clubbell</span><span>Mace</span><span>Movement</span><span>Flow</span><span>Protocolli ispirati al TACFIT</span><span>Preparazione aerobica</span></div>
+</div></section>
+
+<!-- 5. pilastri -->
+<section><div class="wrap">
+  <span class="pill">I 7 pilastri</span>
+  <h2 class="h h2">Sette capacità, <em>un corpo solo</em></h2>
+  <div class="grid g4" id="pillars"></div>
+</div></section>
+
+<!-- 6. assessment -->
+<section id="assessment"><div class="wrap">
+  <span class="pill">UN Capability Assessment</span>
+  <h2 class="h h2">Prima ti misuro, <em>poi ti alleno</em></h2>
+  <p class="lead">La prima settimana è dedicata alla valutazione: tre sessioni da circa 45 minuti, adattate al tuo livello e a eventuali limitazioni. Da qui nasce il tuo <b>UN Capability Score</b>: un punteggio da 0 a 100 per ognuno dei 7 pilastri, con verifiche mirate ogni 2 settimane e un assessment completo alla fine del percorso, per confrontare i risultati.</p>
+  <div class="days">
+    <div class="day"><div class="d">DAY A</div><h3>Movement &amp; Balance</h3><ul>
+      <li><b>Mobilità:</b> deep squat, flessione delle spalle, rotazione toracica, knee to wall, active straight leg raise, estensione attiva dell'anca</li>
+      <li><b>Movimento:</b> crab switch, transizioni di flow a difficoltà crescente</li>
+      <li><b>Equilibrio:</b> single leg balance, single leg hinge</li></ul></div>
+    <div class="day"><div class="d">DAY B</div><h3>Power &amp; Strength</h3><ul>
+      <li><b>Esplosività:</b> vertical jump, kettlebell swing (tecnica e prestazione)</li>
+      <li><b>Forza:</b> push-up, pull-up o body row, kettlebell strict press, goblet squat o double kettlebell squat</li>
+      <li>Massime ripetizioni tecnicamente corrette, con varianti e carichi in base al livello</li></ul></div>
+    <div class="day"><div class="d">DAY C</div><h3>Conditioning, Building &amp; Recovery</h3><ul>
+      <li><b>UN 250:</b> 50 swing, 50 burpee 6 count, 50 goblet squat, 50 row per lato, il più veloce possibile (time cap 20')</li>
+      <li><b>Building:</b> peso, circonferenze, foto facoltative</li>
+      <li><b>Recovery:</b> sonno, energia, frequenza cardiaca a riposo se disponibile</li></ul></div>
+  </div>
+  <div class="levels"><div>Beginner</div><div>Intermediate</div><div>Advanced</div><div>Athlete</div></div>
+  <div class="disc">Le prove si registrano in video (frontale e laterale) per l'analisi tecnica. L'UN Capability Score è uno strumento interno di valutazione e confronto nel tempo: non è un test clinico né medico.</div>
+</div></section>
+
+<!-- 7. esempio dashboard e report -->
+<section><div class="wrap">
+  <span class="pill">La tua area</span>
+  <h2 class="h h2">Tutto in <em>una app</em></h2>
+  <p class="lead">Il coaching vive dentro l'app UN-MEMBER, in un'area riservata: allenamenti, carichi, check, chat con me e i tuoi report. Ecco un esempio di come vedi i tuoi progressi.</p>
+  <div class="demo">
+    <div class="dash">
+      <div class="top2"><span>UN-COACHING</span><span class="tagdemo">Esempio</span></div>
+      <div class="nm">Ciao Marco</div><div class="muted" style="font-size:13px;font-weight:700">EVOLUTION · settimana 9 di 24</div>
+      <div class="kp"><div><b style="color:var(--accent)">64</b><span>Capability</span></div><div><b>92%</b><span>Aderenza</span></div><div><b>Gio</b><span>Prossimo check</span></div></div>
+      <svg id="radar" viewBox="0 0 320 300" aria-label="Grafico radar di esempio"></svg>
+      <div class="leg"><span><i style="background:#52525b"></i>Settimana 1</span><span><i style="background:var(--accent)"></i>Settimana 8</span></div>
+    </div>
+    <div class="card rep">
+      <span class="tagdemo">Esempio di report · dati inventati</span>
+      <h3 style="margin:12px 0 4px">Report blocco 2</h3>
+      <p style="margin-bottom:8px">Ogni 4 settimane ricevi nell'app un report completo.</p>
+      <div class="row"><span>Capability Score</span><b>52 → 64</b></div>
+      <div class="row"><span>Kettlebell strict press 16 kg</span><b>4 → 7 rip</b></div>
+      <div class="row"><span>UN 250</span><b>17:40 → 15:05</b></div>
+      <div class="row"><span>Allenamenti completati</span><b>22 su 24</b></div>
+      <div class="row"><span>Girovita</span><b>−3 cm</b></div>
+      <p style="margin-top:12px;color:#d4d4d8"><b style="color:var(--text)">Commento del coach</b> e <b style="color:var(--text)">obiettivi del blocco successivo</b>, scritti da me, per te.</p>
+    </div>
+  </div>
+</div></section>
+
+<!-- 8. come funziona -->
+<section><div class="wrap">
+  <span class="pill">Come funziona</span>
+  <h2 class="h h2">Dalla candidatura <em>al primo allenamento</em></h2>
+  <div class="steps">
+    <div class="step"><div><b>Ti candidi</b><span>Compili il questionario qui sotto: 3 minuti.</span></div></div>
+    <div class="step"><div><b>Call conoscitiva gratuita</b><span>20 minuti in videochiamata per conoscerci e capire il tuo obiettivo.</span></div></div>
+    <div class="step"><div><b>Valutiamo insieme</b><span>Se il percorso fa per te ti mando il link per iscriverti. Se non è il momento, te lo dico chiaramente.</span></div></div>
+    <div class="step"><div><b>Entri nella tua area</b><span>Dopo il pagamento accedi all'area UN-COACHING nell'app e compili il questionario approfondito.</span></div></div>
+    <div class="step"><div><b>Settimana di assessment</b><span>Tre sessioni di test per calcolare il tuo UN Capability Score.</span></div></div>
+    <div class="step"><div><b>Programmazione su misura</b><span>Blocchi di 4 settimane, check settimanali, call ogni 2 settimane e report ogni 4.</span></div></div>
+  </div>
+</div></section>
+
+<!-- 9. cosa comprende -->
+<section><div class="wrap">
+  <span class="pill">Cosa comprende</span>
+  <h2 class="h h2">Non una scheda. <em>Un percorso.</em></h2>
+  <div class="inc">
+    <div><span>Assessment iniziale e finale completo<small>Con UN Capability Score sui 7 pilastri</small></span></div>
+    <div><span>Programmazione individuale a blocchi di 4 settimane<small>Su tempo, attrezzatura e obiettivo, modificata quando serve</small></span></div>
+    <div><span>Routine personali di mobilità e compensazione</span></div>
+    <div><span>Chat privata con me nell'app<small>Dal lunedì al venerdì, risposta entro 24 ore lavorative</small></span></div>
+    <div><span>Analisi video dei tuoi esercizi<small>Correzioni scritte, audio e video</small></span></div>
+    <div><span>Check settimanale nel giorno che scegli</span></div>
+    <div><span>Videochiamata privata di 20 minuti ogni 2 settimane<small>Più call su appuntamento quando servono</small></span></div>
+    <div><span>Report completo ogni 4 settimane</span></div>
+    <div><span>Educazione alle abitudini quotidiane</span></div>
+    <div><span>Libreria di video degli esercizi e tutorial nell'app</span></div>
+  </div>
+  <p class="muted" style="margin-top:14px;font-size:14px">Il percorso non comprende un piano alimentare personalizzato.</p>
+</div></section>
+
+<!-- 10. testimonianze (solo vere, dal pannello) -->
+<section id="recensioni" hidden><div class="wrap">
+  <span class="pill">Risultati reali</span>
+  <h2 class="h h2">Parola a chi <em>l'ha fatto</em></h2>
+  <div class="revs" id="revs"></div>
+</div></section>
+
+<!-- 11. Alessio -->
+<section><div class="wrap about">
+  <div class="photo"><img src="/img/coach.webp" alt="Alessio Proietti" loading="lazy"></div>
+  <div>
+    <span class="pill">Chi ti segue</span>
+    <h2 class="h h2">Alessio <em>Proietti</em></h2>
+    <p>Mi alleno e alleno da oltre 14 anni. Sono nato come atleta di calisthenics, ho gareggiato e fatto il giudice, poi ho aperto e gestito la mia palestra. Nel frattempo ho insegnato ad altri allenatori e sono diventato TACFIT Team Leader.</p>
+    <p>Da tutto questo è nato UN METHOD: kettlebell, corpo libero e attrezzi non convenzionali messi insieme per costruire corpi forti, mobili e resistenti. Lavoro soprattutto con uomini e donne sopra i 30, che vogliono allenarsi bene e durare nel tempo.</p>
+    <div class="creds"><div><b>14+</b>anni nel fitness</div><div><b>TACFIT</b>Team Leader</div><div><b>Giudice</b>di calisthenics</div><div><b>Docente</b>e preparatore</div></div>
+  </div>
+</div></section>
+
+<!-- 12. prezzi -->
+<section id="prezzi"><div class="wrap">
+  <span class="pill">I percorsi</span>
+  <h2 class="h h2">Scegli la <em>durata</em></h2>
+  <p class="lead">Stesso servizio, durata diversa. Si paga solo dopo la call, se decidiamo insieme che il percorso fa per te.</p>
+  <div class="prices">
+    <div class="price"><div class="t">TRANSFORM</div><div class="w">12 settimane</div><div class="p">600 €</div><div class="r">pagamento unico oppure 2 rate da 300 €</div>
+      <ul><li>3 blocchi da 4 settimane</li><li>Assessment iniziale e finale</li><li>3 report di progresso</li><li>6 videochiamate private</li></ul></div>
+    <div class="price best"><span class="tg">Più completo</span><div class="t">EVOLUTION</div><div class="w">24 settimane</div><div class="p">1.000 €</div><div class="r">pagamento unico oppure 2 rate da 500 €</div>
+      <ul><li>6 blocchi da 4 settimane</li><li>Assessment iniziale e finale</li><li>6 report di progresso</li><li>12 videochiamate private</li></ul></div>
+  </div>
+  <p class="muted" style="margin-top:16px;font-size:14px;line-height:1.6" id="limitTxt">Seguo un numero limitato di persone alla volta, per poter dare a ognuno il tempo che serve. Quando i posti sono pieni puoi candidarti lo stesso: entri in lista d'attesa.</p>
+</div></section>
+
+<!-- 13. FAQ -->
+<section><div class="wrap" style="max-width:780px">
+  <span class="pill">Domande</span>
+  <h2 class="h h2" style="font-size:clamp(26px,5vw,40px)">Domande <em>frequenti</em></h2>
+  <details><summary>Che differenza c'è con l'app UN-MEMBER?</summary><p>Nell'app trovi programmi uguali per tutti. Nel coaching il programma lo scrivo io per te, sui tuoi test, e ti seguo ogni settimana con check, video e call.</p></details>
+  <details><summary>Che attrezzatura mi serve?</summary><p>Dipende da te: costruisco il programma su quello che hai. Una o due kettlebell e una sbarra coprono quasi tutto, ma si può lavorare anche con meno.</p></details>
+  <details><summary>Quanto tempo devo dedicare?</summary><p>Lo decidiamo insieme in base alla tua vita: di solito 3-4 sessioni a settimana da 45-60 minuti. Il programma si adatta al tempo che hai davvero.</p></details>
+  <details><summary>Ho dolori o vecchi infortuni, posso partecipare?</summary><p>Dopo l'iscrizione compili un questionario approfondito su storico e limitazioni, e i test vengono adattati. Il coaching non sostituisce il medico o il fisioterapista: se hai un problema in corso serve prima il loro via libera.</p></details>
+  <details><summary>È compreso un piano alimentare?</summary><p>No, il percorso riguarda l'allenamento, il recupero e le abitudini quotidiane. Non è previsto un piano alimentare personalizzato.</p></details>
+  <details><summary>Posso mettere in pausa il percorso?</summary><p>Non sono previste sospensioni ordinarie: il percorso dura 12 o 24 settimane dalla data di inizio. Le condizioni complete le ricevi prima del pagamento.</p></details>
+  <details><summary>Mi garantisci il risultato?</summary><p>No, e diffida da chi lo fa. Ti garantisco un programma su misura, il mio tempo e la mia attenzione. Il risultato dipende anche dal tuo impegno, e lo misuriamo insieme con i test.</p></details>
+  <details><summary>Perché devo candidarmi invece di comprare e basta?</summary><p>Perché seguo poche persone alla volta e voglio essere sicuro di poterti aiutare davvero. La call è gratuita e senza impegno.</p></details>
+</div></section>
+
+<!-- 14. candidatura -->
+<section class="apply" id="candidati"><div class="wrap">
+  <span class="pill">Candidatura</span>
+  <h2 class="h h2">Candidati al <em>personal coaching</em></h2>
+  <p class="lead">3 minuti. Leggo personalmente ogni candidatura e ti rispondo entro 24 ore lavorative.</p>
+  <form class="form" id="af" novalidate>
+    <div class="prog"><i class="on"></i><i></i><i></i></div>
+    <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+    <div class="stp on" data-s="0"><h3>1 · Chi sei</h3>
+      <div class="f"><label>Nome e cognome *</label><input name="name" autocomplete="name" required></div>
+      <div class="two"><div class="f"><label>Età</label><input name="age" inputmode="numeric" maxlength="3"></div><div class="f"><label>Professione</label><input name="job"></div></div>
+      <div class="f"><label>Email *</label><input name="email" type="email" autocomplete="email" required></div>
+      <div class="f"><label>Telefono (WhatsApp) *</label><input name="phone" type="tel" autocomplete="tel" required></div>
+    </div>
+    <div class="stp" data-s="1"><h3>2 · Il tuo allenamento</h3>
+      <div class="f"><label>Obiettivo principale</label><div class="opts" data-name="goal" data-o="Ricomposizione corporea|Estetica funzionale|Forza|Massa muscolare|Mobilità|Controllo motorio|Conditioning e resistenza|Migliorare in generale"></div></div>
+      <div class="f"><label>Esperienza di allenamento</label><div class="opts" data-name="exp" data-o="Meno di 1 anno|1-3 anni|3-5 anni|Più di 5 anni"></div></div>
+      <div class="f"><label>Come ti alleni adesso?</label><textarea name="current" rows="2" placeholder="Es. palestra 3 volte a settimana, corsa la domenica"></textarea></div>
+      <div class="f"><label>Che difficoltà hai incontrato finora?</label><textarea name="struggles" rows="2"></textarea></div>
+      <div class="two"><div class="f"><label>Giorni a settimana</label><div class="opts" data-name="days" data-o="2|3|4|5+"></div></div><div class="f"><label>Tempo per sessione</label><div class="opts" data-name="time" data-o="30'|45'|60'|90'"></div></div></div>
+      <div class="f"><label>Attrezzatura disponibile</label><div class="opts" data-name="equipment" data-multi="1" data-o="1 kettlebell|2 kettlebell|Sbarra|TRX|Clubbell|Mace|Elastici|Palestra completa|Niente"></div></div>
+      <div class="f"><label>Dove ti alleni?</label><div class="opts" data-name="place" data-o="Casa|Parco|Palestra|Un po' ovunque"></div></div>
+    </div>
+    <div class="stp" data-s="2"><h3>3 · Il percorso</h3>
+      <div class="f"><label>Perché vuoi iniziare proprio adesso?</label><textarea name="why" rows="3"></textarea></div>
+      <div class="f"><label>Quanto sei pronto a impegnarti, da 1 a 10?</label><div class="opts" data-name="commit" data-o="1-5|6|7|8|9|10"></div></div>
+      <div class="f"><label>Budget che hai previsto</label><div class="opts" data-name="budget" data-o="Meno di 600 €|600 €|Fino a 1.000 €|Non lo so ancora"></div></div>
+      <div class="f"><label>Percorso preferito</label><div class="opts" data-name="path" data-o="transform:TRANSFORM · 12 settimane|evolution:EVOLUTION · 24 settimane|:Ne parliamo in call"></div></div>
+      <div class="f"><label>Pagamento preferito</label><div class="opts" data-name="pay" data-o="Unico|2 rate"></div></div>
+      <label class="chk"><input type="checkbox" name="privacy"><span>Acconsento al trattamento dei miei dati per essere ricontattato sulla candidatura, come descritto nella <a href="/privacy" id="privLink" style="text-decoration:underline" target="_blank">privacy</a>. *</span></label>
+    </div>
+    <div class="err" id="aerr"></div>
+    <div class="nav"><button type="button" class="btn ghost" id="aback" hidden>← Indietro</button><button type="button" class="btn" id="anext">Avanti →</button></div>
+  </form>
+  <div class="form done" id="adone" hidden><div class="big">🔥</div><h3>Candidatura ricevuta</h3><p class="muted" id="adoneTxt" style="line-height:1.6">Grazie! La leggo personalmente e ti scrivo entro 24 ore lavorative per fissare la call conoscitiva gratuita di 20 minuti.</p><a class="btn" id="abook" hidden target="_blank" rel="noopener" style="margin-top:14px">Prenota subito la call →</a></div>
+</div></section>
+
+<footer><div class="wrap">UN-COACHING · UN METHOD · Alessio Proietti<br><a href="/" id="appLink">L'app UN-MEMBER</a> · <a href="/privacy" class="applink">Privacy</a></div></footer>
+<div class="sticky" id="sticky"><a class="btn" href="#candidati">Candidati al coaching</a></div>
+
+<script>
+(function () {
+  var APP = /^(app\.un-member\.com|un-member\.onrender\.com|localhost|127\.0\.0\.1)$/.test(location.hostname) ? '' : 'https://app.un-member.com';
+  var esc = function (t) { return String(t || '').replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+  document.querySelectorAll('.applink,#privLink').forEach(function (a) { a.href = APP + '/privacy'; });
+  document.getElementById('appLink').href = APP ? 'https://www.un-member.com/' : '/scopri.html';
+  // i 7 pilastri
+  var P = [['STRENGTH', 'Forza', 'Spingere, tirare, sollevare: la base di tutto il resto.'], ['BUILDING', 'Massa muscolare', 'Costruire muscolo dove serve, per un fisico atletico.'], ['CONDITIONING', 'Resistenza', 'Fiato e capacità di lavoro, senza cali a metà.'], ['MOVEMENT', 'Mobilità e movimento', 'Articolazioni libere e movimenti fluidi in ogni direzione.'], ['BALANCE', 'Equilibrio e controllo', 'Stabilità e controllo motorio, su una gamba e in transizione.'], ['RECOVERY', 'Recupero', 'Sonno, energia e lavoro di compensazione per durare nel tempo.'], ['POWER', 'Esplosività', 'Saltare, lanciare, accelerare: forza veloce.']];
+  document.getElementById('pillars').innerHTML = P.map(function (p, i) { return '<div class="card pil"><div class="n">' + (i + 1) + '</div><h3>' + p[0] + '<small>' + p[1] + '</small></h3><p style="margin-top:8px">' + p[2] + '</p></div>'; }).join('');
+  // radar di esempio (dati inventati)
+  (function () {
+    var ax = ['STRENGTH', 'BUILDING', 'CONDITIONING', 'MOVEMENT', 'BALANCE', 'RECOVERY', 'POWER'], a = [48, 55, 42, 38, 50, 60, 52], b = [62, 60, 66, 57, 63, 68, 70];
+    var cx = 160, cy = 150, R = 105, pt = function (i, v) { var t = -Math.PI / 2 + i * 2 * Math.PI / 7; return [cx + Math.cos(t) * R * v / 100, cy + Math.sin(t) * R * v / 100]; };
+    var poly = function (vals) { return vals.map(function (v, i) { return pt(i, v).map(function (n) { return n.toFixed(1); }).join(','); }).join(' '); };
+    var s = '';
+    [25, 50, 75, 100].forEach(function (l) { s += '<polygon points="' + poly(ax.map(function () { return l; })) + '" fill="none" stroke="#2c2c34" stroke-width="1"/>'; });
+    ax.forEach(function (n, i) { var e = pt(i, 100), l = pt(i, 122); s += '<line x1="' + cx + '" y1="' + cy + '" x2="' + e[0] + '" y2="' + e[1] + '" stroke="#2c2c34"/><text x="' + l[0] + '" y="' + (l[1] + 3) + '" text-anchor="middle" font-size="9" font-weight="800" fill="#a1a1aa" font-family="Montserrat">' + n + '</text>'; });
+    s += '<polygon points="' + poly(a) + '" fill="rgba(161,161,170,.15)" stroke="#71717a" stroke-width="1.5"/>';
+    s += '<polygon points="' + poly(b) + '" fill="rgba(255,122,0,.22)" stroke="#ff7a00" stroke-width="2"/>';
+    b.forEach(function (v, i) { var p = pt(i, v); s += '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="3" fill="#ff7a00"/>'; });
+    document.getElementById('radar').innerHTML = s;
+  })();
+  // posti disponibili veri (dal pannello) e testimonianze vere
+  fetch(APP + '/api/coaching/spots').then(function (r) { return r.json(); }).then(function (s) {
+    var el = document.getElementById('spots'); el.hidden = false; el.classList.toggle('full', !s.free);
+    el.querySelector('span').innerHTML = s.free ? 'Posti disponibili ora: <b>' + s.free + ' su ' + s.max + '</b>' : 'Posti al completo: <b>candidati per la lista d\'attesa</b>';
+    document.getElementById('limitTxt').textContent = 'Seguo al massimo ' + s.max + ' persone alla volta, per poter dare a ognuno il tempo che serve. ' + (s.free ? 'In questo momento ci sono ' + s.free + ' posti liberi.' : 'In questo momento i posti sono pieni: puoi candidarti lo stesso ed entri in lista d\'attesa.');
+  }).catch(function () {});
+  fetch(APP + '/api/settings').then(function (r) { return r.json(); }).then(function (s) {
+    var revs = String(s.coachingReviews || '').split('\n').map(function (l) { var i = l.indexOf('|'); return i > 0 ? { n: l.slice(0, i).trim(), t: l.slice(i + 1).trim() } : null; }).filter(function (r) { return r && r.n && r.t; });
+    if (revs.length) { document.getElementById('revs').innerHTML = revs.map(function (r) { return '<div class="rev"><q>' + esc(r.t) + '</q><div class="who">' + esc(r.n) + '</div></div>'; }).join(''); document.getElementById('recensioni').hidden = false; }
+  }).catch(function () {});
+  // bottone fisso in basso sul telefono
+  var st = document.getElementById('sticky'), ap = document.getElementById('candidati');
+  addEventListener('scroll', function () { var r = ap.getBoundingClientRect(); st.classList.toggle('on', scrollY > innerHeight * 0.8 && r.top > innerHeight); }, { passive: true });
+  // modulo a 3 passi
+  var f = document.getElementById('af'), step = 0, val = {};
+  f.querySelectorAll('.opts').forEach(function (o) {
+    var multi = o.dataset.multi, name = o.dataset.name;
+    o.innerHTML = o.dataset.o.split('|').map(function (x) { var k = x.split(':'), v = k.length > 1 ? k[0] : x, l = k.length > 1 ? k.slice(1).join(':') : x; return '<button type="button" data-v="' + esc(v) + '">' + esc(l) + '</button>'; }).join('');
+    o.addEventListener('click', function (e) {
+      var b = e.target.closest('button'); if (!b) return;
+      if (multi) { b.classList.toggle('on'); val[name] = [].map.call(o.querySelectorAll('.on'), function (x) { return x.dataset.v; }).join(', '); }
+      else { o.querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === b); }); val[name] = b.dataset.v || (name === 'path' ? '' : b.textContent); if (name === 'path' && !b.dataset.v) val.path = ''; }
+    });
+  });
+  var err = document.getElementById('aerr'), next = document.getElementById('anext'), back = document.getElementById('aback');
+  function show() {
+    f.querySelectorAll('.stp').forEach(function (s) { s.classList.toggle('on', +s.dataset.s === step); });
+    f.querySelectorAll('.prog i').forEach(function (s, i) { s.classList.toggle('on', i <= step); });
+    back.hidden = !step; next.textContent = step === 2 ? 'Invia la candidatura' : 'Avanti →'; err.textContent = '';
+    f.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  back.onclick = function () { step--; show(); };
+  next.onclick = function () {
+    var g = function (n) { return (f.elements[n].value || '').trim(); };
+    if (step === 0) {
+      if (!g('name')) return (err.textContent = 'Scrivi nome e cognome');
+      if (!/^\S+@\S+\.\S+$/.test(g('email'))) return (err.textContent = 'Controlla l\'email');
+      if (g('phone').replace(/\D/g, '').length < 7) return (err.textContent = 'Scrivi il numero di telefono');
+    }
+    if (step < 2) { step++; return show(); }
+    if (!f.elements.privacy.checked) return (err.textContent = 'Serve il consenso per poterti ricontattare');
+    var q = new URLSearchParams(location.search), src = {};
+    ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content'].forEach(function (k) { if (q.get(k)) src[k] = q.get(k); });
+    if (document.referrer) src.referrer = document.referrer.slice(0, 120);
+    var body = { name: g('name'), age: g('age'), job: g('job'), email: g('email'), phone: g('phone'), current: g('current'), struggles: g('struggles'), why: g('why'), website: g('website'), privacy: true, source: src };
+    for (var k in val) body[k] = val[k];
+    next.disabled = true; next.textContent = 'Invio…';
+    fetch(APP + '/api/coaching/apply', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+      .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || 'Errore'); return j; }); })
+      .then(function (j) {
+        f.hidden = true; var d = document.getElementById('adone'); d.hidden = false;
+        if (j.bookUrl) { var b = document.getElementById('abook'); b.href = j.bookUrl; b.hidden = false; document.getElementById('adoneTxt').textContent = 'Grazie! La leggo personalmente. Intanto puoi già scegliere il giorno e l\'ora della call conoscitiva gratuita di 20 minuti.'; }
+        d.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      })
+      .catch(function (e) { err.textContent = e.message === 'Failed to fetch' ? 'Connessione assente, riprova' : e.message; next.disabled = false; next.textContent = 'Invia la candidatura'; });
+  };
+})();
+</script>
+</body>
+</html>

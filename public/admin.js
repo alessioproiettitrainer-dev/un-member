@@ -310,13 +310,50 @@ function funnelView() {
       <div class="row" style="gap:6px"><button class="sbtn acc" data-act="fn-save" data-id="${s.key}.${g}">Salva</button>${s.ch === 'email' ? `<button class="sbtn" data-act="fn-prev" data-id="${s.key}.${g}">👁 Anteprima</button><button class="sbtn" data-act="fn-test" data-id="${s.key}.${g}">Mandami una prova</button>` : ''}${F.custom[s.key]?.[g] ? `<button class="sbtn" data-act="fn-reset" data-id="${s.key}.${g}">Torna al testo di partenza</button>` : ''}</div></details>`).join('')).join('')}
   </div>`;
 }
+// ---- personal coaching (TRANSFORM / EVOLUTION): candidature dalla landing www.un-member.com/coaching ----------
+const AP_ST = { nuova: ['🟠', 'Nuova'], call: ['📞', 'Call fissata'], accettata: ['✅', 'Accettata: link di pagamento'], pagata: ['💶', 'Pagata: link d\'accesso'], attivo: ['🔥', 'Attivo nell\'app'], attesa: ['⏳', 'Lista d\'attesa'], rifiutata: ['✕', 'Non adatto'] };
+const AP_L = { age: 'Età', phone: 'Telefono', job: 'Professione', goal: 'Obiettivo', exp: 'Esperienza', current: 'Allenamento attuale', struggles: 'Difficoltà', days: 'Giorni', time: 'Tempo', equipment: 'Attrezzatura', place: 'Luogo', why: 'Motivazione', commit: 'Impegno 1-10', budget: 'Budget', pay: 'Pagamento' };
+const PATHS = { transform: 'TRANSFORM · 12 sett. · 600 €', evolution: 'EVOLUTION · 24 sett. · 1.000 €' };
+function payLink(a) { const P = S.settings.coachingPay || {}; return P[`${a.path || 'transform'}${/rate/i.test(a.pay || '') ? '2' : '1'}`] || ''; }
+function appsView() {
+  const A = S.apps, st = S.settings, P = st.coachingPay || {};
+  if (!A) return '<div class="card" style="max-width:900px"><div class="muted">Carico le candidature…</div></div>';
+  const when = (d) => (d ? new Date(d).toLocaleDateString('it-IT', { day: 'numeric', month: 'short' }) : '—');
+  const f = S.apF || 'aperte', open = (a) => !['attivo', 'rifiutata'].includes(a.status);
+  const list = A.list.filter((a) => (f === 'tutte' ? true : f === 'aperte' ? open(a) : a.status === f));
+  return `<div class="card" style="max-width:900px">
+    <div class="h2" style="margin-top:0">Personal coaching · candidature</div>
+    <div class="muted small">Arrivano dalla pagina <a href="https://www.un-member.com/coaching" target="_blank" style="color:var(--accent)">www.un-member.com/coaching</a> (ti arriva anche un'email). Percorso: nuova → call → accettata (mandi tu il link di pagamento) → pagata (si crea il link d'accesso all'app) → attivo.</div>
+    <div class="row" style="gap:10px;margin:12px 0;flex-wrap:wrap"><span class="pill" style="background:${A.free ? '#16a34a' : '#dc2626'};color:#fff">${A.active} clienti attivi su ${A.max} · ${A.free} posti liberi</span>${A.clients.map((c) => `<span class="pill">${esc(c.name)} · ${esc((c.path || '').toUpperCase())} fino al ${when(c.end)}</span>`).join('')}</div>
+    <details style="margin:8px 0"><summary class="small" style="cursor:pointer"><b>⚙️ Impostazioni del coaching</b> (posti, link della call, link di pagamento, testimonianze)</summary>
+      <div class="row" style="gap:10px;flex-wrap:wrap;margin-top:10px"><div class="f" style="width:140px"><label>Clienti al massimo</label><input id="cg-max" type="number" min="0" value="${esc(st.coachingMax ?? 10)}"></div>
+        <div class="f" style="flex:1;min-width:240px"><label>Link per prenotare la call (Calendly, Google Calendar…)</label><input id="cg-book" value="${esc(st.coachingBookUrl || '')}" placeholder="vuoto = gli scrivi tu per fissarla"></div></div>
+      <div class="row" style="gap:10px;flex-wrap:wrap">${[['transform1', 'TRANSFORM unico 600 €'], ['transform2', 'TRANSFORM 2 rate da 300 €'], ['evolution1', 'EVOLUTION unico 1.000 €'], ['evolution2', 'EVOLUTION 2 rate da 500 €']].map(([k, l]) => `<div class="f" style="flex:1;min-width:200px"><label>Link di pagamento · ${l}</label><input id="cg-${k}" value="${esc(P[k] || '')}" placeholder="https://…"></div>`).join('')}</div>
+      <div class="f"><label>Testimonianze VERE del coaching (una per riga: nome | frase). Vuoto = la sezione non compare.</label><textarea id="cg-revs" rows="3">${esc(st.coachingReviews || '')}</textarea></div>
+      <div class="muted small">I link di pagamento non sono pubblici: li vedi solo tu e finiscono nel messaggio che copi per il cliente.</div>
+      <button class="sbtn acc" data-act="cg-save" style="margin-top:8px">Salva</button></details>
+    <div class="row" style="gap:6px;flex-wrap:wrap;margin:10px 0">${[['aperte', 'Da gestire'], ...Object.entries(AP_ST).map(([k, v]) => [k, v[0] + ' ' + v[1].split(':')[0]]), ['tutte', 'Tutte']].map(([k, l]) => `<button class="sbtn ${f === k ? 'acc' : ''}" data-act="ap-f" data-f="${k}">${l} (${k === 'tutte' ? A.list.length : k === 'aperte' ? A.list.filter(open).length : A.list.filter((a) => a.status === k).length})</button>`).join('')}</div>
+    ${list.length ? '' : '<div class="muted small">Nessuna candidatura qui.</div>'}
+    ${list.map((a) => `<div style="border:1px solid var(--line);border-left:3px solid ${a.status === 'nuova' ? 'var(--accent)' : '#555'};border-radius:12px;padding:12px;margin-top:10px">
+      <div class="row" style="justify-content:space-between;gap:8px;flex-wrap:wrap"><div><b style="font-size:16px">${esc(a.name)}</b> <span class="muted small">${esc(a.email)} · ${when(a.at)}${a.source?.utm_source ? ' · da ' + esc(a.source.utm_source) : ''}</span></div>
+        <select data-apst="${esc(a.id)}">${Object.entries(AP_ST).map(([k, v]) => `<option value="${k}" ${a.status === k ? 'selected' : ''}>${v[0]} ${v[1]}</option>`).join('')}</select></div>
+      <div class="small" style="margin:8px 0;line-height:1.6"><b>Percorso:</b> <select data-appath="${esc(a.id)}"><option value="">da decidere</option>${Object.entries(PATHS).map(([k, l]) => `<option value="${k}" ${a.path === k ? 'selected' : ''}>${l}</option>`).join('')}</select><br>${Object.entries(AP_L).filter(([k]) => a[k]).map(([k, l]) => `${l}: <b>${esc(a[k])}</b>`).join(' · ')}</div>
+      <div class="row" style="gap:6px;flex-wrap:wrap;align-items:center">
+        ${a.phone ? `<a class="sbtn" target="_blank" href="https://wa.me/${esc(String(a.phone).replace(/\D/g, '').replace(/^(?!39)(3\d{8,9})$/, '39$1'))}">💬 WhatsApp</a>` : ''}
+        ${a.status === 'accettata' ? `<button class="sbtn acc" data-act="ap-pay" data-id="${esc(a.id)}">📋 Copia messaggio col link di pagamento</button>` : ''}
+        ${a.inviteUrl && a.status === 'pagata' ? `<button class="sbtn acc" data-act="ap-inv" data-id="${esc(a.id)}">📋 Copia messaggio col link d'accesso</button>` : ''}
+        ${['nuova', 'rifiutata'].includes(a.status) ? `<button class="sbtn" data-act="ap-del" data-id="${esc(a.id)}">Elimina</button>` : ''}</div>
+      <textarea rows="2" data-apnote="${esc(a.id)}" placeholder="Note tue (cosa è emerso in call, data della call…)" style="margin-top:8px;width:100%">${esc(a.note || '')}</textarea>
+    </div>`).join('')}
+  </div>`;
+}
 // ---- coaching online: link d'invito, clienti, schede, video, check ----------------------------------
 function coachingView() {
   const C = S.coaching;
   if (!C) return '<div class="muted">Carico…</div>';
   const when = (d) => (d ? new Date(d).toLocaleDateString('it-IT', { day: 'numeric', month: 'short' }) : '—');
   const L = { weight: 'Peso', workouts: 'Allenamenti', program: 'Scheda seguita', food: 'Alimentazione', energy: 'Energia', sleep: 'Sonno', stress: 'Stress', pain: 'Dolori', good: 'Bene', hard: 'Difficile', note: 'Note' };
-  return `<div class="card" style="max-width:900px">
+  return `${appsView()}<div class="card" style="max-width:900px;margin-top:12px">
     <div class="h2" style="margin-top:0">Coaching online</div>
     <div class="muted small">Chi entra con un link personale vede solo: la sua scheda, i tutorial, la chat "Coach" con te (anche video degli esercizi, tenuti 30 giorni), Progressi e Cibo. Niente community, niente prova né abbonamento, niente email automatiche. Ogni 2 settimane gli si apre il check.</div>
     <div class="row" style="margin:12px 0 0;gap:10px;flex-wrap:wrap;align-items:center"><button class="sbtn ${S.settings.recipesCoaching ? 'acc' : ''}" data-act="rc-toggle">🍽️ Ricette nel Cibo: ${S.settings.recipesCoaching ? 'ACCESE per i clienti' : 'spente per i clienti'}</button><span class="muted small">150 ricette con le dosi calcolate sui macro di ognuno (anche quelli che imposti tu). Tu le vedi sempre.</span></div>
@@ -892,6 +929,15 @@ root.addEventListener('change', async (e) => {
     S.dirty = true; return softRender();
   }
   const t = e.target;
+  // candidature del coaching: stato, percorso e note si salvano subito
+  if (t.dataset.apst || t.dataset.appath || t.dataset.apnote) {
+    const id = t.dataset.apst || t.dataset.appath || t.dataset.apnote;
+    const body = t.dataset.apst ? { status: t.value } : t.dataset.appath ? { path: t.value } : { note: t.value };
+    const r = await call('PUT', `/api/admin/applications/${id}`, body);
+    S.apps = await call('GET', '/api/admin/applications');
+    if (t.dataset.apst) { toast(r.status === 'pagata' ? 'Pagata: link d\'accesso creato, copialo e mandalo' : 'Stato aggiornato'); return render(); }
+    return toast('Salvato');
+  }
   if (t.id === 'vzoom') {
     await call('PUT', '/api/admin/settings', { videoZoom: Number(t.value) });
     S.settings.videoZoom = Number(t.value);
@@ -957,7 +1003,7 @@ root.addEventListener('click', async (e) => {
     if (t.dataset.tab) {
       S.tab = t.dataset.tab;
       if (S.tab === 'funnel') { S.funnel = null; render(); S.funnel = await call('GET', '/api/admin/funnel'); }
-      if (S.tab === 'coaching') { S.coaching = null; render(); S.coaching = await call('GET', '/api/admin/coaching'); }
+      if (S.tab === 'coaching') { S.coaching = null; render(); [S.coaching, S.apps] = await Promise.all([call('GET', '/api/admin/coaching'), call('GET', '/api/admin/applications').catch(() => null)]); }
       if (S.tab === 'kalos') { S.kalos = null; render(); S.kalos = await call('GET', '/api/admin/kalos'); }
       if (S.tab === 'email') { S.mail = null; render(); [S.mail, S.kalos] = await Promise.all([call('GET', '/api/admin/mail').catch(() => null), call('GET', '/api/admin/kalos').catch(() => ({ clients: [] }))]); }
       if (S.tab === 'settings') { S.mail = null; render(); [S.mail, S.coach, S.fu] = await Promise.all([call('GET', '/api/admin/mail').catch(() => null), call('GET', '/api/admin/coach-replies').catch(() => null), call('GET', '/api/admin/followup').catch(() => null)]); }
@@ -1138,6 +1184,15 @@ root.addEventListener('click', async (e) => {
       case 'fn-prev': { const [k, g] = t.dataset.id.split('.'); const r = await fetch(`/api/admin/funnel/preview?step=${k}&seg=${g}`, { headers: authHeaders() }); const w = window.open('', '_blank'); if (w) { w.document.write(await r.text()); w.document.close(); } return; }
       case 'fn-test': { const [k, g] = t.dataset.id.split('.'); await call('POST', '/api/admin/funnel/test', { step: k, seg: g }); toast('Email di prova mandata alla Gmail del coach'); return; }
       case 'ci-new': { const r = await call('POST', '/api/admin/coaching/invite', { note: document.getElementById('cinote')?.value || '' }); try { await navigator.clipboard.writeText(r.url); toast('Link creato e copiato: mandalo in privato'); } catch { toast('Link creato'); } S.coaching = await call('GET', '/api/admin/coaching'); break; }
+      case 'ap-f': S.apF = t.dataset.f; return render();
+      case 'cg-save': { const v = (id) => document.getElementById(id)?.value.trim() || ''; S.settings = await call('PUT', '/api/admin/settings', { coachingMax: Math.max(0, Number(v('cg-max')) || 0), coachingBookUrl: v('cg-book'), coachingReviews: document.getElementById('cg-revs')?.value || '', coachingPay: Object.fromEntries(['transform1', 'transform2', 'evolution1', 'evolution2'].map((k) => [k, v('cg-' + k)])) }); S.apps = await call('GET', '/api/admin/applications'); toast('Impostazioni del coaching salvate'); break; }
+      case 'ap-pay': { const a = S.apps.list.find((x) => x.id === t.dataset.id), link = payLink(a); if (!link) { alert('Manca il link di pagamento per questo percorso: mettilo in ⚙️ Impostazioni del coaching.'); return; }
+        const txt = `Ciao ${a.name.split(/\s+/)[0]}! Come ci siamo detti in call, partiamo con ${a.path === 'evolution' ? 'EVOLUTION (24 settimane)' : 'TRANSFORM (12 settimane)'}. Ecco il link per l'iscrizione:\n${link}\n\nAppena è fatto ti mando l'accesso alla tua area nell'app. Daje!\nAlessio`;
+        try { await navigator.clipboard.writeText(txt); toast('Messaggio copiato: incollalo su WhatsApp o email'); } catch { prompt('Copia il messaggio:', txt); } return; }
+      case 'ap-inv': { const a = S.apps.list.find((x) => x.id === t.dataset.id);
+        const txt = `Ciao ${a.name.split(/\s+/)[0]}, pagamento ricevuto, benvenuto in UN-COACHING! 🔥\nApri questo link dal telefono, iscriviti con la tua email (${a.email}) ed entri nella tua area riservata:\n${a.inviteUrl}\n\nIl link vale solo per te. Ci sentiamo lì!\nAlessio`;
+        try { await navigator.clipboard.writeText(txt); toast('Messaggio copiato: incollalo su WhatsApp o email'); } catch { prompt('Copia il messaggio:', txt); } return; }
+      case 'ap-del': if (!confirm('Eliminare questa candidatura?')) return; await call('DELETE', `/api/admin/applications/${t.dataset.id}`); S.apps = await call('GET', '/api/admin/applications'); toast('Eliminata'); break;
       case 'ci-copy': try { await navigator.clipboard.writeText(t.dataset.url); toast('Link copiato'); } catch { prompt('Copia il link:', t.dataset.url); } return;
       case 'cp-new': { const x = await call('POST', `/api/admin/coaching/${t.dataset.id}/program`, {}); S.programs.push(x); S.tab = 'programs'; S.progId = x.id; S.draft = structuredClone(x); S.dirty = false; S.openWk = {}; render(); window.scrollTo(0, 0); return; }
       case 'cp-open': { const x = S.programs.find((y) => y.id === t.dataset.id); if (!x) return; S.tab = 'programs'; S.progId = x.id; S.draft = structuredClone(x); S.dirty = false; render(); window.scrollTo(0, 0); return; }

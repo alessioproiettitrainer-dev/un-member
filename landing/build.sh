@@ -8,3 +8,5 @@ cp public/media/trailer.mp4 public/media/trailer.jpg landing-dist/media/
 cp public/icon-192.png landing-dist/
 # pagina "link in bio" → www.un-member.com/link
 mkdir -p landing-dist/link && cp landing/link.html landing-dist/link/index.html
+# personal coaching → www.un-member.com/coaching (la candidatura va su app.un-member.com)
+mkdir -p landing-dist/coaching && cp public/coaching.html landing-dist/coaching/index.html

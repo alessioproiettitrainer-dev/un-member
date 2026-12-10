@@ -292,7 +292,39 @@ app.post('/api/auth/logout', (req, res) => {
 
 // ---- contenuti per i membri -------------------------------------------------
 // impostazioni pubbliche (le legge l'app): senza la lista email dei beta tester
-app.get('/api/settings', (req, res) => { const { trialBonus, ...pub } = db.settings; res.set('Access-Control-Allow-Origin', '*'); res.json(pub); }); // pubblico: lo legge anche la landing (sito a parte)
+app.get('/api/settings', (req, res) => { const { trialBonus, coachingPay, ...pub } = db.settings; res.set('Access-Control-Allow-Origin', '*'); res.json(pub); }); // pubblico: lo legge anche la landing (sito a parte)
+// ---- personal coaching: candidature dalla landing (www.un-member.com/coaching) -------------------------------------
+const COACH_PATHS = { transform: { title: 'TRANSFORM', weeks: 12 }, evolution: { title: 'EVOLUTION', weeks: 24 } };
+const premiumActive = () => db.users.filter((u) => u.coaching?.on && u.coaching.premium && (!u.coaching.end || u.coaching.end >= today())).length;
+const coachingFree = () => Math.max(0, Number(db.settings.coachingMax ?? 10) - premiumActive());
+const APPLY_F = { name: 80, age: 3, email: 120, phone: 30, job: 80, goal: 80, exp: 60, current: 400, struggles: 600, days: 40, time: 40, equipment: 200, place: 60, why: 800, commit: 40, budget: 40, path: 20, pay: 20 };
+const applyHits = new Map(); // anti-spam: massimo 5 candidature all'ora dallo stesso indirizzo
+app.options('/api/coaching/apply', (req, res) => { res.set({ 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'POST', 'Access-Control-Allow-Headers': 'Content-Type' }); res.status(204).end(); });
+app.get('/api/coaching/spots', (req, res) => { res.set('Access-Control-Allow-Origin', '*'); res.json({ max: Number(db.settings.coachingMax ?? 10), free: coachingFree() }); });
+app.post('/api/coaching/apply', (req, res) => {
+  res.set('Access-Control-Allow-Origin', '*');
+  const b = req.body || {};
+  if (b.website) return res.json({ ok: true }); // campo trappola per i bot
+  const ip = String(req.get('cf-connecting-ip') || req.get('x-forwarded-for') || req.ip).split(',')[0].trim(), now = Date.now();
+  const hits = (applyHits.get(ip) || []).filter((t) => now - t < 36e5);
+  if (hits.length >= 5) return res.status(429).json({ error: 'Troppe richieste, riprova più tardi' });
+  const a = Object.fromEntries(Object.entries(APPLY_F).map(([k, n]) => [k, String(b[k] ?? '').trim().slice(0, n)]));
+  a.email = a.email.toLowerCase();
+  if (!a.name || !/^\S+@\S+\.\S+$/.test(a.email) || !a.phone) return res.status(400).json({ error: 'Servono nome, email e telefono' });
+  if (!b.privacy) return res.status(400).json({ error: 'Serve il consenso al trattamento dei dati' });
+  if (!COACH_PATHS[a.path]) a.path = '';
+  hits.push(now); applyHits.set(ip, hits);
+  const src = b.source && typeof b.source === 'object' ? Object.fromEntries(['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'referrer'].map((k) => [k, String(b.source[k] || '').slice(0, 120)]).filter(([, v]) => v)) : {};
+  const ap = { id: newId(), at: new Date().toISOString(), status: 'nuova', ...a, source: src, privacyAt: new Date().toISOString(), log: [] };
+  (db.applications ||= []).push(ap);
+  save();
+  if (mailer.configured()) { // avviso ad Alessio (non è un contatto al cliente)
+    const L = { age: 'Età', phone: 'Telefono', job: 'Professione', goal: 'Obiettivo', exp: 'Esperienza', current: 'Allenamento attuale', struggles: 'Difficoltà', days: 'Giorni', time: 'Tempo per sessione', equipment: 'Attrezzatura', place: 'Luogo', why: 'Motivazione', commit: 'Impegno', budget: 'Budget', path: 'Percorso', pay: 'Pagamento' };
+    const rows = Object.entries(L).filter(([k]) => ap[k]).map(([k, l]) => `${l}: ${ap[k]}`);
+    mailer.send({ to: process.env.GMAIL_USER, subject: `🟠 Nuova candidatura al coaching: ${ap.name}`, body: `${ap.name} (${ap.email})\n\n${rows.join('\n')}\n\nGestiscila dal pannello → Coaching.`, htmlBody: `<p><b>${escH(ap.name)}</b> (${escH(ap.email)})</p><p>${rows.map(escH).join('<br>')}</p><p>Gestiscila dal pannello → Coaching.</p>` }).catch(() => {});
+  }
+  res.json({ ok: true, bookUrl: db.settings.coachingBookUrl || '' });
+});
 // registro degli errori dei telefoni (ultimi 300), per capire i problemi segnalati dai clienti
 app.post('/api/log', express.text({ type: '*/*', limit: '4kb' }), (req, res) => {
   let b = req.body && typeof req.body === 'object' ? req.body : {}; if (typeof req.body === 'string') try { b = JSON.parse(req.body); } catch {}
@@ -406,6 +438,9 @@ me.post('/coaching-join', (req, res) => {
   if (inv.usedBy && inv.usedBy !== req.user.id) return res.status(409).json({ error: 'Questo link è già stato usato: chiedi ad Alessio un link nuovo' });
   inv.usedBy = req.user.id; inv.usedAt = new Date().toISOString();
   req.user.coaching = { on: true, since: req.user.coaching?.since || today() };
+  // link nato da una candidatura pagata: percorso (TRANSFORM 12 sett. / EVOLUTION 24 sett.) con inizio e fine
+  const ap = inv.appId && (db.applications || []).find((a) => a.id === inv.appId);
+  if (ap) { const wk = COACH_PATHS[ap.path]?.weeks || 12; Object.assign(req.user.coaching, { premium: true, path: ap.path || 'transform', start: today(), end: new Date(Date.now() + wk * 7 * 864e5).toISOString().slice(0, 10), appId: ap.id }); ap.userId = req.user.id; ap.status = 'attivo'; }
   if (inv.programId && db.programs.some((p) => p.id === inv.programId && !p.clientId)) db.programs.find((p) => p.id === inv.programId).clientId = req.user.id;
   const mine = db.programs.find((p) => p.clientId === req.user.id);
   if (mine) req.user.activeProgramId = mine.id;
@@ -1238,6 +1273,24 @@ admin.post('/coaching/:id/program', (req, res) => {
   save();
   res.json(p);
 });
+// ---- candidature al personal coaching: stati nuova → call → accettata → pagata (link d'invito) → attivo, o rifiutata/attesa
+const AP_STATUS = ['nuova', 'call', 'accettata', 'pagata', 'attivo', 'attesa', 'rifiutata'];
+admin.get('/applications', (req, res) => res.json({ list: (db.applications || []).slice().reverse().map((a) => ({ ...a, inviteUrl: a.invite ? `${PUBLIC_URL}/#/coaching/${a.invite}` : '' })), max: Number(db.settings.coachingMax ?? 10), free: coachingFree(), active: premiumActive(),
+  clients: db.users.filter((u) => u.coaching?.on && u.coaching.premium).map((u) => ({ id: u.id, name: u.name, path: u.coaching.path, start: u.coaching.start, end: u.coaching.end })) }));
+admin.put('/applications/:id', (req, res) => {
+  const ap = (db.applications || []).find((a) => a.id === req.params.id);
+  if (!ap) return res.status(404).json({ error: 'Candidatura non trovata' });
+  const b = req.body || {};
+  if (b.status && AP_STATUS.includes(b.status) && b.status !== ap.status) { ap.log.push({ at: new Date().toISOString(), from: ap.status, to: b.status, by: req.who || '' }); ap.status = b.status; }
+  if (typeof b.note === 'string') ap.note = b.note.slice(0, 2000);
+  if (typeof b.callAt === 'string') ap.callAt = b.callAt.slice(0, 20);
+  if (b.path && COACH_PATHS[b.path]) ap.path = b.path;
+  // pagata: si crea il link personale per entrare nell'area UN-COACHING (vale per una persona)
+  if (ap.status === 'pagata' && !ap.invite) { const t = crypto.randomBytes(9).toString('base64url'); (db.coachInvites ||= {})[t] = { created: new Date().toISOString(), note: ap.name, appId: ap.id }; ap.invite = t; }
+  save();
+  res.json({ ...ap, inviteUrl: ap.invite ? `${PUBLIC_URL}/#/coaching/${ap.invite}` : '' });
+});
+admin.delete('/applications/:id', (req, res) => { db.applications = (db.applications || []).filter((a) => a.id !== req.params.id); save(); res.json({ ok: true }); });
 // legge subito le email tornate indietro (di solito lo fa da solo ogni mattina)
 admin.post('/bounces/run', async (req, res) => { db.lastBounces = ''; await runBounces(); res.json({ bounced: Object.keys(db.bounced || {}) }); });
 admin.get('/kalos', (req, res) => {
@@ -1637,6 +1690,7 @@ const infoPage = (title, html) => `<!doctype html><html lang="it"><head><meta ch
 const contact = () => escHtml(db.settings.supportEmail || process.env.GMAIL_USER || '');
 // landing della app (link per Instagram, pubblicità, bio): public/scopri.html
 // ora la landing è un sito a parte su www.un-member.com: i vecchi link /scopri e /app ci portano lì (con gli utm)
+app.get('/coaching', (req, res) => (/^(localhost|127\.0\.0\.1)$/.test(req.hostname) ? res.sendFile(path.join(__dirname, 'public', 'coaching.html')) : res.redirect(301, 'https://www.un-member.com/coaching' + (req.originalUrl.includes('?') ? req.originalUrl.slice(req.originalUrl.indexOf('?')) : ''))));
 app.get(['/scopri', '/app'], (req, res) => res.redirect(301, 'https://www.un-member.com/' + (req.originalUrl.includes('?') ? req.originalUrl.slice(req.originalUrl.indexOf('?')) : '')));
 app.get('/privacy', (req, res) => res.send(infoPage('Privacy', `<h1>Informativa privacy di UN-MEMBER</h1>
 <p>UN-MEMBER è l'app di allenamento di Alessio Proietti (UN-COACH). Qui trovi quali dati usiamo, perché e come cancellarli. Per qualsiasi domanda: <a href="mailto:${contact()}">${contact()}</a>.</p>
@@ -1645,6 +1699,7 @@ app.get('/privacy', (req, res) => res.send(infoPage('Privacy', `<h1>Informativa 
 <li><b>Profilo e progressi</b>, solo se li inserisci tu: sesso, anno di nascita, altezza, peso, obiettivo, risposte al questionario iniziale, allenamenti fatti, risultati dei test, diario del cibo, foto dei progressi (le vedi solo tu).</li>
 <li><b>Community:</b> messaggi, foto e immagine del profilo che pubblichi nella chat di gruppo o nei messaggi privati.</li>
 <li><b>Utilizzo:</b> data dell'ultimo accesso e giorni in cui usi l'app; da quale pubblicità o link sei arrivato (parametri utm).</li>
+<li><b>Candidatura al personal coaching</b> (pagina UN-COACHING), solo se la compili: nome, età, email, telefono, professione, risposte sul tuo allenamento, obiettivi, disponibilità e preferenze sul percorso. Servono solo a valutare la candidatura e ricontattarti; se non diventi cliente la cancelliamo entro 12 mesi, o prima se ce lo chiedi.</li>
 <li><b>Fotocamera (Quality Test):</b> le immagini vengono analizzate solo sul tuo telefono per contare le ripetizioni e non vengono inviate né salvate. Se scegli di pubblicare o salvare la card finale, salviamo solo quell'immagine.</li></ul>
 <h2>Perché li usiamo</h2><ul><li>Farti usare l'app: allenamenti, progressi, community.</li><li>Gestire il tuo accesso (prova gratuita e abbonamento) e risponderti.</li><li>Mandarti email di servizio e promemoria; da ogni email puoi cancellarti con "Cancellati qui".</li></ul>
 <p>Non vendiamo i tuoi dati e non usiamo strumenti pubblicitari o di tracciamento dentro l'app.</p>

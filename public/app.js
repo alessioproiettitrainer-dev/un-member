@@ -866,10 +866,27 @@ async function playView(pid, wid) {
       $app.innerHTML = `<div class="wrap finish"><div class="big">✓</div><div class="h1">Fatto!</div><div class="muted">${esc(res.workoutTitle)}</div>
         <div style="margin:24px 0;text-align:left"><div class="stat"><span>Durata</span><b>${fmt(res.seconds)}</b></div>
         ${(res.scores || []).map((sc) => { const c = compareScore(entry, sc); return `<div class="stat"><span>${esc(sc.block)}<small class="cmp ${c.cls}">${esc(c.text)}</small></span><b>${esc(scoreText(sc))}</b></div>`; }).join('')}</div>
-        ${saved ? '' : `<div class="muted small">${ME.id === 'admin-preview' ? 'Anteprima admin: il risultato non viene salvato.' : 'Non sono riuscito a salvarlo: controlla la connessione.'}</div>`}
+        ${saved ? loadsCard(p, w) : `<div class="muted small">${ME.id === 'admin-preview' ? 'Anteprima admin: il risultato non viene salvato.' : 'Non sono riuscito a salvarlo: controlla la connessione.'}</div>`}
         <a class="btn primary block" href="#/">Torna a oggi</a></div>`;
+      const lf = document.getElementById('loads');
+      if (lf && entry) lf.onsubmit = async (e) => { e.preventDefault();
+        const items = [...lf.querySelectorAll('input')].map((i) => ({ exerciseId: i.dataset.ex, name: i.dataset.name, load: i.value.trim() })).filter((i) => i.load);
+        if (!items.length) return toast('Scrivi almeno un peso', true);
+        try { const h = await api(`/api/me/workouts/${entry.id}/loads`, 'PUT', { items }); ME.history[ME.history.indexOf(entry)] = h; lf.outerHTML = '<div class="card" style="text-align:left">✓ Pesi salvati: la prossima volta li ritrovi qui.</div>'; } catch (err) { toast(err.message, true); } };
     },
   });
+}
+
+// ---- pesi usati: a fine allenamento, facoltativo, solo per gli esercizi con attrezzi (kettlebell, clava) ----
+const LOADED = /kettlebell|swing|clava/i;
+const lastLoad = (exId) => { for (let i = ME.history.length - 1; i >= 0; i--) { const it = ME.history[i].log?.items?.find((x) => x.exerciseId === exId && x.load); if (it) return it.load; } return ''; };
+function loadsCard(p, w) {
+  const ids = [...new Set((w.phases || []).filter((ph) => ph.type === 'workout').flatMap((ph) => (ph.blocks || []).flatMap((b) => (b.items || []).map((it) => it.exerciseId))))]
+    .filter((id) => LOADED.test(p.exercises[id]?.category || ''));
+  if (!ids.length) return '';
+  return `<form class="card form loads" id="loads" style="text-align:left"><b>Che peso hai usato?</b><div class="muted small" style="margin:2px 0 8px">Facoltativo: scrivilo e la prossima volta sai da dove ripartire.</div>
+    ${ids.map((id) => { const e = p.exercises[id], l = lastLoad(id); return `<label class="lrow"><span>${esc(e.name)}${l ? `<small class="muted">ultima volta ${esc(l)}</small>` : ''}</span><input data-ex="${esc(id)}" data-name="${esc(e.name)}" placeholder="${l ? esc(l) : 'es. 16 kg o 2×16'}" maxlength="20"></label>`; }).join('')}
+    <button class="btn block" style="margin-top:8px">Salva i pesi</button></form>`;
 }
 
 // ---- risultati e record ------------------------------------------------------------
@@ -1090,7 +1107,8 @@ function diary(month, day) {
   ${list.map((x) => `<div class="wo"><div class="num">✓</div><div style="flex:1"><div class="t">${esc(x.workoutTitle)}</div>
       <div class="muted small">${esc(x.programTitle)} · ${new Date(x.date).toLocaleDateString('it-IT', { weekday: 'short', day: 'numeric', month: 'short' })} · ${fmt(x.seconds)}</div>
       ${(x.scores || []).length ? x.scores.map((sc) => { const c = compareScore(x, sc); return `<div class="small"><span style="color:var(--accent)">${esc(sc.block)}: ${esc(scoreText(sc))}</span> <span class="cmp ${c.cls}">${c.cls === 'pr' ? '🏆' : ''}</span></div>`; }).join('')
-        : Object.entries(x.results || {}).map(([k, v]) => `<div class="small" style="color:var(--accent)">${esc(k)}: ${esc(v)}</div>`).join('')}</div></div>`).join('')
+        : Object.entries(x.results || {}).map(([k, v]) => `<div class="small" style="color:var(--accent)">${esc(k)}: ${esc(v)}</div>`).join('')}
+      ${x.log?.items?.some((i) => i.load) ? `<div class="small muted">🏋️ ${x.log.items.filter((i) => i.load).map((i) => `${esc(i.name)} ${esc(i.load)}`).join(' · ')}</div>` : ''}</div></div>`).join('')
     || (day ? '<div class="empty">Nessun allenamento in questo giorno.</div>' : '')}`;
 }
 

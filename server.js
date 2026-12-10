@@ -560,6 +560,15 @@ me.post('/workouts', (req, res) => {
   save();
   res.json(h);
 });
+// pesi usati, scritti dal membro a fine allenamento (facoltativo): uno per esercizio, in testo libero (es. "2×16 kg")
+me.put('/workouts/:id/loads', (req, res) => {
+  const h = req.user.history.find((x) => x.id === req.params.id); if (!h) return res.status(404).json({ error: 'Allenamento non trovato' });
+  const t = (x, n = 40) => String(x ?? '').trim().slice(0, n);
+  const items = (Array.isArray(req.body?.items) ? req.body.items : []).slice(0, 60).map((i) => ({ key: t(i.exerciseId), exerciseId: t(i.exerciseId), name: t(i.name, 80), load: t(i.load, 20), reps: '' })).filter((i) => i.exerciseId && i.load);
+  if (items.length) h.log = { ...(h.log || {}), items, note: h.log?.note || '' }; else delete h.log;
+  save();
+  res.json(h);
+});
 me.put('/challenge/:cid', (req, res) => {
   const { date = today(), value = 0 } = req.body || {};
   const logs = (req.user.challengeLogs[req.params.cid] ||= {});

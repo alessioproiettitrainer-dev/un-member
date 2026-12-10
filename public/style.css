@@ -834,3 +834,8 @@ body.qt-open { overflow: hidden; }
 .mplan .row { gap: 6px; margin-top: 8px; }
 .mplan .sbtn.on { background: var(--accent); color: var(--accent-ink); }
 .lbl3 { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .8px; color: var(--muted); margin: 4px 2px 6px; }
+.loads .lrow { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--line); font-size: 14px; font-weight: 700; }
+.loads .lrow:last-of-type { border-bottom: 0; }
+.loads .lrow span { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.loads .lrow small { font-size: 11px; font-weight: 600; }
+.form.loads .lrow input { width: 110px; flex: none; }

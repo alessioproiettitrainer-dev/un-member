@@ -79,7 +79,8 @@ async function start() {
 
 async function load(who) {
   S.role = who.role; S.me = who.name;
-  const settings = fetch('/api/settings').then((r) => r.json());
+  // impostazioni originali (quelle pubbliche hanno l'offerta già applicata ai piani: salvandole si rovinerebbero i prezzi)
+  const settings = who.role === 'owner' ? call('GET', '/api/admin/settings') : fetch('/api/settings').then((r) => r.json());
   if (S.role === 'owner') {
     [S.exercises, S.programs, S.tips, S.challenges, S.users, S.pending, S.staff, S.tutorials, S.mod, S.settings] = await Promise.all(['exercises', 'programs', 'tips', 'challenges', 'users', 'pending', 'staff', 'tutorials', 'moderation'].map((x) => call('GET', `/api/admin/${x}`)).concat(settings));
   } else {
@@ -272,6 +273,17 @@ function dailyTable() {
     <tr><td><b>Totale</b></td>${cols.map((k) => `<td><b>${tot[k]}</b></td>`).join('')}<td><b>${recent.length}</b></td></tr></table></div></details>`;
 }
 // ---- funnel della prova: acceso/spento, passi, statistiche, testi modificabili ----------------------------
+// conversioni per provenienza: landing → click → iscrizione → primo allenamento → fine prova → abbonato (mensile/annuale) → rinnovo / disdetta
+function convView() {
+  const C = S.conv; if (!C) return '';
+  const pc = (a, b) => (b ? Math.round((100 * a) / b) + '%' : '—');
+  const H = [['landing_view', 'Visite landing'], ['cta_click', 'Click "prova"'], ['signup', 'Iscritti'], ['first_workout', '1° allenamento'], ['trial_end', 'Prova finita'], ['paid', 'Abbonati'], ['monthly', 'Mensili'], ['annual', 'Annuali'], ['renewed', 'Rinnovi'], ['cancelled', 'Scaduti']];
+  return `<div class="card" style="max-width:1000px"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px"><div class="h2" style="margin:0">Conversioni per provenienza</div>
+    <div class="row" style="gap:6px">${[7, 30, 90].map((d) => `<button class="sbtn ${C.days === d ? 'acc' : ''}" data-act="conv-days" data-d="${d}">${d} giorni</button>`).join('')}</div></div>
+    <div class="muted small" style="margin:6px 0 10px">Iscritti dal ${new Date(C.from).toLocaleDateString('it-IT')}. Visite e click arrivano dalla landing (contatori anonimi, partiti il giorno della nuova landing). Abbonati = passati dalla prova al pagamento; mensile/annuale dal piano Kalos. Provenienza = utm_source del link.</div>
+    <div style="overflow-x:auto"><table class="tbl"><tr><th>Provenienza</th>${H.map(([, l]) => `<th>${l}</th>`).join('')}<th>Iscritti → abbonati</th></tr>
+    ${C.rows.map((r) => `<tr${r.src === 'totale' ? ' style="font-weight:800"' : ''}><td>${esc(r.src)}</td>${H.map(([k]) => `<td>${r[k] || 0}</td>`).join('')}<td><b>${pc(r.paid, r.signup)}</b></td></tr>`).join('')}</table></div></div>`;
+}
 function funnelView() {
   const F = S.funnel;
   if (!F) return '<div class="muted">Carico…</div>';
@@ -279,7 +291,7 @@ function funnelView() {
   const CH = { email: '✉️ Email', push: '🔔 Notifica', chat: '💬 Chat' };
   const pct = (a, b) => (b ? Math.round((100 * a) / b) + '%' : '—');
   const totT = F.cohorts.reduce((s, c) => s + c.trials, 0), totC = F.cohorts.reduce((s, c) => s + c.conv, 0);
-  return `<div class="card" style="max-width:1000px">
+  return `${convView()}<div class="card" style="max-width:1000px;margin-top:12px">
     <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px"><div class="h2" style="margin:0">Funnel della prova (7 giorni)</div>
       <button class="sbtn ${F.on ? '' : 'acc'}" data-act="fn-toggle">${F.on ? '⏸ Spegni il funnel' : '▶ Accendi il funnel'}</button></div>
     <div class="muted small" style="margin-top:6px">${F.on ? `Acceso dal ${esc(F.from)}: vale per chi attiva la prova da quel giorno (gli altri finiscono con le email di prima).` : 'Spento: chi è in prova riceve le email di prima.'}
@@ -599,6 +611,18 @@ function settingsView() {
         <div class="f"><label>Link di pagamento</label><input type="text" data-plan="${i}.url" value="${esc(x.url)}" placeholder="https://…"></div>
         <div class="row" style="justify-content:space-between"><label class="chk"><input type="checkbox" data-plan="${i}.best" ${x.best ? 'checked' : ''}> Consigliato</label><button class="sbtn danger" data-act="plan-rm" data-i="${i}">Elimina</button></div></div>`).join('')}
       <button class="sbtn" style="margin-top:8px" data-act="plan-add">+ Aggiungi piano</button></div>
+    <div class="f" style="border:1px solid var(--accent);border-radius:12px;padding:12px"><label>🏷️ Offerta a tempo (es. annuale a 199 €)</label>
+      <div class="muted small">Tra le due date il piano scelto mostra il prezzo dell'offerta (con quello vecchio barrato) sulla landing e nell'app, col suo link di pagamento. Fuori dalle date sparisce da sola. Niente countdown finti: si vede solo "Offerta fino al …".</div>
+      <label class="chk" style="margin-top:8px"><input type="checkbox" data-promo="on" ${st.promo?.on ? 'checked' : ''}> Offerta accesa</label>
+      <div class="grid2"><div class="f"><label>Piano in offerta</label><select data-promo="plan">${(st.plans || []).map((x, i) => `<option value="${i}" ${Number(st.promo?.plan || 0) === i ? 'selected' : ''}>${esc(x.title || 'Piano ' + (i + 1))} (${esc(x.price || '')})</option>`).join('')}</select></div>
+        <div class="f"><label>Prezzo in offerta</label><input type="text" data-promo="price" value="${esc(st.promo?.price || '')}" placeholder="es. 199 €"></div>
+        <div class="f"><label>Dal</label><input type="date" data-promo="from" value="${esc(st.promo?.from || '')}"></div>
+        <div class="f"><label>Al (compreso)</label><input type="date" data-promo="to" value="${esc(st.promo?.to || '')}"></div></div>
+      <div class="f"><label>Link di pagamento dell'offerta</label><input type="text" data-promo="url" value="${esc(st.promo?.url || '')}" placeholder="https://… (vuoto = quello del piano)"></div>
+      <div class="f"><label>Motivo (facoltativo, si vede accanto alla data)</label><input type="text" data-promo="label" value="${esc(st.promo?.label || '')}" placeholder="es. Offerta di Natale"></div>
+      <div class="muted small">${(() => { const p = st.promo || {}, t = new Date().toISOString().slice(0, 10); return p.on && p.price && p.from && p.to ? (p.from <= t && t <= p.to ? '🟢 In corso adesso' : p.from > t ? '🕒 Programmata: parte il ' + p.from : '⚪ Finita il ' + p.to) : '⚪ Spenta'; })()} · ricordati di salvare in fondo.</div></div>
+    <div class="f" style="border:1px solid var(--line);border-radius:12px;padding:12px"><label>📈 Meta Pixel (pubblicità)</label><input type="text" data-set="metaPixelId" value="${esc(st.metaPixelId || '')}" placeholder="ID del pixel, es. 1234567890">
+      <div class="muted small">Parte solo per chi accetta i cookie sulla landing. Eventi: visita, click sui bottoni, iscrizione, inizio prova, acquisto. Per la Conversions API (server) serve anche la variabile META_CAPI_TOKEN su Render. Non mandiamo mai a Meta dati del corpo, foto o allenamenti.</div></div>
     <div class="f" style="border:1px solid var(--line);border-radius:12px;padding:12px"><label>Ritmo delle ripetizioni (EMOM e giri guidati)</label>
       <select id="pace">${[[1, 'Come nei video demo'], [1.15, '+15% più lento'], [1.25, '+25% più lento'], [1.35, '+35% più lento'], [1.5, '+50% più lento']].map(([v, l]) => `<option value="${v}" ${Number(st.paceFactor || 1) === v ? 'selected' : ''}>${l}</option>`).join('')}</select>
       <div class="muted small">Vale per tutti gli esercizi a ripetizioni: es. 10 swing da 1 secondo durano 10 s "come nei video", 12,5 s con +25%. I video demo sono eseguiti a ritmo pulito; chi si allena con il peso e la fatica va più piano. Si applica subito, senza toccare i workout.</div></div>
@@ -884,6 +908,7 @@ root.addEventListener('input', (e) => {
     x._dirty = true;
   }
   if (t.dataset.plan) { const [i, f] = t.dataset.plan.split('.'); S.settings.plans[Number(i)][f] = t.type === 'checkbox' ? t.checked : t.value; }
+  if (t.dataset.promo) { S.settings.promo ||= {}; const k = t.dataset.promo; S.settings.promo[k] = t.type === 'checkbox' ? t.checked : k === 'plan' ? Number(t.value) : t.value.trim(); }
   if (t.dataset.set) S.settings[t.dataset.set] = t.type === 'checkbox' ? t.checked : t.type === 'number' ? Number(t.value) : t.value;
   if (['ms', 'mt', 'mk', 'mb', 'ml'].includes(t.id)) {
     S.md[{ ms: 'subject', mt: 'text', mk: 'link', mb: 'btn', ml: 'label' }[t.id]] = t.value;
@@ -1004,7 +1029,7 @@ root.addEventListener('click', async (e) => {
     }
     if (t.dataset.tab) {
       S.tab = t.dataset.tab;
-      if (S.tab === 'funnel') { S.funnel = null; render(); S.funnel = await call('GET', '/api/admin/funnel'); }
+      if (S.tab === 'funnel') { S.funnel = null; render(); [S.funnel, S.conv] = await Promise.all([call('GET', '/api/admin/funnel'), call('GET', `/api/admin/conversions?days=${S.convDays || 30}`).catch(() => null)]); }
       if (S.tab === 'coaching') { S.coaching = null; render(); [S.coaching, S.apps] = await Promise.all([call('GET', '/api/admin/coaching'), call('GET', '/api/admin/applications').catch(() => null)]); }
       if (S.tab === 'kalos') { S.kalos = null; render(); S.kalos = await call('GET', '/api/admin/kalos'); }
       if (S.tab === 'email') { S.mail = null; render(); [S.mail, S.kalos] = await Promise.all([call('GET', '/api/admin/mail').catch(() => null), call('GET', '/api/admin/kalos').catch(() => ({ clients: [] }))]); }
@@ -1186,6 +1211,7 @@ root.addEventListener('click', async (e) => {
       case 'fn-prev': { const [k, g] = t.dataset.id.split('.'); const r = await fetch(`/api/admin/funnel/preview?step=${k}&seg=${g}`, { headers: authHeaders() }); const w = window.open('', '_blank'); if (w) { w.document.write(await r.text()); w.document.close(); } return; }
       case 'fn-test': { const [k, g] = t.dataset.id.split('.'); await call('POST', '/api/admin/funnel/test', { step: k, seg: g }); toast('Email di prova mandata alla Gmail del coach'); return; }
       case 'ci-new': { const r = await call('POST', '/api/admin/coaching/invite', { note: document.getElementById('cinote')?.value || '' }); try { await navigator.clipboard.writeText(r.url); toast('Link creato e copiato: mandalo in privato'); } catch { toast('Link creato'); } S.coaching = await call('GET', '/api/admin/coaching'); break; }
+      case 'conv-days': S.convDays = Number(t.dataset.d); S.conv = await call('GET', `/api/admin/conversions?days=${S.convDays}`); break;
       case 'ap-f': S.apF = t.dataset.f; return render();
       case 'cg-save': { const v = (id) => document.getElementById(id)?.value.trim() || ''; S.settings = await call('PUT', '/api/admin/settings', { coachingMax: Math.max(0, Number(v('cg-max')) || 0), coachingOutside: Math.max(0, Number(v('cg-out')) || 0), coachingFreeShow: v('cg-show') === '' ? '' : Math.max(0, Number(v('cg-show')) || 0), coachingBookUrl: v('cg-book'), coachingReviews: document.getElementById('cg-revs')?.value || '', coachingPay: Object.fromEntries(['transform1', 'transform2', 'evolution1', 'evolution2'].map((k) => [k, v('cg-' + k)])) }); S.apps = await call('GET', '/api/admin/applications'); toast('Impostazioni del coaching salvate'); break; }
       case 'ap-pay': { const a = S.apps.list.find((x) => x.id === t.dataset.id), link = payLink(a); if (!link) { alert('Manca il link di pagamento per questo percorso: mettilo in ⚙️ Impostazioni del coaching.'); return; }

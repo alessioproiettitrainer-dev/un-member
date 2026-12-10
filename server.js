@@ -91,7 +91,19 @@ function trialWeek(p) {
 }
 // L'accesso si somma: se è ancora attivo, i mesi partono dalla scadenza attuale.
 // chi era in prova e riceve il primo abbonamento = convertito (per il contatore "prove → abbonati")
-const markConversion = (u) => { if (u.trialStart && !(u.accessLog || []).length && !u.convertedFromTrial) u.convertedFromTrial = today(); };
+// Meta Conversions API: solo per chi ha accettato i cookie pubblicitari sulla landing (u.adConsent), solo email cifrata (sha256)
+// e dati tecnici della richiesta. Mai dati del corpo, foto, salute o allenamenti. Serve META_CAPI_TOKEN su Render + pixel nel pannello.
+function capi(ev, u, extra = {}) {
+  const pixel = db.settings.metaPixelId, token = process.env.META_CAPI_TOKEN;
+  if (!pixel || !token || !u?.adConsent) return;
+  const c = u.adConsent, sha = (x) => crypto.createHash('sha256').update(String(x || '').trim().toLowerCase()).digest('hex');
+  const user_data = { em: [sha(u.email)], external_id: [sha(u.id)], ...(c.ip ? { client_ip_address: c.ip } : {}), ...(c.ua ? { client_user_agent: c.ua } : {}), ...(c.fbp ? { fbp: c.fbp } : {}), ...(c.fbc ? { fbc: c.fbc } : {}) };
+  const data = [{ event_name: ev, event_time: Math.floor(Date.now() / 1000), event_id: extra.id || `${ev}-${u.id}`, action_source: 'website', event_source_url: (process.env.APP_URL || PUBLIC_URL) + '/', user_data, ...(extra.value ? { custom_data: { currency: 'EUR', value: extra.value } } : {}) }];
+  fetch(`https://graph.facebook.com/v21.0/${encodeURIComponent(pixel)}/events?access_token=${encodeURIComponent(token)}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ data }) }).catch(() => {});
+}
+// valore dell'acquisto dal piano Kalos (30 €/mese, 250 €/anno…), se c'è
+const planValue = (u) => { const c = db.kalos?.clients?.[u.email] || Object.entries(db.kalosLinks || {}).map(([em, id]) => id === u.id && db.kalos?.clients?.[em]).find(Boolean); const n = parseFloat(String(c?.plan || '').replace(',', '.')); return n > 0 ? n : 0; };
+const markConversion = (u) => { if (u.trialStart && !(u.accessLog || []).length && !u.convertedFromTrial) { u.convertedFromTrial = today(); setTimeout(() => capi('Purchase', u, { value: planValue(u) || undefined, id: `Purchase-${u.id}` }), 5000); } };
 function grant(u, months, by) {
   markConversion(u);
   const from = hasAccess(u) ? u.accessUntil : today();
@@ -231,7 +243,11 @@ app.post('/api/auth/register', (req, res) => {
   }
   // con la prova attiva in Impostazioni, chi si iscrive (da qualunque link) parte subito con la settimana gratis
   if (trialAvailable(u)) startTrial(u);
+  // cookie pubblicitari accettati sulla landing: si tengono solo gli identificativi tecnici di Meta per la Conversions API
+  const ac = req.body?.adConsent;
+  if (ac && typeof ac === 'object') u.adConsent = { at: new Date().toISOString(), fbp: String(ac.fbp || '').slice(0, 80), fbc: String(ac.fbc || '').slice(0, 200), ip: String(req.get('cf-connecting-ip') || req.ip || '').slice(0, 60), ua: String(req.get('user-agent') || '').slice(0, 300) };
   db.users.push(u);
+  capi('CompleteRegistration', u); if (u.trialStart) capi('StartTrial', u, { value: 0 });
   setTimeout(() => { try { coachTick(); } catch {} }, 3000); // messaggio di benvenuto del coach
   startSession(res, u.id);
   res.json(publicUser(u));
@@ -292,7 +308,27 @@ app.post('/api/auth/logout', (req, res) => {
 
 // ---- contenuti per i membri -------------------------------------------------
 // impostazioni pubbliche (le legge l'app): senza la lista email dei beta tester
-app.get('/api/settings', (req, res) => { const { trialBonus, coachingPay, ...pub } = db.settings; res.set('Access-Control-Allow-Origin', '*'); res.json(pub); }); // pubblico: lo legge anche la landing (sito a parte)
+// offerta a tempo sull'annuale (Pannello → Impostazioni → Offerta): vale solo tra le date vere, niente countdown finti
+const promoNow = () => { const p = db.settings.promo, t = romeToday(); return p?.on && p.price && p.from && p.to && p.from <= t && t <= p.to ? p : null; };
+const plansNow = () => { const p = promoNow(), list = db.settings.plans || []; if (!p) return list;
+  return list.map((x, i) => (i === Number(p.plan || 0) ? { ...x, was: x.price, price: p.price, url: p.url || x.url, note: `Offerta fino al ${new Date(p.to + 'T12:00Z').toLocaleDateString('it-IT', { day: 'numeric', month: 'long' })}${p.label ? ' · ' + p.label : ''}`, promo: true, best: true } : { ...x, best: false })); };
+app.get('/api/settings', (req, res) => { const { trialBonus, coachingPay, promo, ...pub } = db.settings; res.set('Access-Control-Allow-Origin', '*'); const pr = promoNow(); res.json({ ...pub, plans: plansNow(), promo: pr ? { price: pr.price, to: pr.to, plan: Number(pr.plan || 0), label: pr.label || '' } : null }); }); // pubblico: lo legge anche la landing (sito a parte)
+// programmi visibili sulla landing: solo titolo, attrezzatura, livello e numeri (niente contenuto degli allenamenti)
+app.get('/api/public/programs', (req, res) => {
+  res.set({ 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'public, max-age=600' }); const t = today();
+  res.json(db.programs.filter((p) => p.published && !p.clientId && !(p.kind === 'cycle' && (p.startDate > t || (cycleEnd(p) && cycleEnd(p) <= t))))
+    .map((p) => ({ title: p.title, subtitle: p.subtitle || '', category: p.category || 'kettlebell', equipment: p.equipment || [], level: p.level || '', weeks: p.weeks || 0, kind: p.kind || 'base', workouts: (p.workouts || []).length, cover: p.cover || '', levels: !!p.levelsOn })));
+});
+// contatori anonimi della landing (visite e click, per provenienza utm): nessun dato personale
+const TRACK_EV = ['landing_view', 'cta_click', 'plans_view', 'coaching_view', 'coaching_click', 'store_click'];
+const bump = (ev, src) => { const d = romeToday(), k = String(src || 'diretto').toLowerCase().replace(/[^\w.-]/g, '').slice(0, 40) || 'diretto'; db.stats ||= {}; const day = (db.stats[d] ||= {}); const e = (day[ev] ||= {}); e[k] = (e[k] || 0) + 1; statsDirty = true; };
+let statsDirty = false; setInterval(() => { if (statsDirty) { statsDirty = false; save(); } }, 60000);
+app.options('/api/track', (req, res) => { res.set({ 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'POST', 'Access-Control-Allow-Headers': 'Content-Type' }); res.status(204).end(); });
+app.post('/api/track', express.text({ type: '*/*', limit: '2kb' }), (req, res) => {
+  res.set('Access-Control-Allow-Origin', '*'); let b = req.body; if (typeof b === 'string') try { b = JSON.parse(b); } catch { b = {}; }
+  if (b && TRACK_EV.includes(b.ev) && !/bot|crawl|spider|preview/i.test(req.get('user-agent') || '')) bump(b.ev, b.src);
+  res.status(204).end();
+});
 // ---- personal coaching: candidature dalla landing (www.un-member.com/coaching) -------------------------------------
 const COACH_PATHS = { transform: { title: 'TRANSFORM', weeks: 12 }, evolution: { title: 'EVOLUTION', weeks: 24 } };
 const premiumActive = () => db.users.filter((u) => u.coaching?.on && u.coaching.premium && (!u.coaching.end || u.coaching.end >= today())).length;
@@ -984,9 +1020,11 @@ admin.get('/live', (req, res) => {
   const l = db.users.filter((u) => liveOf(u) && !qtTester(u)).map((u) => ({ name: u.name, workout: liveOf(u).workout }));
   res.json({ inApp: l.length, inWorkout: l.filter((x) => x.workout).length, users: l });
 });
+admin.get('/settings', (req, res) => { if (req.role !== 'owner') return res.status(403).end(); res.json(db.settings); });
 admin.put('/settings', (req, res) => {
   if (req.body?.funnelOn && !db.settings.funnelOn) db.funnelFrom = today(); // il funnel vale per le prove che iniziano da oggi
-  db.settings = { ...db.settings, ...req.body };
+  const b = { ...req.body }; if (Array.isArray(b.plans)) b.plans = b.plans.map(({ was, promo, ...x }) => x);
+  db.settings = { ...db.settings, ...b };
   save();
   res.json(db.settings);
 });
@@ -1584,6 +1622,21 @@ me.post('/event', (req, res) => {
   res.json({ ok: true });
 });
 // statistiche del funnel per il pannello: passi, coorti per settimana di inizio prova, motivi, ricavo mensile stimato
+// conversioni per provenienza (utm_source): visite e click dalla landing, iscrizioni, primo allenamento, prova finita, abbonati, rinnovi, disdette
+admin.get('/conversions', (req, res) => {
+  const days = Math.min(365, Math.max(1, Number(req.query.days) || 30)), t = romeToday(), from = new Date(Date.parse(t) - (days - 1) * 864e5).toISOString().slice(0, 10);
+  const R = {}, row = (k) => (R[k] ||= { landing_view: 0, cta_click: 0, plans_view: 0, signup: 0, trial: 0, first_workout: 0, trial_end: 0, paid: 0, monthly: 0, annual: 0, renewed: 0, cancelled: 0 });
+  for (const [d, evs] of Object.entries(db.stats || {})) if (d >= from) for (const [ev, by] of Object.entries(evs)) for (const [src, n] of Object.entries(by)) if (ev in row('totale')) { row(src)[ev] += n; row('totale')[ev] += n; }
+  const kalosOf = (u) => db.kalos?.clients?.[u.email] || Object.entries(db.kalosLinks || {}).map(([em, id]) => id === u.id && db.kalos?.clients?.[em]).find(Boolean);
+  for (const u of db.users) {
+    if (!u.joined || u.joined < from || isClient(u) || isCoach(u)) continue;
+    const src = String(u.source?.utm_source || 'diretto').toLowerCase().slice(0, 40), add = (k) => { row(src)[k]++; row('totale')[k]++; };
+    add('signup'); if (u.trialStart) add('trial'); if (u.history?.length) add('first_workout'); if (u.trialUntil && u.trialUntil < t) add('trial_end');
+    if (u.convertedFromTrial) { add('paid'); const pl = String(kalosOf(u)?.plan || ''); if (/anno/.test(pl)) add('annual'); else if (/mese/.test(pl)) add('monthly');
+      if ((u.accessLog || []).length > 1) add('renewed'); if (u.accessUntil && u.accessUntil < t) add('cancelled'); }
+  }
+  res.json({ days, from, rows: Object.entries(R).map(([src, r]) => ({ src, ...r })).sort((a, b) => (a.src === 'totale' ? -1 : b.src === 'totale' ? 1 : b.signup - a.signup || b.landing_view - a.landing_view)) });
+});
 admin.get('/funnel', (req, res) => {
   const t = today(), trials = db.users.filter((u) => u.trialStart && !isClient(u) && u.id !== coachUser()?.id);
   const steps = funnel.STEPS.map((s) => {
@@ -1703,6 +1756,7 @@ app.get('/privacy', (req, res) => res.send(infoPage('Privacy', `<h1>Informativa 
 <li><b>Utilizzo:</b> data dell'ultimo accesso e giorni in cui usi l'app; da quale pubblicità o link sei arrivato (parametri utm).</li>
 <li><b>Candidatura al personal coaching</b> (pagina UN-COACHING), solo se la compili: nome, età, email, telefono, professione, risposte sul tuo allenamento, obiettivi, disponibilità e preferenze sul percorso. Servono solo a valutare la candidatura e ricontattarti; se non diventi cliente la cancelliamo entro 12 mesi, o prima se ce lo chiedi.</li>
 <li><b>Fotocamera (Quality Test):</b> le immagini vengono analizzate solo sul tuo telefono per contare le ripetizioni e non vengono inviate né salvate. Se scegli di pubblicare o salvare la card finale, salviamo solo quell'immagine.</li></ul>
+<h2>Cookie e pubblicità</h2><p>Sul sito www.un-member.com, <b>solo se premi "Accetta"</b>, usiamo il pixel di Meta (Facebook/Instagram) per misurare quali pubblicità portano iscrizioni. In quel caso a Meta arrivano: la visita, i click sui bottoni, l'iscrizione, l'inizio della prova e l'eventuale abbonamento, con la tua email in forma cifrata (non leggibile) e i dati tecnici del browser. <b>Mai</b> dati del corpo, foto, allenamenti o informazioni sulla salute. Puoi cambiare idea da "Preferenze cookie" in fondo al sito. Senza consenso contiamo solo visite e click in modo anonimo, senza cookie.</p>
 <h2>Perché li usiamo</h2><ul><li>Farti usare l'app: allenamenti, progressi, community.</li><li>Gestire il tuo accesso (prova gratuita e abbonamento) e risponderti.</li><li>Mandarti email di servizio e promemoria; da ogni email puoi cancellarti con "Cancellati qui".</li></ul>
 <p>Non vendiamo i tuoi dati e non usiamo strumenti pubblicitari o di tracciamento dentro l'app.</p>
 <h2>Chi ci aiuta</h2><ul><li><b>Render</b> (hosting del server e dei dati).</li><li><b>Google (Gmail)</b> per spedire e ricevere le email.</li><li>I pagamenti, se ti abboni, avvengono fuori dall'app su piattaforme di pagamento (per esempio Stripe) con le loro informative.</li></ul>

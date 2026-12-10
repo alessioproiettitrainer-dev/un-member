@@ -26,6 +26,17 @@ try {
   const old = ls.get('src', null);
   if (Object.keys(o).length && (!old || (o.utm_source && !old.utm_source))) ls.set('src', { ...o, firstSeen: old?.firstSeen || new Date().toISOString() });
 } catch {}
+// cookie pubblicitari: il consenso si dà sulla landing (www) e arriva qui con ?c=1 (o c=0 se rifiutati)
+try { const m = (location.search + location.hash).match(/[?&]c=([01])/); if (m) ls.set('adc', m[1] === '1'); } catch {}
+const adOk = () => ls.get('adc', false) === true;
+const fbCookie = (n) => (document.cookie.match(new RegExp('(?:^|; )' + n + '=([^;]*)')) || [])[1] || '';
+// Meta Pixel solo con il consenso e solo nelle pagine di iscrizione/prova; gli eventi hanno lo stesso id di quelli del server (niente doppioni)
+function pixel(ev, id) {
+  const px = SETTINGS?.metaPixelId; if (!px || !adOk()) return;
+  if (!window.fbq) { const f = window.fbq = function () { f.callMethod ? f.callMethod.apply(f, arguments) : f.queue.push(arguments); }; f.push = f; f.loaded = true; f.version = '2.0'; f.queue = [];
+    const sc = document.createElement('script'); sc.async = true; sc.src = 'https://connect.facebook.net/en_US/fbevents.js'; document.head.appendChild(sc); window.fbq('init', px); window.fbq('track', 'PageView'); }
+  if (ev) window.fbq('track', ev, {}, id ? { eventID: id } : undefined);
+}
 // Quality Test con la fotocamera: per ora lo vedono solo il coach, l'admin e chi apre un link con ?qtest=1 (prove)
 try { if (/[?&]qtest=1/.test(location.search + location.hash)) ls.set('qtest', true); } catch {}
 const qtOn = () => !!(ME?.qtest || ME?.coach || ls.get('adminKey', '') || ls.get('qtest', false));
@@ -191,8 +202,8 @@ function plansHtml() {
   if (STORE) return '';
   if (!list.length) return SETTINGS.shopUrl ? `<a class="btn primary block" href="${esc(SETTINGS.shopUrl)}" target="_blank" rel="noopener">${esc(SETTINGS.shopLabel || 'Scegli il tuo abbonamento')}</a>` : '';
   return `<div class="plans">${list.map((x) => `<a class="plan ${x.best ? 'best' : ''}" href="${esc(x.url)}" target="_blank" rel="noopener">
-    ${x.best ? '<span class="tag">Consigliato</span>' : ''}<div class="pt">${esc(x.title)}</div>
-    ${x.price ? `<div class="pp"><b>${esc(x.price)}</b> <span>${esc(x.period || '')}</span></div>` : ''}
+    ${x.promo ? '<span class="tag">Offerta</span>' : x.best ? '<span class="tag">Consigliato</span>' : ''}<div class="pt">${esc(x.title)}</div>
+    ${x.price ? `<div class="pp">${x.was ? `<s style="opacity:.55;font-weight:700">${esc(x.was)}</s> ` : ''}<b>${esc(x.price)}</b> <span>${esc(x.period || '')}</span></div>` : ''}
     ${x.note ? `<div class="pn">${esc(x.note)}</div>` : ''}<div class="pgo">Scegli ›</div></a>`).join('')}</div>`;
 }
 // Durante la prova gratuita: giorni rimasti e link per abbonarsi, in cima a ogni pagina
@@ -251,6 +262,7 @@ async function route() {
   const parts = (location.hash.slice(1).split('?')[0] || '/').split('/').filter(Boolean); // "?utm…" dopo l'hash non rompe la pagina
   // link da mandare per la prova gratuita: #/prova → registrazione e la prova parte da sola
   if (parts[0] === 'prova') {
+    pixel();
     ls.set('wantTrial', true);
     if (!ME) { const r = await fetch('/api/me', { credentials: 'same-origin' }); if (r.ok) ME = await r.json(); }
     if (!ME) return authView('register', true, true);
@@ -263,6 +275,7 @@ async function route() {
     if (!ME) return authView('register');
     location.replace('#/'); return;
   }
+  if (parts[0] === 'register') pixel();
   if (parts[0] === 'login' || parts[0] === 'register') return authView(parts[0], ls.get('wantTrial', false));
   if (parts[0] === 'forgot') return forgotView();
   if (parts[0] === 'reset' && parts[1]) return resetView(parts[1]);
@@ -343,7 +356,8 @@ function authView(mode, trial = false, landing = false) {
     e.preventDefault();
     const f = Object.fromEntries(new FormData(e.target));
     if (reg) f.source = ls.get('src', null);
-    try { ME = await api(`/api/auth/${reg ? 'register' : 'login'}`, 'POST', f); location.hash = '#/'; } catch (err) { toast(err.message, true); }
+    if (reg && adOk()) { const q = new URLSearchParams(location.search), fbclid = q.get('fbclid') || ''; f.adConsent = { fbp: fbCookie('_fbp'), fbc: fbCookie('_fbc') || (fbclid ? `fb.1.${Date.now()}.${fbclid}` : '') }; }
+    try { ME = await api(`/api/auth/${reg ? 'register' : 'login'}`, 'POST', f); if (reg) { pixel('CompleteRegistration', `CompleteRegistration-${ME.id}`); if (ME.trial) pixel('StartTrial', `StartTrial-${ME.id}`); } location.hash = '#/'; } catch (err) { toast(err.message, true); }
   };
   const go = document.getElementById('lgo');
   if (go) go.onclick = () => { const n = $app.querySelector('input[name=name]'); n.scrollIntoView({ behavior: 'smooth', block: 'center' }); setTimeout(() => n.focus({ preventScroll: true }), 350); };

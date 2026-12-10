@@ -233,7 +233,11 @@ function activitySummary() {
   const live = S.users.filter((u) => u.inApp && !u.owner), lw = live.filter((u) => u.inWorkout);
   const liveBox = `<div class="card" style="margin-bottom:12px;padding:12px;border:2px solid ${lw.length ? '#ff4d4d' : live.length ? '#ffd166' : '#3ccf7a'}"><b>${lw.length ? `🔴 ${lw.length} in allenamento adesso` : live.length ? `🟡 ${live.length} con l'app aperta, nessuno in allenamento` : '🟢 Nessuno nell\'app adesso'}</b>
     <div class="muted small">Prima di pubblicare modifiche: meglio quando è verde (o almeno nessuno in allenamento). Tu non sei contato.${live.length ? ' · ' + live.map((u) => esc(u.name) + (u.inWorkout ? ` (${esc(u.inWorkout)})` : '')).join(', ') : ''}</div></div>`;
-  return liveBox + `<div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:12px">${tile(online, 'Online adesso', 'online')}${tile(today, 'Entrati oggi', 'today')}${tile(week, 'Entrati negli ultimi 7 giorni', 'week')}${tile(`${conv}/${trials}`, 'Prove → abbonati', 'conv')}</div>`;
+  // come entrano (ultima volta vista, ultimi 30 giorni): app degli store, web app installata o browser
+  const d30 = new Date(Date.now() - 29 * 864e5).toISOString().slice(0, 10), dv = S.users.filter((u) => u.device && u.device.day >= d30 && !u.owner);
+  const nD = (a, o) => dv.filter((u) => u.device.app === a && (!o || u.device.os === o)).length;
+  const devBox = dv.length ? `<div class="muted small" style="margin:-4px 0 12px">📱 Come entrano (ultimi 30 giorni, ${dv.length} membri): App iPhone <b>${nD('ios')}</b> · App Android <b>${nD('android')}</b> · Web app installata <b>${nD('pwa')}</b> (iPhone ${nD('pwa', 'ios')}, Android ${nD('pwa', 'android')}) · Browser <b>${nD('web')}</b> (iPhone ${nD('web', 'ios')}, Android ${nD('web', 'android')}, PC ${nD('web', 'desktop')})</div>` : '';
+  return liveBox + devBox + `<div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:12px">${tile(online, 'Online adesso', 'online')}${tile(today, 'Entrati oggi', 'today')}${tile(week, 'Entrati negli ultimi 7 giorni', 'week')}${tile(`${conv}/${trials}`, 'Prove → abbonati', 'conv')}</div>`;
 }
 // provenienza delle iscrizioni (utm dei link delle pubblicità)
 // utm se c'è ("meta · reel6"), altrimenti il sito da cui arriva (Instagram, Facebook…), altrimenti "diretto"

@@ -515,7 +515,17 @@ me.post('/tutorial-seen/:id', (req, res) => {
 });
 // ogni minuto l'app dice "sono aperta" (e se c'è un allenamento in corso): serve a non pubblicare modifiche mentre qualcuno si allena
 const LIVE = new Map(); // id → { at, workout } (solo in memoria, non nel db)
-me.post('/ping', (req, res) => { LIVE.set(req.user.id, { at: Date.now(), workout: String(req.body?.workout || '').slice(0, 80) }); res.json({ ok: true }); });
+const DEV_APP = ['ios', 'android', 'pwa', 'web'], DEV_OS = ['ios', 'android', 'desktop'];
+me.post('/ping', (req, res) => {
+  const u = req.user, b = req.body || {};
+  LIVE.set(u.id, { at: Date.now(), workout: String(b.workout || '').slice(0, 80) });
+  // da dove entra (app iPhone/Android, web app, browser): salvato solo quando cambia o una volta al giorno
+  if (DEV_APP.includes(b.app) && DEV_OS.includes(b.os)) {
+    const k = `${b.app}-${b.os}`, d = romeToday();
+    if (u.device?.k !== k || u.device?.day !== d) { u.device = { k, app: b.app, os: b.os, day: d }; (u.devSeen ||= {})[k] = d; save(); }
+  }
+  res.json({ ok: true });
+});
 const liveOf = (u) => { const l = LIVE.get(u.id); return l && Date.now() - l.at < 3 * 60e3 ? l : null; };
 // video di benvenuto: si ricorda quale video ha già guardato (o chiuso); se cambia il video, ricompare
 // messaggi da mostrare una volta sola (es. "da dove partire" alla prima visita di Allenamenti)
@@ -1116,7 +1126,7 @@ admin.get('/users', (req, res) => res.json(db.users.map((u) => ({
   weight: u.weights.at(-1)?.kg || '',
   source: u.source || null,
   inApp: !!liveOf(u), inWorkout: liveOf(u)?.workout || '', owner: qtTester(u),
-  lastSeen: u.lastSeen || '', visits: u.visits || 0, convertedFromTrial: u.convertedFromTrial || '', trialStart: u.trialStart || '',
+  device: u.device || null, devSeen: u.devSeen || {}, lastSeen: u.lastSeen || '', visits: u.visits || 0, convertedFromTrial: u.convertedFromTrial || '', trialStart: u.trialStart || '',
   days7: (u.activeDays || []).filter((d) => d >= new Date(Date.now() - 6 * 864e5).toISOString().slice(0, 10)).length,
   days30: (u.activeDays || []).filter((d) => d >= new Date(Date.now() - 29 * 864e5).toISOString().slice(0, 10)).length,
 }))));

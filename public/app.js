@@ -73,7 +73,9 @@ let meAt = 0; // quando ho chiesto /api/me l'ultima volta
 // accesso valido adesso: oltre a quello che dice il server, la prova scade a fine giornata anche se l'app è rimasta aperta
 const hasAccessNow = () => !!ME?.active && (ME.paid || !ME.trialUntil || ME.trialUntil >= todayIso());
 // "sono aperta" ogni minuto (e subito quando si torna nell'app): così prima di pubblicare si vede chi si sta allenando
-const ping = () => { if (ME?.id && ME.id !== 'admin-preview' && document.visibilityState === 'visible') fetch('/api/me/ping', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ workout: playerOpen() }) }).catch(() => {}); };
+const ping = () => { if (ME?.id && ME.id !== 'admin-preview' && document.visibilityState === 'visible') fetch('/api/me/ping', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ workout: playerOpen(), ...devInfo() }) }).catch(() => {}); };
+// da dove entra: app iPhone / app Android / web app installata / browser, e il sistema del telefono
+const devInfo = () => { const ua = navigator.userAgent, ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1); let st = false; try { st = sessionStorage.getItem('android') === '1'; } catch {} return { app: window.webkit?.messageHandlers?.unmember ? 'ios' : st ? 'android' : (matchMedia('(display-mode: standalone)').matches || navigator.standalone) ? 'pwa' : 'web', os: ios ? 'ios' : /Android/.test(ua) ? 'android' : 'desktop' }; };
 setInterval(ping, 60e3); document.addEventListener('visibilitychange', ping); setTimeout(ping, 5e3);
 // ---- notifiche push ----------------------------------------------------------------------------------
 // iPhone: funzionano solo con l'app aggiunta alla schermata Home (Condividi → Aggiungi alla schermata Home)

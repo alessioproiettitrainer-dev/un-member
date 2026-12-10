@@ -466,8 +466,18 @@ me.use((req, res, next) => {
   if (!req.user) return res.status(401).json({ error: 'Accedi per continuare' });
   // l'anteprima admin serve solo a guardare: niente viene salvato
   if (req.user.id === 'admin-preview' && req.method !== 'GET') return res.status(403).json({ error: 'Sei in anteprima admin: per salvare iscriviti come membro (anche tu, con la tua email).' });
+  if (req.get('x-app') === 'android') androidWeek(req.user);
   next();
 });
+// ---- settimana in regalo a chi ha finito la prova e rientra dall'app Android del Play (una volta, conta nelle 2 settimane extra)
+const androidWeekOk = (u) => db.settings.androidWeek !== false && u.id !== 'admin-preview' && !!u.trialStart && !u.androidWeek && !hasAccess(u) && !isClient(u) && !inTrial(u) && (u.extraWeeks || 0) < 2;
+function androidWeek(u) {
+  if (!androidWeekOk(u)) return;
+  if (u.funnel) u.funnelPrev = u.funnel;
+  u.funnel = { sent: {}, seg: {}, opened: {}, clicked: {} };
+  u.trialStart = today(); u.trialUntil = addWeeks(today(), 6 / 7); u.extraWeeks = (u.extraWeeks || 0) + 1; u.reactivated = today(); u.androidWeek = today();
+  save();
+}
 me.get('/', (req, res) => res.json(publicUser(req.user)));
 // ---- coaching online: entra con il link personale mandato da Alessio (vale una volta sola) --------------------------
 me.post('/coaching-join', (req, res) => {
@@ -1752,6 +1762,15 @@ const ANDROID_SHA256 = ['73:60:42:80:C4:01:E5:76:32:7F:77:DA:19:32:58:D2:62:AD:9
 app.get('/.well-known/assetlinks.json', (req, res) => res.json([{ relation: ['delegate_permission/common.handle_all_urls'], target: { namespace: 'android_app', package_name: 'com.uncoach.unmember', sha256_cert_fingerprints: ANDROID_SHA256 } }]));
 const infoPage = (title, html) => `<!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title} · UN-MEMBER</title>
 <style>body{margin:0;background:#0c0c0e;color:#f4f4f5;font-family:Arial,Helvetica,sans-serif;padding:20px;line-height:1.55}.c{max-width:720px;margin:0 auto}h1{font-size:26px}h2{font-size:17px;margin-top:26px;color:#ff7a00}p,li{color:#c9c9cf}a{color:#ff7a00}</style></head><body><div class="c">${html}</div></body></html>`;
+// pagina "scarica l'app Android" (test chiuso del Play: prima il gruppo Google, poi diventi tester, poi scarichi)
+const ANDROID_LINKS = () => ({ group: 'https://groups.google.com/g/un-member-tester', test: 'https://play.google.com/apps/testing/com.uncoach.unmember', store: 'https://play.google.com/store/apps/details?id=com.uncoach.unmember', ...(db.settings.androidLinks || {}) });
+app.get('/android', (req, res) => { const L = ANDROID_LINKS(), b = (h, t) => `<a href="${h}" target="_blank" rel="noopener" style="display:block;text-align:center;background:#ff7a00;color:#111;font-weight:800;text-decoration:none;padding:14px;border-radius:14px;margin:10px 0 4px">${t}</a>`;
+  res.send(infoPage('App Android', `<h1>📲 Scarica l'app Android di UN-MEMBER</h1>
+<p>L'app è in prova sul Play Store: per scaricarla servono 3 tocchi, da fare <b>dal telefono Android</b> con il tuo account Google (lo stesso del Play Store).</p>
+<h2>1 · Entra nel gruppo dei tester</h2><p>Si apre Google Gruppi: tocca <b>"Partecipa al gruppo"</b>.</p>${b(L.group, 'Entra nel gruppo')}
+<h2>2 · Diventa tester</h2><p>Tocca <b>"Diventa un tester"</b>. Se dice che non sei autorizzato, aspetta un minuto e riprova (il gruppo ci mette un attimo).</p>${b(L.test, 'Diventa tester')}
+<h2>3 · Scarica l'app</h2><p>Installa UN-MEMBER dal Play Store e accedi con la <b>stessa email</b> che usi già: ritrovi tutto.</p>${b(L.store, 'Scarica dal Play Store')}
+<h2>Ti aiuta tantissimo</h2><p>Tieni l'app installata almeno 14 giorni: serve a Google per pubblicarla per tutti. Grazie! 💪<br>Alessio</p>`)); });
 const contact = () => escHtml(db.settings.supportEmail || process.env.GMAIL_USER || '');
 // landing della app (link per Instagram, pubblicità, bio): public/scopri.html
 // ora la landing è un sito a parte su www.un-member.com: i vecchi link /scopri e /app ci portano lì (con gli utm)

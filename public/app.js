@@ -48,7 +48,7 @@ async function api(url, method = 'GET', body) {
   const key = ls.get('adminKey', ''); // l'admin può vedere anche le bozze in anteprima
   const r = await fetch(url, {
     method, credentials: 'same-origin',
-    headers: { ...(body && !(body instanceof FormData) ? { 'Content-Type': 'application/json' } : {}), ...(key ? { 'x-admin-key': key } : {}) },
+    headers: { ...(body && !(body instanceof FormData) ? { 'Content-Type': 'application/json' } : {}), ...(key ? { 'x-admin-key': key } : {}), ...(typeof ANDROIDAPP !== 'undefined' && ANDROIDAPP ? { 'x-app': 'android' } : {}) },
     body: body instanceof FormData ? body : body ? JSON.stringify(body) : undefined,
   });
   // il server si sta aggiornando (dura 2-3 minuti): pagina "Stiamo lavorando per voi" invece di un errore
@@ -123,6 +123,14 @@ async function pushCard(el) {
   el.querySelectorAll('[data-pk]').forEach((b) => (b.onclick = async () => { b.classList.toggle('on'); const o = [...el.querySelectorAll('[data-pk]')].filter((x) => !x.classList.contains('on')).map((x) => x.dataset.pk); ME.push = await api('/api/me/push', 'PUT', { off: o }); }));
 }
 // in "Oggi", una volta sola: invito ad attivarle
+// in "Oggi": chi usa Android dal browser/web app → invito a scaricare l'app del Play (finché non lo chiude)
+function androidAsk(el) {
+  if (!el || ANDROIDAPP || IOSAPP || devInfo().os !== 'android' || ls.get('andAsked', false)) return;
+  el.innerHTML = `<div class="card pushask"><div class="row" style="gap:12px;align-items:flex-start"><span style="font-size:26px">📲</span><div style="flex:1"><b>C'è l'app Android!</b>
+    <div class="muted small">Più comoda della web app: scaricala in 3 tocchi e accedi con la stessa email, ritrovi tutto.</div></div></div>
+    <div class="row" style="margin-top:10px;gap:8px"><a class="btn primary" style="flex:1;text-align:center" href="/android" target="_blank" rel="noopener" id="aget">Scarica l'app</a><button class="btn" id="ano">Più tardi</button></div></div>`;
+  el.querySelector('#ano').onclick = () => { ls.set('andAsked', true); el.innerHTML = ''; };
+}
 async function pushAsk(el) {
   // app iPhone con notifiche già attive: rinnova il token Apple (può cambiare), senza chiedere niente
   if (IOSAPP && (ME.push?.ios || []).length && !pushAsk.done) { pushAsk.done = true; iosAsk('status').then((r) => r.granted && iosAsk('enable')).then((r) => r?.token && api('/api/me/push-ios', 'POST', { token: r.token }).then((p) => (ME.push = p))).catch(() => {}); }
@@ -197,6 +205,7 @@ const previewBar = () => (ME?.id === 'admin-preview' ? `<div class="pvbar">Antep
 const IOSAPP = !!window.webkit?.messageHandlers?.unmember;
 try { if (/[?&]app=(android|ios)/.test(location.search) || document.referrer.startsWith('android-app://') || IOSAPP) sessionStorage.setItem('android', '1'); } catch {}
 const STORE = (() => { try { return sessionStorage.getItem('android') === '1'; } catch { return false; } })();
+const ANDROIDAPP = STORE && !IOSAPP; // dentro l'app Android del Play (il server lo sa dall'header x-app)
 const plans = () => (STORE ? [] : (SETTINGS.plans || []).filter((x) => x.url && x.title));
 const hasPlans = () => !STORE && (plans().length > 0 || !!SETTINGS.shopUrl);
 function plansHtml() {
@@ -297,6 +306,8 @@ async function route() {
   // coaching: ogni 2 settimane si apre il check (si può rimandare, ricompare alla prossima apertura dell'app)
   if (COACHING() && ME.coaching.checkDue && parts[0] !== 'play' && !document.querySelector('.checksheet')) { let later = false; try { later = sessionStorage.getItem('checkLater') === '1'; } catch {} if (!later) setTimeout(checkSheet, 300); }
   if (parts[0] === 'abbonati') return STORE ? (location.hash = '#/') : plansView();
+  // prova finita ma è entrato dall'app Android: il server gli riapre una settimana (una volta), quindi ricontrolla prima del paywall
+  if (!hasAccessNow() && ANDROIDAPP && !ME.androidWeek && !route.aw) { route.aw = 1; await refreshMe(); if (hasAccessNow()) { progCache.clear(); toast('Ti ho regalato un\'altra settimana con l\'app Android 💪'); } }
   if (!hasAccessNow()) { progCache.clear(); return paywallView(); } // prova finita o scaduto: solo la schermata per abbonarsi
   try {
     if (parts[0] === 'train') return await trainView();
@@ -493,13 +504,14 @@ async function homeView() {
       <div class="t">${esc(nw.title)}</div><div class="muted small">${esc(prog.title)}${cycleWeek(prog) ? ` · settimana ${cycleWeek(prog)} di ${prog.weeks}` : ''} · ~${Math.round(estimateSeconds(nw) / 60)} min</div>
       <a class="btn primary block" style="margin-top:12px" href="#/w/${prog.id}/${nw.id}">▶ Vai all'allenamento</a></div>`
       : '<div class="card muted">Nessun programma disponibile per ora.</div>'}
-    <div id="pushask"></div>
+    <div id="andask"></div><div id="pushask"></div>
     ${board.challenges.length ? `<div class="h2">Challenge</div>${board.challenges.map(challengeCard).join('')}` : ''}
     ${board.tips.length ? `<div class="h2">Consigli</div>${board.tips.map((tp) => `<div class="card tip">${embedUrl(tp.videoUrl) ? `<div class="tvid"><iframe src="${esc(embedUrl(tp.videoUrl))}" allow="encrypted-media; fullscreen" allowfullscreen loading="lazy" title="${esc(tp.title)}"></iframe></div>` : tp.image ? `<img src="${esc(tp.image)}" alt="">` : ''}<b>${esc(tp.title)}</b><div class="muted">${esc(tp.text).replace(/\n/g, '<br>')}</div></div>`).join('')}` : ''}
   `);
   $app.querySelectorAll('[data-ch]').forEach((el) => el.addEventListener('click', onChallenge));
   $app.querySelectorAll('[data-wplay]').forEach((el) => { el.onclick = () => welcomePlayer(); });
   pushAsk(document.getElementById('pushask'));
+  androidAsk(document.getElementById('andask'));
   // il server usa il prossimo allenamento per il promemoria del mattino
   if (nw && ME.id !== 'admin-preview' && ls.get('nextWo', '') !== nw.title + prog.id) api('/api/me/next', 'PUT', { title: nw.title, program: prog.title }).then(() => ls.set('nextWo', nw.title + prog.id)).catch(() => {});
   coachInfo().then((c) => { const el = document.getElementById('coachcard'); if (el && c.coach) el.innerHTML = `<a class="card coachmsg" href="#/chat/${c.coachRoom}"><span class="cm-ico">💬</span><div style="flex:1"><b>Alessio ti ha scritto</b><div class="muted small">${c.coach === 1 ? 'Hai un messaggio nuovo' : `Hai ${c.coach} messaggi nuovi`}: tocca per leggere</div></div><span class="badge">${c.coach}</span></a>`; });

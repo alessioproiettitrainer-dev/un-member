@@ -296,7 +296,9 @@ app.get('/api/settings', (req, res) => { const { trialBonus, coachingPay, ...pub
 // ---- personal coaching: candidature dalla landing (www.un-member.com/coaching) -------------------------------------
 const COACH_PATHS = { transform: { title: 'TRANSFORM', weeks: 12 }, evolution: { title: 'EVOLUTION', weeks: 24 } };
 const premiumActive = () => db.users.filter((u) => u.coaching?.on && u.coaching.premium && (!u.coaching.end || u.coaching.end >= today())).length;
-const coachingFree = () => Math.max(0, Number(db.settings.coachingMax ?? 10) - premiumActive());
+// posti: clienti nell'app + quelli che Alessio segue fuori (coachingOutside); se imposta "posti liberi da mostrare" vale quello
+const coachingTaken = () => premiumActive() + Math.max(0, Number(db.settings.coachingOutside) || 0);
+const coachingFree = () => { const o = db.settings.coachingFreeShow; return o !== '' && o != null && !isNaN(o) ? Math.max(0, Number(o)) : Math.max(0, Number(db.settings.coachingMax ?? 10) - coachingTaken()); };
 const APPLY_F = { name: 80, age: 3, email: 120, phone: 30, job: 80, goal: 80, exp: 60, current: 400, struggles: 600, days: 40, time: 40, equipment: 200, place: 60, why: 800, commit: 40, budget: 40, path: 20, pay: 20 };
 const applyHits = new Map(); // anti-spam: massimo 5 candidature all'ora dallo stesso indirizzo
 app.options('/api/coaching/apply', (req, res) => { res.set({ 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'POST', 'Access-Control-Allow-Headers': 'Content-Type' }); res.status(204).end(); });
@@ -1275,7 +1277,7 @@ admin.post('/coaching/:id/program', (req, res) => {
 });
 // ---- candidature al personal coaching: stati nuova → call → accettata → pagata (link d'invito) → attivo, o rifiutata/attesa
 const AP_STATUS = ['nuova', 'call', 'accettata', 'pagata', 'attivo', 'attesa', 'rifiutata'];
-admin.get('/applications', (req, res) => res.json({ list: (db.applications || []).slice().reverse().map((a) => ({ ...a, inviteUrl: a.invite ? `${PUBLIC_URL}/#/coaching/${a.invite}` : '' })), max: Number(db.settings.coachingMax ?? 10), free: coachingFree(), active: premiumActive(),
+admin.get('/applications', (req, res) => res.json({ list: (db.applications || []).slice().reverse().map((a) => ({ ...a, inviteUrl: a.invite ? `${PUBLIC_URL}/#/coaching/${a.invite}` : '' })), max: Number(db.settings.coachingMax ?? 10), free: coachingFree(), active: premiumActive(), taken: coachingTaken(), outside: Math.max(0, Number(db.settings.coachingOutside) || 0), freeAuto: Math.max(0, Number(db.settings.coachingMax ?? 10) - coachingTaken()),
   clients: db.users.filter((u) => u.coaching?.on && u.coaching.premium).map((u) => ({ id: u.id, name: u.name, path: u.coaching.path, start: u.coaching.start, end: u.coaching.end })) }));
 admin.put('/applications/:id', (req, res) => {
   const ap = (db.applications || []).find((a) => a.id === req.params.id);

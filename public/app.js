@@ -127,8 +127,8 @@ async function pushCard(el) {
 function androidAsk(el) {
   if (!el || ANDROIDAPP || IOSAPP || devInfo().os !== 'android' || ls.get('andAsked', false)) return;
   el.innerHTML = `<div class="card pushask"><div class="row" style="gap:12px;align-items:flex-start"><span style="font-size:26px">📲</span><div style="flex:1"><b>C'è l'app Android!</b>
-    <div class="muted small">Più comoda della web app: scaricala in 3 tocchi e accedi con la stessa email, ritrovi tutto.</div></div></div>
-    <div class="row" style="margin-top:10px;gap:8px"><a class="btn primary" style="flex:1;text-align:center" href="/android" target="_blank" rel="noopener" id="aget">Scarica l'app</a><button class="btn" id="ano">Più tardi</button></div></div>`;
+    <div class="muted small">Più comoda della web app. È in prova sul Play Store: lasciami la tua Gmail, ti aggiungo e ti mando il link. Poi accedi con la stessa email e ritrovi tutto.</div></div></div>
+    <div class="row" style="margin-top:10px;gap:8px"><a class="btn primary" style="flex:1;text-align:center" href="/android${/@gmail\.com$/i.test(ME.email || '') ? '?e=' + encodeURIComponent(ME.email) : ''}" target="_blank" rel="noopener" id="aget">Voglio l'app</a><button class="btn" id="ano">Più tardi</button></div></div>`;
   el.querySelector('#ano').onclick = () => { ls.set('andAsked', true); el.innerHTML = ''; };
 }
 async function pushAsk(el) {

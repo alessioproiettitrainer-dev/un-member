@@ -1762,15 +1762,52 @@ const ANDROID_SHA256 = ['73:60:42:80:C4:01:E5:76:32:7F:77:DA:19:32:58:D2:62:AD:9
 app.get('/.well-known/assetlinks.json', (req, res) => res.json([{ relation: ['delegate_permission/common.handle_all_urls'], target: { namespace: 'android_app', package_name: 'com.uncoach.unmember', sha256_cert_fingerprints: ANDROID_SHA256 } }]));
 const infoPage = (title, html) => `<!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title} · UN-MEMBER</title>
 <style>body{margin:0;background:#0c0c0e;color:#f4f4f5;font-family:Arial,Helvetica,sans-serif;padding:20px;line-height:1.55}.c{max-width:720px;margin:0 auto}h1{font-size:26px}h2{font-size:17px;margin-top:26px;color:#ff7a00}p,li{color:#c9c9cf}a{color:#ff7a00}</style></head><body><div class="c">${html}</div></body></html>`;
-// pagina "scarica l'app Android" (test chiuso del Play: prima il gruppo Google, poi diventi tester, poi scarichi)
-const ANDROID_LINKS = () => ({ group: 'https://groups.google.com/g/un-member-tester', test: 'https://play.google.com/apps/testing/com.uncoach.unmember', store: 'https://play.google.com/store/apps/details?id=com.uncoach.unmember', ...(db.settings.androidLinks || {}) });
-app.get('/android', (req, res) => { const L = ANDROID_LINKS(), b = (h, t) => `<a href="${h}" target="_blank" rel="noopener" style="display:block;text-align:center;background:#ff7a00;color:#111;font-weight:800;text-decoration:none;padding:14px;border-radius:14px;margin:10px 0 4px">${t}</a>`;
-  res.send(infoPage('App Android', `<h1>📲 Scarica l'app Android di UN-MEMBER</h1>
-<p>L'app è in prova sul Play Store: per scaricarla servono 3 tocchi, da fare <b>dal telefono Android</b> con il tuo account Google (lo stesso del Play Store).</p>
-<h2>1 · Entra nel gruppo dei tester</h2><p>Si apre Google Gruppi: tocca <b>"Partecipa al gruppo"</b>.</p>${b(L.group, 'Entra nel gruppo')}
-<h2>2 · Diventa tester</h2><p>Tocca <b>"Diventa un tester"</b>. Se dice che non sei autorizzato, aspetta un minuto e riprova (il gruppo ci mette un attimo).</p>${b(L.test, 'Diventa tester')}
-<h2>3 · Scarica l'app</h2><p>Installa UN-MEMBER dal Play Store e accedi con la <b>stessa email</b> che usi già: ritrovi tutto.</p>${b(L.store, 'Scarica dal Play Store')}
-<h2>Ti aiuta tantissimo</h2><p>Tieni l'app installata almeno 14 giorni: serve a Google per pubblicarla per tutti. Grazie! 💪<br>Alessio</p>`)); });
+// pagina "scarica l'app Android" (test chiuso del Play con l'elenco email "Tester UN-TIMER" nella Play Console):
+// 1) il membro lascia la sua Gmail (db.androidTesters) 2) Alessio la incolla nell'elenco 3) dal pannello parte l'email coi link
+const ANDROID_LINKS = () => ({ test: 'https://play.google.com/apps/testing/com.uncoach.unmember', store: 'https://play.google.com/store/apps/details?id=com.uncoach.unmember', ...(db.settings.androidLinks || {}) });
+const andBtn = (h, t) => `<a href="${h}" target="_blank" rel="noopener" style="display:block;text-align:center;background:#ff7a00;color:#111;font-weight:800;text-decoration:none;padding:14px;border-radius:14px;margin:10px 0 4px">${t}</a>`;
+app.get('/android', (req, res) => { const L = ANDROID_LINKS(), e = escHtml(String(req.query.e || '').slice(0, 120));
+  res.send(infoPage('App Android', `<h1>📲 L'app Android di UN-MEMBER</h1>
+<p>L'app è in prova sul Play Store: Google la fa scaricare solo a chi è nell'elenco dei tester. Ti aggiungo io, ci vuole poco.</p>
+<h2>1 · Lasciami la tua email Google</h2><p>Quella del <b>Play Store</b> del tuo telefono Android (di solito finisce con @gmail.com). Può essere diversa da quella che usi nell'app.</p>
+<form id="f"><input name="email" type="email" required placeholder="nome@gmail.com" value="${e}" style="width:100%;box-sizing:border-box;padding:14px;border-radius:14px;border:1px solid #333;background:#18181b;color:#fff;font-size:16px"><input name="website" style="display:none" tabindex="-1" autocomplete="off">
+<button style="width:100%;margin-top:10px;background:#ff7a00;color:#111;font-weight:800;border:0;padding:14px;border-radius:14px;font-size:16px">Aggiungimi ai tester</button></form><p id="ok" style="display:none;color:#3ccf7a;font-weight:700"></p>
+<h2>2 · Ti arriva un'email con i link</h2><p>Appena ti aggiungo (di solito in giornata) ti scrivo: tocchi <b>"Diventa un tester"</b>, scarichi l'app e accedi con la <b>stessa email</b> che usi già nell'app. Ritrovi tutto.</p>
+<h2>Già aggiunto?</h2><p>Allora usa direttamente questi:</p>${andBtn(L.test, 'Diventa tester')}${andBtn(L.store, 'Scarica dal Play Store')}
+<h2>Ti aiuta tantissimo</h2><p>Tieni l'app installata almeno 14 giorni: serve a Google per pubblicarla per tutti. Grazie! 💪<br>Alessio</p>
+<script>document.getElementById('f').onsubmit=async(ev)=>{ev.preventDefault();const f=ev.target,ok=document.getElementById('ok');try{const r=await fetch('/api/android/tester',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:f.email.value,website:f.website.value})});const j=await r.json();if(!r.ok)throw new Error(j.error||'Errore');f.style.display='none';ok.style.display='block';ok.textContent='✓ Fatto! Ti aggiungo e ti scrivo a '+f.email.value+' con i link.';}catch(e){alert(e.message)}};</script>`)); });
+const andHits = new Map();
+app.post('/api/android/tester', (req, res) => {
+  const b = req.body || {};
+  if (b.website) return res.json({ ok: true });
+  const ip = String(req.get('cf-connecting-ip') || req.get('x-forwarded-for') || req.ip).split(',')[0].trim(), now = Date.now();
+  const hits = (andHits.get(ip) || []).filter((t) => now - t < 36e5);
+  if (hits.length >= 5) return res.status(429).json({ error: 'Troppe richieste, riprova più tardi' });
+  andHits.set(ip, [...hits, now]);
+  const email = String(b.email || '').trim().toLowerCase().slice(0, 120);
+  if (!/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/.test(email)) return res.status(400).json({ error: 'Email non valida' });
+  const u = currentUser(req), list = (db.androidTesters ||= []);
+  if (!list.some((x) => x.email === email)) { list.push({ email, userId: u?.id || '', name: u?.name || '', at: new Date().toISOString(), added: '' }); save(); }
+  res.json({ ok: true });
+});
+admin.get('/android-testers', (req, res) => res.json({ list: db.androidTesters || [], links: ANDROID_LINKS() }));
+// Alessio le ha incollate nell'elenco della Play Console: segna aggiunte e manda a ognuno l'email coi link
+admin.post('/android-testers/added', express.json(), async (req, res) => {
+  const L = ANDROID_LINKS(), want = new Set((req.body?.emails || []).map((e) => String(e).toLowerCase()));
+  let sent = 0;
+  for (const t of db.androidTesters || []) {
+    if (t.added || !want.has(t.email)) continue;
+    t.added = new Date().toISOString();
+    const nome = (t.name || '').split(' ')[0];
+    try {
+      await mailer.send({ to: t.email, subject: '📲 Sei dentro: scarica l\'app Android di UN-MEMBER',
+        body: `Ciao${nome ? ' ' + nome : ''}!\n\nTi ho aggiunto ai tester dell'app Android. Ora:\n\n1) Tocca "Diventa un tester": ${L.test}\n2) Scarica l'app dal Play Store: ${L.store}\n3) Accedi con la stessa email che usi nell'app: ritrovi tutto.\n\nTieni l'app installata almeno 14 giorni: serve a Google per pubblicarla per tutti. Grazie di cuore!\n\nDaje 💪\nAlessio`,
+        htmlBody: `<div style="font-family:Arial,Helvetica,sans-serif;max-width:560px;font-size:15px;line-height:1.5"><p>Ciao${nome ? ' ' + escHtml(nome) : ''}!</p><p>Ti ho aggiunto ai tester dell'app Android. Ora:</p>${andBtn(L.test, '1 · Diventa un tester')}${andBtn(L.store, '2 · Scarica l\'app dal Play Store')}<p>3 · Accedi con la <b>stessa email</b> che usi nell'app: ritrovi tutto.</p><p>Tieni l'app installata almeno 14 giorni: serve a Google per pubblicarla per tutti. Grazie di cuore!</p><p>Daje 💪<br>Alessio</p></div>` });
+      sent++;
+    } catch { t.added = ''; }
+  }
+  save(); res.json({ sent, list: db.androidTesters || [] });
+});
 const contact = () => escHtml(db.settings.supportEmail || process.env.GMAIL_USER || '');
 // landing della app (link per Instagram, pubblicità, bio): public/scopri.html
 // ora la landing è un sito a parte su www.un-member.com: i vecchi link /scopri e /app ci portano lì (con gli utm)

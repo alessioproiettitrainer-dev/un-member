@@ -285,10 +285,20 @@ function dailyTable() {
 }
 // ---- funnel della prova: acceso/spento, passi, statistiche, testi modificabili ----------------------------
 // conversioni per provenienza: landing → click → iscrizione → primo allenamento → fine prova → abbonato (mensile/annuale) → rinnovo / disdetta
+// email raccolte dalle pagine con un regalo (www.un-member.com/21giorni)
+function leadsView() {
+  const L = S.leads?.leads; if (!L) return '';
+  const d = (x) => new Date(x).toLocaleDateString('it-IT', { day: 'numeric', month: 'short' });
+  return `<div class="card" style="max-width:1000px;margin-top:12px"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px"><div class="h2" style="margin:0">📥 Email raccolte · ${L.length}</div>
+    ${L.length ? '<button class="sbtn acc" data-act="leads-copy">Copia le email</button>' : ''}</div>
+    <div class="muted small" style="margin:6px 0 10px">Dalla pagina <a href="https://www.un-member.com/21giorni" target="_blank">www.un-member.com/21giorni</a>: hanno dato il consenso a ricevere email. Copia esclude chi si è cancellato o ha l'email non valida.</div>
+    ${L.length ? `<div style="overflow-x:auto"><table class="tbl"><tr><th>Quando</th><th>Nome</th><th>Email</th><th>Regalo</th><th>Provenienza</th><th></th></tr>
+    ${L.slice(0, 200).map((l) => `<tr><td>${d(l.at)}</td><td>${esc(l.name)}</td><td>${esc(l.email)}</td><td>${esc(l.title)}</td><td>${esc(l.source?.utm_source || 'diretto')}</td><td>${l.inApp ? '<span class="small">già nell\'app</span>' : ''}${l.unsub ? ' <span class="small" style="color:#f87171">cancellato</span>' : ''}</td></tr>`).join('')}</table></div>` : '<div class="muted small">Ancora nessuna.</div>'}</div>`;
+}
 function convView() {
   const C = S.conv; if (!C) return '';
   const pc = (a, b) => (b ? Math.round((100 * a) / b) + '%' : '—');
-  const H = [['video_click', 'Video aperti'], ['landing_view', 'Visite landing'], ['coaching_view', 'Visite coaching'], ['cta_click', 'Click "prova"'], ['signup', 'Iscritti'], ['first_workout', '1° allenamento'], ['trial_end', 'Prova finita'], ['paid', 'Abbonati'], ['monthly', 'Mensili'], ['annual', 'Annuali'], ['renewed', 'Rinnovi'], ['cancelled', 'Scaduti']];
+  const H = [['lead_view', 'Visite pagina 21 giorni'], ['lead', 'Email raccolte'], ['video_click', 'Video aperti'], ['landing_view', 'Visite landing'], ['coaching_view', 'Visite coaching'], ['cta_click', 'Click "prova"'], ['signup', 'Iscritti'], ['first_workout', '1° allenamento'], ['trial_end', 'Prova finita'], ['paid', 'Abbonati'], ['monthly', 'Mensili'], ['annual', 'Annuali'], ['renewed', 'Rinnovi'], ['cancelled', 'Scaduti']];
   return `<div class="card" style="max-width:1000px"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px"><div class="h2" style="margin:0">Conversioni per provenienza</div>
     <div class="row" style="gap:6px">${[7, 30, 90].map((d) => `<button class="sbtn ${C.days === d ? 'acc' : ''}" data-act="conv-days" data-d="${d}">${d} giorni</button>`).join('')}</div></div>
     <div class="muted small" style="margin:6px 0 10px">Iscritti dal ${new Date(C.from).toLocaleDateString('it-IT')}. Visite e click arrivano dalla landing (contatori anonimi, partiti il giorno della nuova landing). Abbonati = passati dalla prova al pagamento; mensile/annuale dal piano Kalos. Provenienza = utm_source del link.</div>
@@ -302,7 +312,7 @@ function funnelView() {
   const CH = { email: '✉️ Email', push: '🔔 Notifica', chat: '💬 Chat' };
   const pct = (a, b) => (b ? Math.round((100 * a) / b) + '%' : '—');
   const totT = F.cohorts.reduce((s, c) => s + c.trials, 0), totC = F.cohorts.reduce((s, c) => s + c.conv, 0);
-  return `${convView()}<div class="card" style="max-width:1000px;margin-top:12px">
+  return `${convView()}${leadsView()}<div class="card" style="max-width:1000px;margin-top:12px">
     <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px"><div class="h2" style="margin:0">Funnel della prova (7 giorni)</div>
       <button class="sbtn ${F.on ? '' : 'acc'}" data-act="fn-toggle">${F.on ? '⏸ Spegni il funnel' : '▶ Accendi il funnel'}</button></div>
     <div class="muted small" style="margin-top:6px">${F.on ? `Acceso dal ${esc(F.from)}: vale per chi attiva la prova da quel giorno (gli altri finiscono con le email di prima).` : 'Spento: chi è in prova riceve le email di prima.'}
@@ -1040,7 +1050,7 @@ root.addEventListener('click', async (e) => {
     }
     if (t.dataset.tab) {
       S.tab = t.dataset.tab;
-      if (S.tab === 'funnel') { S.funnel = null; render(); [S.funnel, S.conv] = await Promise.all([call('GET', '/api/admin/funnel'), call('GET', `/api/admin/conversions?days=${S.convDays || 30}`).catch(() => null)]); }
+      if (S.tab === 'funnel') { S.funnel = null; render(); [S.funnel, S.conv, S.leads] = await Promise.all([call('GET', '/api/admin/funnel'), call('GET', `/api/admin/conversions?days=${S.convDays || 30}`).catch(() => null), call('GET', '/api/admin/leads').catch(() => null)]); }
       if (S.tab === 'coaching') { S.coaching = null; render(); [S.coaching, S.apps] = await Promise.all([call('GET', '/api/admin/coaching'), call('GET', '/api/admin/applications').catch(() => null)]); }
       if (S.tab === 'kalos') { S.kalos = null; render(); S.kalos = await call('GET', '/api/admin/kalos'); }
       if (S.tab === 'email') { S.mail = null; render(); [S.mail, S.kalos] = await Promise.all([call('GET', '/api/admin/mail').catch(() => null), call('GET', '/api/admin/kalos').catch(() => ({ clients: [] }))]); }
@@ -1225,6 +1235,7 @@ root.addEventListener('click', async (e) => {
       case 'and-load': S.andT = await call('GET', '/api/admin/android-testers'); break;
       case 'and-copy': { const txt = S.andT.list.filter((x) => !x.added).map((x) => x.email).join(', '); try { await navigator.clipboard.writeText(txt); toast('Email copiate: incollale nell\'elenco della Play Console'); } catch { prompt('Copia le email:', txt); } return; }
       case 'and-sent': { const em = S.andT.list.filter((x) => !x.added).map((x) => x.email); if (!confirm(`Le hai aggiunte nella Play Console? Mando l'email coi link a ${em.length} persone.`)) return; const r = await call('POST', '/api/admin/android-testers/added', { emails: em }); S.andT.list = r.list; toast(`Email mandate: ${r.sent}`); break; }
+      case 'leads-copy': { const txt = S.leads.leads.filter((l) => !l.unsub).map((l) => l.email).join(', '); try { await navigator.clipboard.writeText(txt); toast('Email copiate'); } catch { prompt('Copia le email:', txt); } return; }
       case 'conv-days': S.convDays = Number(t.dataset.d); S.conv = await call('GET', `/api/admin/conversions?days=${S.convDays}`); break;
       case 'ap-f': S.apF = t.dataset.f; return render();
       case 'cg-save': { const v = (id) => document.getElementById(id)?.value.trim() || ''; S.settings = await call('PUT', '/api/admin/settings', { coachingMax: Math.max(0, Number(v('cg-max')) || 0), coachingOutside: Math.max(0, Number(v('cg-out')) || 0), coachingFreeShow: v('cg-show') === '' ? '' : Math.max(0, Number(v('cg-show')) || 0), coachingBookUrl: v('cg-book'), coachingReviews: document.getElementById('cg-revs')?.value || '', coachingPay: Object.fromEntries(['transform1', 'transform2', 'evolution1', 'evolution2'].map((k) => [k, v('cg-' + k)])) }); S.apps = await call('GET', '/api/admin/applications'); toast('Impostazioni del coaching salvate'); break; }

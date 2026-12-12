@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="it" translate="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="google" content="notranslate">
+<title>21 giorni di movimento · Challenge gratuita di Alessio Proietti</title>
+<meta name="description" content="La challenge gratuita di Alessio: una routine di mobilità da 5 minuti e mezzo al giorno, il video da seguire e il tracker per 21 giorni.">
+<meta property="og:title" content="21 giorni di movimento · Challenge gratuita">
+<meta property="og:description" content="5 minuti e mezzo al giorno per rimetterti in movimento. PDF, video e tracker gratis.">
+<meta property="og:image" content="/media/21giorni-mockup.webp">
+<meta name="theme-color" content="#0c0c0e">
+<link rel="icon" href="/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;700;800;900&display=swap">
+<style>
+/* Pagina per raccogliere le email con la challenge gratuita (www.un-member.com/21giorni): l'email va su app.un-member.com/api/leads */
+:root{--bg:#0c0c0e;--card:#16161a;--card2:#202026;--line:#2c2c34;--text:#f4f4f5;--muted:#a1a1aa;--accent:#ff7a00;--ink:#1a0c00}
+[hidden]{display:none!important}*{box-sizing:border-box}html,body{margin:0;overflow-x:hidden;background:var(--bg);color:var(--text);font-family:Montserrat,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+html{scroll-behavior:smooth}a{color:inherit;text-decoration:none}img{max-width:100%;display:block}
+.wrap{max-width:1060px;margin:0 auto;padding:0 18px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:58px;padding:0 24px;border:0;border-radius:16px;font:inherit;font-weight:900;text-transform:uppercase;letter-spacing:.5px;font-size:15px;background:var(--accent);color:var(--ink);cursor:pointer;box-shadow:0 10px 30px rgba(255,122,0,.28);width:100%}
+.btn:active{transform:scale(.98)}.btn:disabled{opacity:.6}.btn.ghost{background:var(--card2);color:var(--text);box-shadow:none}
+.pill{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.8px;padding:7px 12px;border-radius:99px;background:rgba(255,122,0,.14);color:var(--accent)}
+.h{font-weight:900;text-transform:uppercase;letter-spacing:-.5px;line-height:1.04;margin:0}.h em{font-style:normal;color:var(--accent)}
+.h2{font-size:clamp(26px,6vw,42px);margin:14px 0 12px}
+.muted{color:var(--muted)}section{padding:56px 0}
+.lead{font-size:17px;line-height:1.6;color:#d4d4d8;margin:0}
+.top{position:sticky;top:0;z-index:10;background:rgba(12,12,14,.86);backdrop-filter:blur(10px);border-bottom:1px solid #1d1d22}
+.top .wrap{display:flex;align-items:center;justify-content:space-between;height:60px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:900;letter-spacing:.5px}.logo svg{height:22px}
+.top .btn{min-height:40px;width:auto;padding:0 16px;font-size:12px;box-shadow:none}
+.hero{padding:28px 0 10px;background:radial-gradient(90% 60% at 80% 10%,rgba(255,122,0,.18),transparent 60%)}
+.hero .wrap{display:grid;gap:18px;align-items:center;grid-template-areas:'t' 'm' 'f'}.ht{grid-area:t}.hf{grid-area:f}.hero .mock{grid-area:m;max-width:330px;margin:0 auto}
+.hero h1{font-size:clamp(34px,9vw,66px);margin:14px 0 14px}
+.mock{max-width:520px;margin:0 auto;width:100%}
+.gets{list-style:none;padding:0;margin:0;display:grid;gap:10px}
+.gets li{display:flex;gap:12px;align-items:flex-start;font-size:15.5px;line-height:1.45;font-weight:600}
+.gets li:before{content:'✓';flex:0 0 26px;height:26px;border-radius:8px;display:grid;place-items:center;background:rgba(255,122,0,.16);color:var(--accent);font-weight:900;font-size:14px}
+.gets b{font-weight:800}
+/* modulo */
+.form{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:20px;margin-top:22px}
+.form .t{font-weight:900;text-transform:uppercase;font-size:15px;margin:0 0 12px}
+.f{margin-bottom:12px}.f label{display:block;font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.6px;color:var(--muted);margin-bottom:6px}
+.f input{width:100%;height:54px;border-radius:14px;border:1px solid var(--line);background:#0f0f12;color:var(--text);font:inherit;font-size:16px;padding:0 14px;outline:none}
+.f input:focus{border-color:var(--accent)}
+.ck{display:flex;gap:10px;align-items:flex-start;font-size:13px;line-height:1.45;color:#d4d4d8;margin:4px 0 14px;cursor:pointer}
+.ck input{margin-top:2px;width:18px;height:18px;accent-color:var(--accent);flex:none}
+.ck a{text-decoration:underline}
+.err{color:#f87171;font-size:13px;font-weight:700;min-height:18px;margin:0 0 8px}
+.note{font-size:12.5px;color:var(--muted);text-align:center;margin:10px 0 0}
+.hp{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
+.done{background:var(--card);border:1px solid var(--accent);border-radius:22px;padding:22px;margin-top:22px}
+.done h3{margin:0 0 6px;font-weight:900;text-transform:uppercase;font-size:20px}.done p{margin:0 0 14px;color:#d4d4d8;line-height:1.55}
+.done .btn+.btn{margin-top:10px}
+/* sezioni */
+.pains{display:grid;gap:10px;margin-top:22px}
+.pain{display:flex;gap:12px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:15px 16px;font-size:15px;line-height:1.5}
+.pain:before{content:'✕';flex:0 0 26px;height:26px;border-radius:8px;display:grid;place-items:center;background:#2a1414;color:#f87171;font-weight:900;font-size:13px}
+.grid{display:grid;gap:12px;margin-top:24px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:20px}
+.card h3{margin:0 0 6px;font-size:16px;font-weight:900;text-transform:uppercase}.card p{margin:0;color:var(--muted);line-height:1.55;font-size:15px}
+.card .n{font-size:13px;font-weight:900;color:var(--accent);letter-spacing:1px;margin-bottom:6px}
+.exs{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:22px}
+.ex{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;font-weight:800;font-size:14px;display:flex;gap:10px;align-items:baseline}
+.ex i{font-style:normal;color:var(--accent);font-weight:900;font-size:12px}
+.ex small{display:block;color:var(--muted);font-weight:700;font-size:11.5px;margin-top:2px}
+.me{display:grid;gap:22px;align-items:center}
+.me img{border-radius:22px;border:1px solid var(--line);width:100%;max-width:360px;aspect-ratio:4/5;object-fit:cover;object-position:top;margin:0 auto}
+.stats{display:flex;gap:10px;margin-top:18px}.stats div{flex:1;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;text-align:center}
+.stats b{display:block;font-size:24px;font-weight:900;color:var(--accent)}.stats span{font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase}
+.end{text-align:center;background:radial-gradient(80% 70% at 50% 0%,rgba(255,122,0,.16),transparent 70%)}
+.end .lead{margin:0 auto;max-width:560px}
+footer{border-top:1px solid #1d1d22;padding:26px 0 40px;font-size:13px;color:var(--muted)}
+footer .wrap{display:flex;flex-wrap:wrap;gap:14px;justify-content:space-between}footer a{text-decoration:underline}
+@media(min-width:860px){.hero .wrap{grid-template-columns:1.05fr .95fr;grid-template-areas:'t m' 'f m';align-items:start}.hero .mock{max-width:520px;align-self:center}.grid{grid-template-columns:repeat(3,1fr)}.exs{grid-template-columns:repeat(4,1fr)}.me{grid-template-columns:.8fr 1.2fr}.pains{grid-template-columns:1fr 1fr}.btn{width:auto}.form .btn{width:100%}}
+.plus{margin:14px 0 0;font-size:14px;color:#d4d4d8}.plus b{color:var(--accent)}
+.two{display:grid;gap:24px;align-items:center}.side{max-width:360px;width:100%;margin:0 auto;border-radius:16px;border:1px solid var(--line);transform:rotate(2deg);box-shadow:0 20px 50px rgba(0,0,0,.5)}
+.ico{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;font-size:22px;background:rgba(255,122,0,.12);margin-bottom:12px}
+.prod{display:flex;flex-direction:column;border-top:3px solid var(--accent)}.prod h3{font-size:19px}.prod .go{margin-top:14px;font-weight:900;color:var(--accent);text-transform:uppercase;font-size:13px;letter-spacing:.5px}
+.small{font-size:13px}
+@media(min-width:860px){.two{grid-template-columns:1.1fr .9fr}.grid.g2{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="logo" href="#"><svg viewBox="0 0 924 516"><path fill="#f4f4f5" d="M0 0H130V386H313V0H444V516H0Z M480 0H924V516H793V130H610V516H480Z"/></svg>UN-COACH</a>
+  <a class="btn" href="#form">Partecipa gratis</a>
+</div></header>
+
+<section class="hero"><div class="wrap">
+  <div class="ht">
+    <span class="pill">● 21 giorni di movimento · gratis</span>
+    <h1 class="h">Fai della mobilità<br><em>un'abitudine.</em></h1>
+    <p class="lead">La mia challenge gratuita di 21 giorni ti aiuta a muoverti ogni giorno, senza stravolgere la giornata. <b>Bastano 5 minuti e mezzo.</b></p>
+  </div>
+  <img class="mock" src="/media/21giorni-mockup.webp" alt="La guida della challenge e il video da seguire" width="900" height="750">
+  <div class="hf">
+    <ul class="gets">
+      <li><span><b>La tua routine quotidiana</b> di 5 minuti e mezzo</span></li>
+      <li><span><b>Il video da seguire</b>: il timer lo tengo io</span></li>
+      <li><span><b>Il tracker dei 21 giorni</b> per non mollare</span></li>
+    </ul>
+    <p class="plus">E se vuoi andare oltre: <b>7 giorni gratis</b> sulla mia app UN-MEMBER.</p>
+    <div id="form"></div>
+  </div>
+</div></section>
+
+<section><div class="wrap two">
+  <div>
+    <span class="pill">Il problema</span>
+    <h2 class="h h2">Perché finora <em>non ha funzionato</em></h2>
+    <p class="lead">Quante volte hai salvato esercizi e routine con l'idea di farli "da domani"? Poi la giornata si riempie, la routine è troppo lunga, non sai da dove partire e resta lì, nei salvati.</p>
+    <p class="lead" style="margin-top:14px">Il problema non è la voglia. È che manca un impegno <b>piccolo</b>, <b>chiaro</b> e <b>uguale ogni giorno</b>.</p>
+  </div>
+  <img class="side" src="/media/21giorni-tracker.webp" alt="Il tracker dei 21 giorni" loading="lazy" width="700" height="990">
+</div></section>
+
+<section style="padding-top:0"><div class="wrap">
+  <span class="pill">Perché funziona</span>
+  <h2 class="h h2">Semplice da iniziare, <em>facile da mantenere</em></h2>
+  <div class="grid">
+    <div class="card"><div class="ico">1️⃣</div><h3>Una sola routine</h3><p>Sempre la stessa per 21 giorni: non devi pensare a cosa fare, la impari e la migliori.</p></div>
+    <div class="card"><div class="ico">⏱️</div><h3>5 minuti e mezzo</h3><p>Ce la fai anche nei giorni pieni. Meglio 5 minuti oggi che un'ora "domani".</p></div>
+    <div class="card"><div class="ico">▶️</div><h3>Video da seguire</h3><p>Fai partire il video e segui me: tempi e cambi li gestisco io, come nella mia app.</p></div>
+    <div class="card"><div class="ico">✅</div><h3>Tracker dei 21 giorni</h3><p>Spunti ogni giorno fatto. Vedere la fila di spunte che cresce ti tiene dentro.</p></div>
+    <div class="card"><div class="ico">📏</div><h3>Test iniziale e finale</h3><p>Lo fai il primo e l'ultimo giorno: vedi da solo cosa è cambiato.</p></div>
+    <div class="card"><div class="ico">📄</div><h3>Tutto in un PDF</h3><p>Dopo l'iscrizione scarichi subito la guida e apri il video. Gratis.</p></div>
+  </div>
+</div></section>
+
+<section style="padding-top:0"><div class="wrap">
+  <span class="pill">E dopo?</span>
+  <h2 class="h h2">La challenge è il tuo inizio <em>con UN-COACH</em></h2>
+  <p class="lead">Muoverti meglio. Sentirti meglio. Diventare più forte. Quando i 21 giorni sono finiti, puoi continuare così:</p>
+  <div class="grid g2">
+    <a class="card prod" href="https://www.un-member.com/?utm_source=21giorni&utm_medium=lead&utm_campaign=21giorni"><h3>App UN-MEMBER</h3><p>Programmi con kettlebell, TRX e corpo libero, routine di mobilità, tutorial e community. Video, timer e voce per allenarti a casa o al parco.</p><span class="go">Prova gratis 7 giorni →</span></a>
+    <a class="card prod" href="https://www.un-member.com/coaching?utm_source=21giorni&utm_medium=lead&utm_campaign=21giorni"><h3>Coaching 1 a 1</h3><p>Un percorso costruito su di te, seguito da me passo passo, con check settimanali e videochiamate. Posti limitati.</p><span class="go">Scopri il coaching →</span></a>
+  </div>
+  <p class="muted small" style="margin-top:12px">L'app e il coaching sono a pagamento e separati dalla challenge, che resta gratis.</p>
+</div></section>
+
+<section style="padding-top:0"><div class="wrap me">
+  <img src="/img/coach.webp" alt="Alessio Proietti" width="320" height="480" loading="lazy">
+  <div>
+    <span class="pill">Chi sono</span>
+    <h2 class="h h2">Perché ho creato <em>questa challenge</em></h2>
+    <p class="lead">Sono Alessio, UN-COACH: coach di kettlebell e calisthenics. In questi anni ho visto tante persone forti ma rigide, o piene di buona volontà che mollano dopo una settimana. Questa challenge è il primo passo che farei fare a chiunque: piccolo, costante, ogni giorno.</p>
+    <div class="stats"><div><b>14+</b><span>anni da coach</span></div><div><b>100K+</b><span>follower</span></div></div>
+  </div>
+</div></section>
+
+<section class="end"><div class="wrap">
+  <h2 class="h h2">Pronto a fare della mobilità <em>un'abitudine?</em></h2>
+  <ul class="gets" style="max-width:520px;margin:18px auto 0;text-align:left">
+    <li><span><b>La tua routine quotidiana</b> di 5 minuti e mezzo</span></li>
+    <li><span><b>Il video da seguire</b>: il timer lo tengo io</span></li>
+    <li><span><b>Il tracker dei 21 giorni</b> per non mollare</span></li>
+  </ul>
+  <div style="max-width:520px;margin:0 auto;text-align:left" id="form2"></div>
+</div></section>
+
+<footer><div class="wrap"><span>© UN-COACH · Alessio Proietti</span><span><a href="https://app.un-member.com/privacy">Privacy</a></span></div></footer>
+
+<template id="tpl">
+  <form class="form" novalidate>
+    <p class="t">Ricevi la challenge gratis</p>
+    <div class="f"><label>Nome</label><input name="name" autocomplete="given-name" maxlength="60" required></div>
+    <div class="f"><label>Email</label><input name="email" type="email" inputmode="email" autocomplete="email" maxlength="120" required></div>
+    <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+    <label class="ck"><input type="checkbox" name="privacy"><span>Ho letto la <a href="https://app.un-member.com/privacy" target="_blank" rel="noopener">privacy</a> e accetto di ricevere le email di Alessio (UN-COACH). Ti cancelli quando vuoi con un clic.</span></label>
+    <p class="err"></p>
+    <button class="btn" type="submit">Voglio la challenge</button>
+    <p class="note">La challenge è completamente gratuita. Niente da comprare.</p>
+  </form>
+  <div class="done" hidden>
+    <h3>Daje, ci siamo! 🔥</h3>
+    <p>Ecco la tua challenge. Salva il PDF sul telefono e fai partire il video: il primo giorno è oggi.</p>
+    <a class="btn dl-pdf" href="/media/21-giorni-di-movimento.pdf" target="_blank" rel="noopener">Scarica il PDF</a>
+    <a class="btn ghost dl-vid" href="#" target="_blank" rel="noopener">▶ Guarda il video</a>
+  </div>
+</template>
+
+<script>
+(function () {
+  var APP = /^(app\.un-member\.com|un-member\.onrender\.com|localhost|127\.0\.0\.1)$/.test(location.hostname) ? '' : 'https://app.un-member.com';
+  var q = new URLSearchParams(location.search), src = {};
+  ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content'].forEach(function (k) { if (q.get(k)) src[k] = q.get(k); });
+  if (!src.utm_source && (q.get('fbclid') || q.get('ttclid'))) src.utm_source = q.get('ttclid') ? 'tiktok' : 'meta';
+  if (document.referrer && !/un-member\.com/.test(document.referrer)) src.referrer = document.referrer.slice(0, 120);
+  var SRC = src.utm_source || 'diretto';
+  // visita anonima, una volta per sessione
+  (function () { var b = JSON.stringify({ ev: 'lead_view', src: SRC });
+    try { if (sessionStorage.getItem('lv21')) return; sessionStorage.setItem('lv21', '1'); } catch (e) {}
+    try { if (!(navigator.sendBeacon && navigator.sendBeacon(APP + '/api/track', b))) fetch(APP + '/api/track', { method: 'POST', body: b, keepalive: true }); } catch (e) {} })();
+  var forms = [];
+  ['form', 'form2'].forEach(function (id) {
+    var host = document.getElementById(id); host.appendChild(document.getElementById('tpl').content.cloneNode(true));
+    var f = host.querySelector('form'), done = host.querySelector('.done'), err = f.querySelector('.err'), btn = f.querySelector('button');
+    done.querySelector('.dl-vid').href = 'https://app.un-member.com/v/21giorni?src=' + encodeURIComponent('lp-' + SRC);
+    forms.push({ f: f, done: done });
+    f.addEventListener('submit', function (e) {
+      e.preventDefault(); err.textContent = '';
+      var name = f.elements.name.value.trim(), email = f.elements.email.value.trim();
+      if (!name) return (err.textContent = 'Scrivi il tuo nome');
+      if (!/^\S+@\S+\.\S+$/.test(email)) return (err.textContent = 'Controlla l\'email');
+      if (!f.elements.privacy.checked) return (err.textContent = 'Serve il consenso per mandarti la challenge');
+      btn.disabled = true; btn.textContent = 'Un attimo…';
+      fetch(APP + '/api/leads', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ lead: '21giorni', name: name, email: email, privacy: true, website: f.elements.website.value, source: src }) })
+        .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || 'Errore'); return j; }); })
+        .then(function () {
+          forms.forEach(function (x) { x.f.hidden = true; x.done.hidden = false; });
+          done.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        })
+        .catch(function (x) { err.textContent = x.message || 'Qualcosa è andato storto, riprova'; btn.disabled = false; btn.textContent = 'Voglio la challenge'; });
+    });
+  });
+})();
+</script>
+</body>
+</html>

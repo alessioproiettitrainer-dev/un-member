@@ -10,3 +10,6 @@ cp public/icon-192.png landing-dist/
 mkdir -p landing-dist/link && cp landing/link.html landing-dist/link/index.html
 # personal coaching → www.un-member.com/coaching (la candidatura va su app.un-member.com)
 mkdir -p landing-dist/coaching && cp public/coaching.html landing-dist/coaching/index.html
+# challenge gratuita → www.un-member.com/21giorni (l'email va su app.un-member.com/api/leads)
+mkdir -p landing-dist/21giorni && cp public/21giorni.html landing-dist/21giorni/index.html
+cp public/media/21-giorni-di-movimento.pdf public/media/21giorni-mockup.webp public/media/21giorni-tracker.webp landing-dist/media/

@@ -320,7 +320,7 @@ app.get('/api/public/programs', (req, res) => {
     .map((p) => ({ title: p.title, subtitle: p.subtitle || '', category: p.category || 'kettlebell', equipment: p.equipment || [], level: p.level || '', weeks: p.weeks || 0, kind: p.kind || 'base', workouts: (p.workouts || []).length, cover: p.cover || '', levels: !!p.levelsOn })));
 });
 // contatori anonimi della landing (visite e click, per provenienza utm): nessun dato personale
-const TRACK_EV = ['landing_view', 'cta_click', 'plans_view', 'coaching_view', 'coaching_click', 'store_click'];
+const TRACK_EV = ['landing_view', 'cta_click', 'plans_view', 'coaching_view', 'coaching_click', 'store_click', 'lead_view'];
 const bump = (ev, src) => { const d = romeToday(), k = String(src || 'diretto').toLowerCase().replace(/[^\w.-]/g, '').slice(0, 40) || 'diretto'; db.stats ||= {}; const day = (db.stats[d] ||= {}); const e = (day[ev] ||= {}); e[k] = (e[k] || 0) + 1; statsDirty = true; };
 let statsDirty = false; setInterval(() => { if (statsDirty) { statsDirty = false; save(); } }, 60000);
 app.options('/api/track', (req, res) => { res.set({ 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'POST', 'Access-Control-Allow-Headers': 'Content-Type' }); res.status(204).end(); });
@@ -328,6 +328,29 @@ app.post('/api/track', express.text({ type: '*/*', limit: '2kb' }), (req, res) =
   res.set('Access-Control-Allow-Origin', '*'); let b = req.body; if (typeof b === 'string') try { b = JSON.parse(b); } catch { b = {}; }
   if (b && TRACK_EV.includes(b.ev) && !/bot|crawl|spider|preview/i.test(req.get('user-agent') || '')) bump(b.ev, b.src);
   res.status(204).end();
+});
+// email raccolte dalle pagine con un regalo (es. www.un-member.com/21giorni): nome, email, consenso, provenienza
+const LEADS = { '21giorni': '21 giorni di movimento' };
+const leadHits = new Map();
+app.options('/api/leads', (req, res) => { res.set({ 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'POST', 'Access-Control-Allow-Headers': 'Content-Type' }); res.status(204).end(); });
+app.post('/api/leads', (req, res) => {
+  res.set('Access-Control-Allow-Origin', '*');
+  const b = req.body || {};
+  if (b.website) return res.json({ ok: true }); // campo trappola per i bot
+  const ip = String(req.get('cf-connecting-ip') || req.get('x-forwarded-for') || req.ip).split(',')[0].trim(), now = Date.now();
+  const hits = (leadHits.get(ip) || []).filter((t) => now - t < 36e5);
+  if (hits.length >= 10) return res.status(429).json({ error: 'Troppe richieste, riprova più tardi' });
+  const lead = LEADS[b.lead] ? b.lead : '', name = String(b.name || '').trim().slice(0, 60), email = String(b.email || '').trim().toLowerCase().slice(0, 120);
+  if (!lead || !name || !/^\S+@\S+\.\S+$/.test(email)) return res.status(400).json({ error: 'Servono nome ed email' });
+  if (!b.privacy) return res.status(400).json({ error: 'Serve il consenso' });
+  hits.push(now); leadHits.set(ip, hits);
+  const src = b.source && typeof b.source === 'object' ? Object.fromEntries(['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'referrer'].map((k) => [k, String(b.source[k] || '').slice(0, 120)]).filter(([, v]) => v)) : {};
+  db.leads ||= [];
+  const old = db.leads.find((l) => l.email === email && l.lead === lead);
+  if (old) { old.again = new Date().toISOString(); old.name ||= name; }
+  else { db.leads.push({ id: newId(), at: new Date().toISOString(), lead, name, email, source: src, privacyAt: new Date().toISOString() }); bump('lead', src.utm_source || 'diretto'); }
+  save();
+  res.json({ ok: true });
 });
 // link ai video esterni (es. YouTube del PDF "21 giorni di movimento"): conta il click per provenienza e rimanda al video
 const VIDEO_LINKS = { '21giorni': 'https://youtu.be/L3oJdpfca-g' };
@@ -1650,9 +1673,14 @@ me.post('/event', (req, res) => {
 });
 // statistiche del funnel per il pannello: passi, coorti per settimana di inizio prova, motivi, ricavo mensile stimato
 // conversioni per provenienza (utm_source): visite e click dalla landing, iscrizioni, primo allenamento, prova finita, abbonati, rinnovi, disdette
+// email raccolte (pagina 21 giorni ecc.): chi è già iscritto all'app e chi si è cancellato dalle email
+admin.get('/leads', (req, res) => {
+  const users = new Set(db.users.map((u) => String(u.email || '').toLowerCase()));
+  res.json({ leads: (db.leads || []).slice().reverse().map((l) => ({ ...l, title: LEADS[l.lead] || l.lead, inApp: users.has(l.email), unsub: isUnsub(l.email) })) });
+});
 admin.get('/conversions', (req, res) => {
   const days = Math.min(365, Math.max(1, Number(req.query.days) || 30)), t = romeToday(), from = new Date(Date.parse(t) - (days - 1) * 864e5).toISOString().slice(0, 10);
-  const R = {}, row = (k) => (R[k] ||= { landing_view: 0, video_click: 0, coaching_view: 0, cta_click: 0, plans_view: 0, signup: 0, trial: 0, first_workout: 0, trial_end: 0, paid: 0, monthly: 0, annual: 0, renewed: 0, cancelled: 0 });
+  const R = {}, row = (k) => (R[k] ||= { lead_view: 0, lead: 0, landing_view: 0, video_click: 0, coaching_view: 0, cta_click: 0, plans_view: 0, signup: 0, trial: 0, first_workout: 0, trial_end: 0, paid: 0, monthly: 0, annual: 0, renewed: 0, cancelled: 0 });
   for (const [d, evs] of Object.entries(db.stats || {})) if (d >= from) for (const [ev, by] of Object.entries(evs)) for (const [src, n] of Object.entries(by)) if (ev in row('totale')) { row(src)[ev] += n; row('totale')[ev] += n; }
   const kalosOf = (u) => db.kalos?.clients?.[u.email] || Object.entries(db.kalosLinks || {}).map(([em, id]) => id === u.id && db.kalos?.clients?.[em]).find(Boolean);
   for (const u of db.users) {

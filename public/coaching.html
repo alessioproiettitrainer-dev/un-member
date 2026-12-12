@@ -376,6 +376,10 @@ footer{border-top:1px solid #1d1d22;padding:28px 0 40px;color:var(--muted);font-
 <script>
 (function () {
   var APP = /^(app\.un-member\.com|un-member\.onrender\.com|localhost|127\.0\.0\.1)$/.test(location.hostname) ? '' : 'https://app.un-member.com';
+  // visita anonima della pagina, per provenienza (utm_source), una volta per sessione
+  (function () { var s = new URLSearchParams(location.search).get('utm_source') || 'diretto', b = JSON.stringify({ ev: 'coaching_view', src: s });
+    try { if (sessionStorage.getItem('cv')) return; sessionStorage.setItem('cv', '1'); } catch (e) {}
+    try { if (!(navigator.sendBeacon && navigator.sendBeacon(APP + '/api/track', b))) fetch(APP + '/api/track', { method: 'POST', body: b, keepalive: true }); } catch (e) {} })();
   var esc = function (t) { return String(t || '').replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
   document.querySelectorAll('.applink,#privLink').forEach(function (a) { a.href = APP + '/privacy'; });
   document.getElementById('appLink').href = APP ? 'https://www.un-member.com/' : '/scopri.html';

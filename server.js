@@ -329,6 +329,13 @@ app.post('/api/track', express.text({ type: '*/*', limit: '2kb' }), (req, res) =
   if (b && TRACK_EV.includes(b.ev) && !/bot|crawl|spider|preview/i.test(req.get('user-agent') || '')) bump(b.ev, b.src);
   res.status(204).end();
 });
+// link ai video esterni (es. YouTube del PDF "21 giorni di movimento"): conta il click per provenienza e rimanda al video
+const VIDEO_LINKS = { '21giorni': 'https://youtu.be/L3oJdpfca-g' };
+app.get('/v/:k', (req, res) => {
+  const to = VIDEO_LINKS[req.params.k]; if (!to) return res.redirect(302, '/');
+  if (!/bot|crawl|spider|preview/i.test(req.get('user-agent') || '')) bump('video_click', req.query.src || 'diretto');
+  res.set('Cache-Control', 'no-store').redirect(302, to);
+});
 // ---- personal coaching: candidature dalla landing (www.un-member.com/coaching) -------------------------------------
 const COACH_PATHS = { transform: { title: 'TRANSFORM', weeks: 12 }, evolution: { title: 'EVOLUTION', weeks: 24 } };
 const premiumActive = () => db.users.filter((u) => u.coaching?.on && u.coaching.premium && (!u.coaching.end || u.coaching.end >= today())).length;
@@ -1645,7 +1652,7 @@ me.post('/event', (req, res) => {
 // conversioni per provenienza (utm_source): visite e click dalla landing, iscrizioni, primo allenamento, prova finita, abbonati, rinnovi, disdette
 admin.get('/conversions', (req, res) => {
   const days = Math.min(365, Math.max(1, Number(req.query.days) || 30)), t = romeToday(), from = new Date(Date.parse(t) - (days - 1) * 864e5).toISOString().slice(0, 10);
-  const R = {}, row = (k) => (R[k] ||= { landing_view: 0, cta_click: 0, plans_view: 0, signup: 0, trial: 0, first_workout: 0, trial_end: 0, paid: 0, monthly: 0, annual: 0, renewed: 0, cancelled: 0 });
+  const R = {}, row = (k) => (R[k] ||= { landing_view: 0, video_click: 0, coaching_view: 0, cta_click: 0, plans_view: 0, signup: 0, trial: 0, first_workout: 0, trial_end: 0, paid: 0, monthly: 0, annual: 0, renewed: 0, cancelled: 0 });
   for (const [d, evs] of Object.entries(db.stats || {})) if (d >= from) for (const [ev, by] of Object.entries(evs)) for (const [src, n] of Object.entries(by)) if (ev in row('totale')) { row(src)[ev] += n; row('totale')[ev] += n; }
   const kalosOf = (u) => db.kalos?.clients?.[u.email] || Object.entries(db.kalosLinks || {}).map(([em, id]) => id === u.id && db.kalos?.clients?.[em]).find(Boolean);
   for (const u of db.users) {

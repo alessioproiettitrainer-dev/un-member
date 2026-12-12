@@ -288,7 +288,7 @@ function dailyTable() {
 function convView() {
   const C = S.conv; if (!C) return '';
   const pc = (a, b) => (b ? Math.round((100 * a) / b) + '%' : '—');
-  const H = [['landing_view', 'Visite landing'], ['cta_click', 'Click "prova"'], ['signup', 'Iscritti'], ['first_workout', '1° allenamento'], ['trial_end', 'Prova finita'], ['paid', 'Abbonati'], ['monthly', 'Mensili'], ['annual', 'Annuali'], ['renewed', 'Rinnovi'], ['cancelled', 'Scaduti']];
+  const H = [['video_click', 'Video aperti'], ['landing_view', 'Visite landing'], ['coaching_view', 'Visite coaching'], ['cta_click', 'Click "prova"'], ['signup', 'Iscritti'], ['first_workout', '1° allenamento'], ['trial_end', 'Prova finita'], ['paid', 'Abbonati'], ['monthly', 'Mensili'], ['annual', 'Annuali'], ['renewed', 'Rinnovi'], ['cancelled', 'Scaduti']];
   return `<div class="card" style="max-width:1000px"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px"><div class="h2" style="margin:0">Conversioni per provenienza</div>
     <div class="row" style="gap:6px">${[7, 30, 90].map((d) => `<button class="sbtn ${C.days === d ? 'acc' : ''}" data-act="conv-days" data-d="${d}">${d} giorni</button>`).join('')}</div></div>
     <div class="muted small" style="margin:6px 0 10px">Iscritti dal ${new Date(C.from).toLocaleDateString('it-IT')}. Visite e click arrivano dalla landing (contatori anonimi, partiti il giorno della nuova landing). Abbonati = passati dalla prova al pagamento; mensile/annuale dal piano Kalos. Provenienza = utm_source del link.</div>

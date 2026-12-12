@@ -347,10 +347,37 @@ app.post('/api/leads', (req, res) => {
   const src = b.source && typeof b.source === 'object' ? Object.fromEntries(['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'referrer'].map((k) => [k, String(b.source[k] || '').slice(0, 120)]).filter(([, v]) => v)) : {};
   db.leads ||= [];
   const old = db.leads.find((l) => l.email === email && l.lead === lead);
+  let l = old;
   if (old) { old.again = new Date().toISOString(); old.name ||= name; }
-  else { db.leads.push({ id: newId(), at: new Date().toISOString(), lead, name, email, source: src, privacyAt: new Date().toISOString() }); bump('lead', src.utm_source || 'diretto'); }
+  else { l = { id: newId(), at: new Date().toISOString(), lead, name, email, source: src, privacyAt: new Date().toISOString() }; db.leads.push(l); bump('lead', src.utm_source || 'diretto'); }
   save();
+  // il regalo arriva SOLO per email (così l'indirizzo deve essere vero); se lo richiede di nuovo, al massimo una volta ogni 10 minuti
+  if (!db.bounced?.[email] && (!l.mailAt || now - Date.parse(l.mailAt) > 6e5) && mailer.configured() && canSendToday()) {
+    l.mailAt = new Date().toISOString();
+    sendOne({ to: email, ...leadMail(l) }).then(() => { delete l.mailErr; save(); }).catch((e) => { l.mailErr = String(e.message || e).slice(0, 120); save(); });
+  }
   res.json({ ok: true });
+});
+// email col regalo: link personali (aprirli = email confermata)
+const LEAD_FILES = { '21giorni': { pdf: 'https://www.un-member.com/media/21-giorni-di-movimento.pdf', video: 'https://youtu.be/L3oJdpfca-g' } };
+const leadLink = (l, what) => `${PUBLIC_URL}/dl/${l.id}/${fsig('dl' + l.id)}?to=${what}`;
+function leadMail(l) {
+  const n = mails.firstName(l.name), pdf = leadLink(l, 'pdf'), vid = leadLink(l, 'video');
+  const b = (href, t, main) => `<a href="${href}" style="background:${main ? '#ff7a00' : '#1a1a1a'};color:#ffffff;text-decoration:none;font-weight:bold;padding:13px 22px;border-radius:10px;display:inline-block;margin:0 8px 10px 0">${t}</a>`;
+  return {
+    subject: 'La tua challenge: 21 giorni di movimento 🔥',
+    body: `Ciao ${n}!\n\nEcco la tua challenge "21 giorni di movimento" 🔥\n\nNel PDF trovi la routine di 5 minuti e mezzo, gli esercizi spiegati e il tracker dei 21 giorni. Poi fai partire il video e segui me: il timer lo tengo io.\n\nScarica il PDF: ${pdf}\nGuarda il video: ${vid}\n\nIl primo giorno è oggi: fai la routine, metti la prima spunta sul tracker e rispondimi a questa email con un "fatto" 💪\n\nDaje,\nAlessio`,
+    htmlBody: `<div style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.6;color:#1a1a1a;max-width:560px"><p>Ciao ${escH(n)}!</p><p>Ecco la tua challenge <b>"21 giorni di movimento"</b> 🔥</p><p>Nel PDF trovi la routine di 5 minuti e mezzo, gli esercizi spiegati e il tracker dei 21 giorni. Poi fai partire il video e segui me: il timer lo tengo io.</p><p style="margin:22px 0 12px">${b(pdf, 'Scarica il PDF', true)}${b(vid, '▶ Guarda il video')}</p><p>Il primo giorno è oggi: fai la routine, metti la prima spunta sul tracker e rispondimi a questa email con un "fatto" 💪</p><p>Daje,<br>Alessio</p></div>`,
+  };
+}
+app.get('/dl/:id/:sig', (req, res) => {
+  const l = (db.leads || []).find((x) => x.id === req.params.id), F = l && LEAD_FILES[l.lead];
+  if (!F || req.params.sig !== fsig('dl' + l.id)) return res.redirect(302, 'https://www.un-member.com/');
+  const what = req.query.to === 'video' ? 'video' : 'pdf';
+  if (!l.confirmed) { l.confirmed = new Date().toISOString(); bump('lead_ok', l.source?.utm_source || 'diretto'); }
+  if (what === 'video') { l.video ||= new Date().toISOString(); bump('video_click', 'email'); }
+  save();
+  res.set('Cache-Control', 'no-store').redirect(302, F[what]);
 });
 // link ai video esterni (es. YouTube del PDF "21 giorni di movimento"): conta il click per provenienza e rimanda al video
 const VIDEO_LINKS = { '21giorni': 'https://youtu.be/L3oJdpfca-g' };
@@ -1680,7 +1707,7 @@ admin.get('/leads', (req, res) => {
 });
 admin.get('/conversions', (req, res) => {
   const days = Math.min(365, Math.max(1, Number(req.query.days) || 30)), t = romeToday(), from = new Date(Date.parse(t) - (days - 1) * 864e5).toISOString().slice(0, 10);
-  const R = {}, row = (k) => (R[k] ||= { lead_view: 0, lead: 0, landing_view: 0, video_click: 0, coaching_view: 0, cta_click: 0, plans_view: 0, signup: 0, trial: 0, first_workout: 0, trial_end: 0, paid: 0, monthly: 0, annual: 0, renewed: 0, cancelled: 0 });
+  const R = {}, row = (k) => (R[k] ||= { lead_view: 0, lead: 0, lead_ok: 0, landing_view: 0, video_click: 0, coaching_view: 0, cta_click: 0, plans_view: 0, signup: 0, trial: 0, first_workout: 0, trial_end: 0, paid: 0, monthly: 0, annual: 0, renewed: 0, cancelled: 0 });
   for (const [d, evs] of Object.entries(db.stats || {})) if (d >= from) for (const [ev, by] of Object.entries(evs)) for (const [src, n] of Object.entries(by)) if (ev in row('totale')) { row(src)[ev] += n; row('totale')[ev] += n; }
   const kalosOf = (u) => db.kalos?.clients?.[u.email] || Object.entries(db.kalosLinks || {}).map(([em, id]) => id === u.id && db.kalos?.clients?.[em]).find(Boolean);
   for (const u of db.users) {

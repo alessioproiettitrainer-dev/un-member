@@ -125,7 +125,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:14px;justify-content:space-between}
     <div class="card"><div class="ico">▶️</div><h3>Video da seguire</h3><p>Fai partire il video e segui me: tempi e cambi li gestisco io, come nella mia app.</p></div>
     <div class="card"><div class="ico">✅</div><h3>Tracker dei 21 giorni</h3><p>Spunti ogni giorno fatto. Vedere la fila di spunte che cresce ti tiene dentro.</p></div>
     <div class="card"><div class="ico">📏</div><h3>Test iniziale e finale</h3><p>Lo fai il primo e l'ultimo giorno: vedi da solo cosa è cambiato.</p></div>
-    <div class="card"><div class="ico">📄</div><h3>Tutto in un PDF</h3><p>Dopo l'iscrizione scarichi subito la guida e apri il video. Gratis.</p></div>
+    <div class="card"><div class="ico">📄</div><h3>Ti arriva per email</h3><p>Lasci nome ed email e ricevi subito la guida in PDF e il video. Gratis.</p></div>
   </div>
 </div></section>
 
@@ -164,7 +164,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:14px;justify-content:space-between}
 
 <template id="tpl">
   <form class="form" novalidate>
-    <p class="t">Ricevi la challenge gratis</p>
+    <p class="t">Ricevi la challenge gratis via email</p>
     <div class="f"><label>Nome</label><input name="name" autocomplete="given-name" maxlength="60" required></div>
     <div class="f"><label>Email</label><input name="email" type="email" inputmode="email" autocomplete="email" maxlength="120" required></div>
     <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
@@ -174,10 +174,9 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:14px;justify-content:space-between}
     <p class="note">La challenge è completamente gratuita. Niente da comprare.</p>
   </form>
   <div class="done" hidden>
-    <h3>Daje, ci siamo! 🔥</h3>
-    <p>Ecco la tua challenge. Salva il PDF sul telefono e fai partire il video: il primo giorno è oggi.</p>
-    <a class="btn dl-pdf" href="/media/21-giorni-di-movimento.pdf" target="_blank" rel="noopener">Scarica il PDF</a>
-    <a class="btn ghost dl-vid" href="#" target="_blank" rel="noopener">▶ Guarda il video</a>
+    <h3>Controlla la tua email 📩</h3>
+    <p>Ti ho appena mandato la challenge a <b class="to"></b>: dentro trovi il PDF e il video.</p>
+    <p class="small muted" style="margin:0">Non la vedi tra qualche minuto? Guarda in Spam o in Promozioni. Se l'email è sbagliata, <a href="#" class="again" style="text-decoration:underline">riscrivila qui</a>.</p>
   </div>
 </template>
 
@@ -197,7 +196,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:14px;justify-content:space-between}
   ['form', 'form2'].forEach(function (id) {
     var host = document.getElementById(id); host.appendChild(document.getElementById('tpl').content.cloneNode(true));
     var f = host.querySelector('form'), done = host.querySelector('.done'), err = f.querySelector('.err'), btn = f.querySelector('button');
-    done.querySelector('.dl-vid').href = 'https://app.un-member.com/v/21giorni?src=' + encodeURIComponent('lp-' + SRC);
+    done.querySelector('.again').addEventListener('click', function (e) { e.preventDefault(); forms.forEach(function (x) { x.f.hidden = false; x.done.hidden = true; x.f.querySelector('button').disabled = false; x.f.querySelector('button').textContent = 'Voglio la challenge'; }); f.elements.email.focus(); });
     forms.push({ f: f, done: done });
     f.addEventListener('submit', function (e) {
       e.preventDefault(); err.textContent = '';
@@ -209,7 +208,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:14px;justify-content:space-between}
       fetch(APP + '/api/leads', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ lead: '21giorni', name: name, email: email, privacy: true, website: f.elements.website.value, source: src }) })
         .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || 'Errore'); return j; }); })
         .then(function () {
-          forms.forEach(function (x) { x.f.hidden = true; x.done.hidden = false; });
+          forms.forEach(function (x) { x.f.hidden = true; x.done.hidden = false; x.done.querySelector('.to').textContent = email; });
           done.scrollIntoView({ behavior: 'smooth', block: 'center' });
         })
         .catch(function (x) { err.textContent = x.message || 'Qualcosa è andato storto, riprova'; btn.disabled = false; btn.textContent = 'Voglio la challenge'; });

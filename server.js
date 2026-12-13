@@ -121,6 +121,8 @@ function grantUntil(u, until, by) {
 const DEFAULT_NUTRITION = { kcal: '', p: 30, c: 40, f: 30, by: 'user', note: '' };
 
 const app = express();
+// risposte automatiche su Instagram (webhook prima di express.json: serve il corpo grezzo per la firma di Meta)
+const ig = require('./igbot')(app, { getDb: () => db, save: () => save(), bump: (...a) => bump(...a), appUrl: process.env.APP_URL || process.env.PUBLIC_URL || 'https://app.un-member.com', adminKey: ADMIN_KEY });
 app.use(express.json({ limit: '2mb' }));
 // video e miniature chiesti dal vecchio indirizzo (app degli store, icone salvate prima del dominio): li mandiamo su
 // app.un-member.com, dove Cloudflare ne tiene una copia → molto meno traffico pagato su Render (0,15 $/GB)
@@ -1091,6 +1093,7 @@ admin.use((req, res, next) => {
   next();
 });
 
+ig.admin(admin);
 admin.get('/ping', (req, res) => res.json({ ok: true, role: req.role, name: req.who }));
 // prima di pubblicare: chi ha l'app aperta adesso e chi si sta allenando (escluso il coach/Alessio)
 admin.get('/live', (req, res) => {

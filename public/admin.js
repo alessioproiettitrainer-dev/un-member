@@ -3,6 +3,8 @@ import { LEVEL_NAMES, BLOCK_TYPES, PHASE_TYPES, blockSummary, embedUrl, emomInte
 const root = document.getElementById('admin');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const uid = () => Math.random().toString(36).slice(2, 10);
+// il pannello sta su www.un-member.com/admin (sito della landing, si pubblica senza riavviare l'app): <base> punta all'app
+const APP = new URL(document.baseURI).origin;
 const lsGet = (k) => { try { return JSON.parse(localStorage.getItem(k)) || ''; } catch { return ''; } };
 let KEY = lsGet('adminKey');      // proprietario
 let TOKEN = lsGet('staffToken');  // delegato
@@ -519,7 +521,7 @@ function mailHtml(text, link, btn) {
 function emailView() {
   const m = S.mail;
   if (!m) return '<div class="panel muted">Carico…</div>';
-  const d = S.md ||= { subject: '', text: 'Ciao {nome}!\n\n', link: location.origin, btn: 'Apri l\'app', label: '' };
+  const d = S.md ||= { subject: '', text: 'Ciao {nome}!\n\n', link: APP, btn: 'Apri l\'app', label: '' };
   const rec = mailRecipients();
   const sample = rec[0]?.name || 'Marco';
   const fillPrev = (x) => String(x).replace(/\{nome\}/gi, sample);
@@ -707,7 +709,7 @@ function settingsView() {
       <div class="grid2"><div class="f"><label>Testo del tasto per abbonarsi</label><input type="text" data-set="shopLabel" value="${esc(st.shopLabel || '')}" placeholder="es. Fai il piano da 30 € al mese"></div>
         <div class="f"><label>Seconda app da scaricare (link, opzionale)</label><input type="text" data-set="extraAppUrl" value="${esc(st.extraAppUrl || '')}" placeholder="https://…"></div>
         <div class="f"><label>Testo del tasto seconda app</label><input type="text" data-set="extraAppLabel" value="${esc(st.extraAppLabel || '')}" placeholder="es. Scarica l'app per abbonamento e dieta"></div></div>
-      <div class="muted small" style="margin-bottom:6px">Link da mandare per la prova: <b>${esc(location.origin)}/#/prova</b> <button class="sbtn" data-act="copy-trial">Copia</button></div>
+      <div class="muted small" style="margin-bottom:6px">Link da mandare per la prova: <b>${esc(APP)}/#/prova</b> <button class="sbtn" data-act="copy-trial">Copia</button></div>
       <div class="muted small">In prova si vede una sola settimana di ogni programma (la settimana 1, o la settimana in corso nei cicli): le altre compaiono con il lucchetto. Si può fare una sola volta per email. Alla fine compare il tasto per abbonarsi.</div></div>
     <div class="f" style="border:1px solid var(--line);border-radius:12px;padding:12px"><label>Video di benvenuto</label>
       <div class="f"><label>Titolo della schermata</label><input type="text" data-set="welcomeTitle" value="${esc(st.welcomeTitle || '')}" placeholder="Guarda il video di benvenuto"></div>
@@ -1213,7 +1215,7 @@ root.addEventListener('click', async (e) => {
       }
       case 'welcome-rm': if (!confirm('Togliere il video di benvenuto?')) return; await call('PUT', '/api/admin/settings', { welcomeVideo: '' }); S.settings.welcomeVideo = ''; toast('Video tolto'); break;
       case 'plan-rm': if (!confirm('Eliminare questo piano?')) return; S.settings.plans.splice(Number(t.dataset.i), 1); break;
-      case 'copy-trial': { try { await navigator.clipboard.writeText(`${location.origin}/#/prova`); toast('Link copiato'); } catch { prompt('Copia il link:', `${location.origin}/#/prova`); } return; }
+      case 'copy-trial': { try { await navigator.clipboard.writeText(`${APP}/#/prova`); toast('Link copiato'); } catch { prompt('Copia il link:', `${APP}/#/prova`); } return; }
       case 'b-dup': {
         const { arr, i } = parentOf(path);
         arr.splice(i + 1, 0, JSON.parse(JSON.stringify(arr[i]), (k, v) => (k === 'id' ? uid() : v))); S.dirty = true; break;

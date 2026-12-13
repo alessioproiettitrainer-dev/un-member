@@ -3,6 +3,8 @@ import { LEVEL_NAMES, BLOCK_TYPES, PHASE_TYPES, blockSummary, embedUrl, emomInte
 const root = document.getElementById('admin');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const uid = () => Math.random().toString(36).slice(2, 10);
+// il pannello sta su www.un-member.com/admin (sito della landing, si pubblica senza riavviare l'app): <base> punta all'app
+const APP = new URL(document.baseURI).origin;
 const lsGet = (k) => { try { return JSON.parse(localStorage.getItem(k)) || ''; } catch { return ''; } };
 let KEY = lsGet('adminKey');      // proprietario
 let TOKEN = lsGet('staffToken');  // delegato
@@ -119,9 +121,9 @@ function exLadder(id) {
 function render() {
   root.innerHTML = `<div class="adm">
     <header><div class="h1">${esc(S.settings.appName || 'Admin')} <em style="color:var(--accent);font-style:normal">admin</em></div>
-      <div class="tabs">${(S.role === 'owner' ? [['programs', 'Programmi'], ['exercises', 'Esercizi & video'], ['tutorials', 'Tutorial'], ['board', 'Bacheca'], ['users', 'Membri'], ['funnel', 'Funnel'], ['coaching', 'Coaching'], ['moderation', `Moderazione${S.mod.reports.length ? ` (${S.mod.reports.length})` : ''}`], ['staff', 'Staff'], ['kalos', 'Kalos'], ['email', 'Email'], ['settings', 'Impostazioni']] : [['users', 'Membri'], ['moderation', `Moderazione${S.mod.reports.length ? ` (${S.mod.reports.length})` : ''}`]]).map(([k, l]) => `<button data-tab="${k}" class="${S.tab === k ? 'on' : ''}">${l}</button>`).join('')}</div>
+      <div class="tabs">${(S.role === 'owner' ? [['programs', 'Programmi'], ['exercises', 'Esercizi & video'], ['tutorials', 'Tutorial'], ['board', 'Bacheca'], ['users', 'Membri'], ['funnel', 'Funnel'], ['ig', 'Instagram'], ['coaching', 'Coaching'], ['moderation', `Moderazione${S.mod.reports.length ? ` (${S.mod.reports.length})` : ''}`], ['staff', 'Staff'], ['kalos', 'Kalos'], ['email', 'Email'], ['settings', 'Impostazioni']] : [['users', 'Membri'], ['moderation', `Moderazione${S.mod.reports.length ? ` (${S.mod.reports.length})` : ''}`]]).map(([k, l]) => `<button data-tab="${k}" class="${S.tab === k ? 'on' : ''}">${l}</button>`).join('')}</div>
       <span class="muted small">${esc(S.me)}</span><button class="sbtn" data-act="logout">Esci</button>${S.role === 'owner' ? '<a class="sbtn" href="/" target="_blank">Apri app ↗</a>' : ''}</header>
-    ${({ exercises: exercisesView, tutorials: tutorialsView, board: boardView, users: usersView, funnel: funnelView, coaching: coachingView, kalos: kalosView, email: emailView, moderation: moderationView, staff: staffView, settings: settingsView }[S.tab] || programsView)()}
+    ${({ exercises: exercisesView, tutorials: tutorialsView, board: boardView, users: usersView, funnel: funnelView, ig: igView, coaching: coachingView, kalos: kalosView, email: emailView, moderation: moderationView, staff: staffView, settings: settingsView }[S.tab] || programsView)()}
   </div>`;
   if (S.tab === 'moderation') loadModPhotos();
 }
@@ -282,6 +284,53 @@ function dailyTable() {
     <div style="overflow-x:auto"><table class="srct"><tr><th>Giorno</th>${cols.map((k) => `<th>${esc(k)}</th>`).join('')}<th>Totale</th></tr>
     ${days.map((d) => { const n = recent.filter((u) => u.joined === d).length; return `<tr><td>${new Date(d + 'T12:00').toLocaleDateString('it-IT', { weekday: 'short', day: 'numeric', month: 'short' })}</td>${cols.map((k) => `<td>${cell(d, k) || ''}</td>`).join('')}<td><b>${n || ''}</b></td></tr>`; }).join('')}
     <tr><td><b>Totale</b></td>${cols.map((k) => `<td><b>${tot[k]}</b></td>`).join('')}<td><b>${recent.length}</b></td></tr></table></div></details>`;
+}
+// ---- Instagram: risposte automatiche (il nostro "ManyChat", API ufficiale di Meta) ----------------------
+const IG_NEW = () => ({ id: uid(), name: 'Nuova regola', on: true, kw: '', comment: true, dm: true, story: false, anyStory: false, reply: 'Te l\'ho mandato in DM 🔥\nControlla i messaggi 💪\nFatto! Guarda nei DM', text: '', btn: 'Apri', url: '' });
+function igRulesFromForm() {
+  return [...root.querySelectorAll('[data-igrule]')].map((el) => { const r = { id: el.dataset.igrule }; for (const f of el.querySelectorAll('[data-igf]')) r[f.dataset.igf] = f.type === 'checkbox' ? f.checked : f.value; return r; });
+}
+function igView() {
+  const I = S.ig; if (!I) return '<div class="muted">Carico…</div>';
+  const d = (x) => new Date(x).toLocaleString('it-IT', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  const ok = I.hasToken && I.hasSecret && I.igId && !I.connErr;
+  const st = (id) => I.stats[id] || {};
+  return `<div class="card" style="max-width:1000px"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px"><div class="h2" style="margin:0">📸 Risposte automatiche Instagram</div>
+      <button class="sbtn ${I.on ? '' : 'acc'}" data-act="ig-toggle" ${ok ? '' : 'disabled'}>${I.on ? '⏸ Spegni' : '▶ Accendi'}</button></div>
+    <div class="muted small" style="margin:6px 0 10px">Come ManyChat, con l'API ufficiale di Meta. Chi commenta un post o un reel con la parola chiave riceve una risposta sotto il commento e un DM col bottone. Lo stesso vale per un DM o una risposta a una storia con la parola chiave. Ogni persona riceve al massimo un DM ogni 24 ore per regola.</div>
+    <div class="row" style="gap:18px;flex-wrap:wrap">
+      <div><div class="lbl2">Account</div><b>${I.username ? '@' + esc(I.username) : '—'}</b> ${ok ? '<span style="color:#4ade80">● collegato</span>' : '<span style="color:#f87171">● non collegato</span>'}</div>
+      <div><div class="lbl2">Token</div>${I.hasToken ? `✅ ${I.tokenAt ? 'rinnovato il ' + d(I.tokenAt) : ''}` : '❌ manca'}${I.tokenErr ? ` <span style="color:#f87171">${esc(I.tokenErr)}</span>` : ''}</div>
+      <div><div class="lbl2">Segreto dell'app</div>${I.hasSecret ? '✅' : '❌ manca'}</div></div>
+    ${I.connErr ? `<div style="color:#f87171;margin-top:8px">Errore di collegamento: ${esc(I.connErr)}</div>` : ''}
+    <details style="margin-top:12px" ${ok ? '' : 'open'}><summary><b>Collegamento con Meta</b></summary>
+      <div class="muted small" style="margin:8px 0">Nell'app su developers.facebook.com → Instagram → "Configura webhook": incolla questi due valori, poi iscriviti a <b>comments</b> e <b>messages</b>.</div>
+      <div class="lbl2">URL di callback</div><input readonly value="${esc(I.webhook)}" onclick="this.select()">
+      <div class="lbl2">Token di verifica</div><input readonly value="${esc(I.verifyToken)}" onclick="this.select()">
+      <div class="lbl2" style="margin-top:10px">Token d'accesso di Instagram (si incolla una volta, poi si rinnova da solo)</div><input id="ig-token" type="password" placeholder="${I.hasToken ? '•••••• già salvato (incolla per cambiarlo)' : 'IGAA…'}" autocomplete="off">
+      <div class="lbl2">Chiave segreta dell'app Instagram</div><input id="ig-secret" type="password" placeholder="${I.hasSecret ? '•••••• già salvata' : 'chiave segreta'}" autocomplete="off">
+      <div class="row" style="gap:8px;margin-top:8px"><button class="btn primary" data-act="ig-keys">Salva e collega</button>${I.hasToken ? '<button class="sbtn" data-act="ig-connect">Ricontrolla il collegamento</button>' : ''}</div>
+    </details></div>
+  <div class="card" style="max-width:1000px;margin-top:12px"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px"><div class="h2" style="margin:0">Regole</div>
+      <div class="row" style="gap:6px"><button class="sbtn" data-act="ig-add">+ Nuova regola</button><button class="btn primary" data-act="ig-save">Salva le regole</button></div></div>
+    <div class="muted small" style="margin:6px 0 10px">Parole chiave separate da virgola. Non contano maiuscole e accenti; vale come parola intera ("21" sì in "21!", no in "2100"). Risposte sotto il commento: una per riga, ne sceglie una a caso così non sembrano tutte uguali. <code>{nome}</code> = @nome di chi ha commentato. Al link si aggiungono da soli utm_source=instagram e utm_medium=comment/dm/story.</div>
+    ${I.rules.length ? '' : '<div class="muted small">Nessuna regola: premi "+ Nuova regola".</div>'}
+    ${I.rules.map((r) => `<div class="card" data-igrule="${esc(r.id)}" style="margin-top:10px;background:#141418">
+      <div class="row" style="gap:8px;flex-wrap:wrap;align-items:center"><label class="row" style="gap:4px"><input type="checkbox" data-igf="on" ${r.on ? 'checked' : ''}> attiva</label>
+        <input data-igf="name" value="${esc(r.name)}" placeholder="Nome (es. 21 giorni)" style="flex:1;min-width:160px">
+        <span class="small muted">30 gg: ${st(r.id).ig_comment || 0} commenti · ${st(r.id).ig_dm_in || 0} DM · <b>${st(r.id).ig_sent || 0} inviati</b> · <b>${st(r.id).ig_click || 0} click</b></span>
+        <button class="sbtn" data-act="ig-rm" data-id="${esc(r.id)}">🗑</button></div>
+      <div class="lbl2">Parole chiave</div><input data-igf="kw" style="width:100%" value="${esc(r.kw)}" placeholder="21, 21GIORNI, CHALLENGE">
+      <div class="row" style="gap:14px;flex-wrap:wrap;margin:6px 0"><label><input type="checkbox" data-igf="comment" ${r.comment ? 'checked' : ''}> nei commenti</label><label><input type="checkbox" data-igf="dm" ${r.dm ? 'checked' : ''}> nei DM</label><label><input type="checkbox" data-igf="story" ${r.story ? 'checked' : ''}> nelle risposte alle storie</label><label><input type="checkbox" data-igf="anyStory" ${r.anyStory ? 'checked' : ''}> qualsiasi risposta alle storie (anche senza parola)</label></div>
+      <div class="lbl2">Risposta pubblica sotto il commento (una per riga)</div><textarea data-igf="reply" rows="3">${esc(r.reply)}</textarea>
+      <div class="lbl2">Messaggio in DM</div><textarea data-igf="text" rows="4" placeholder="Ecco la tua challenge gratuita…">${esc(r.text)}</textarea>
+      <div class="row" style="gap:8px;flex-wrap:wrap"><div style="flex:1;min-width:140px"><div class="lbl2">Testo del bottone (max 20)</div><input data-igf="btn" style="width:100%" maxlength="20" value="${esc(r.btn)}"></div>
+        <div style="flex:3;min-width:220px"><div class="lbl2">Link (https://…)</div><input data-igf="url" style="width:100%" value="${esc(r.url)}" placeholder="https://www.un-member.com/21giorni"></div></div></div>`).join('')}
+    <div class="row" style="gap:6px;margin-top:12px;flex-wrap:wrap"><input id="ig-try" placeholder="Prova: scrivi un commento finto…" style="flex:1;min-width:200px"><select id="ig-where"><option value="comment">commento</option><option value="dm">DM</option><option value="story">risposta a storia</option></select><button class="sbtn" data-act="ig-test">Prova</button></div>
+    <div id="ig-tryout" class="small" style="margin-top:6px"></div></div>
+  <div class="card" style="max-width:1000px;margin-top:12px"><div class="h2" style="margin:0 0 8px">Ultime attività</div>
+    ${I.log.length ? `<div style="overflow-x:auto"><table class="tbl"><tr><th>Quando</th><th>Dove</th><th>Chi</th><th>Testo</th><th>Regola</th><th>Esito</th></tr>
+    ${I.log.map((l) => `<tr><td>${d(l.t)}</td><td>${esc(l.kind)}</td><td>${esc(l.user || '')}</td><td>${esc(l.text || '')}</td><td>${esc(l.rule || '')}</td><td>${l.ok ? '✅ inviato' : l.skip ? `⏭ ${esc(l.skip)}` : ''}${l.err ? ` <span style="color:#f87171">${esc(l.err)}</span>` : ''}</td></tr>`).join('')}</table></div>` : '<div class="muted small">Ancora niente.</div>'}</div>`;
 }
 // ---- funnel della prova: acceso/spento, passi, statistiche, testi modificabili ----------------------------
 // conversioni per provenienza: landing → click → iscrizione → primo allenamento → fine prova → abbonato (mensile/annuale) → rinnovo / disdetta
@@ -472,7 +521,7 @@ function mailHtml(text, link, btn) {
 function emailView() {
   const m = S.mail;
   if (!m) return '<div class="panel muted">Carico…</div>';
-  const d = S.md ||= { subject: '', text: 'Ciao {nome}!\n\n', link: location.origin, btn: 'Apri l\'app', label: '' };
+  const d = S.md ||= { subject: '', text: 'Ciao {nome}!\n\n', link: APP, btn: 'Apri l\'app', label: '' };
   const rec = mailRecipients();
   const sample = rec[0]?.name || 'Marco';
   const fillPrev = (x) => String(x).replace(/\{nome\}/gi, sample);
@@ -660,7 +709,7 @@ function settingsView() {
       <div class="grid2"><div class="f"><label>Testo del tasto per abbonarsi</label><input type="text" data-set="shopLabel" value="${esc(st.shopLabel || '')}" placeholder="es. Fai il piano da 30 € al mese"></div>
         <div class="f"><label>Seconda app da scaricare (link, opzionale)</label><input type="text" data-set="extraAppUrl" value="${esc(st.extraAppUrl || '')}" placeholder="https://…"></div>
         <div class="f"><label>Testo del tasto seconda app</label><input type="text" data-set="extraAppLabel" value="${esc(st.extraAppLabel || '')}" placeholder="es. Scarica l'app per abbonamento e dieta"></div></div>
-      <div class="muted small" style="margin-bottom:6px">Link da mandare per la prova: <b>${esc(location.origin)}/#/prova</b> <button class="sbtn" data-act="copy-trial">Copia</button></div>
+      <div class="muted small" style="margin-bottom:6px">Link da mandare per la prova: <b>${esc(APP)}/#/prova</b> <button class="sbtn" data-act="copy-trial">Copia</button></div>
       <div class="muted small">In prova si vede una sola settimana di ogni programma (la settimana 1, o la settimana in corso nei cicli): le altre compaiono con il lucchetto. Si può fare una sola volta per email. Alla fine compare il tasto per abbonarsi.</div></div>
     <div class="f" style="border:1px solid var(--line);border-radius:12px;padding:12px"><label>Video di benvenuto</label>
       <div class="f"><label>Titolo della schermata</label><input type="text" data-set="welcomeTitle" value="${esc(st.welcomeTitle || '')}" placeholder="Guarda il video di benvenuto"></div>
@@ -1051,6 +1100,7 @@ root.addEventListener('click', async (e) => {
     if (t.dataset.tab) {
       S.tab = t.dataset.tab;
       if (S.tab === 'funnel') { S.funnel = null; render(); [S.funnel, S.conv, S.leads] = await Promise.all([call('GET', '/api/admin/funnel'), call('GET', `/api/admin/conversions?days=${S.convDays || 30}`).catch(() => null), call('GET', '/api/admin/leads').catch(() => null)]); }
+      if (S.tab === 'ig') { S.ig = null; render(); S.ig = await call('GET', '/api/admin/igbot'); }
       if (S.tab === 'coaching') { S.coaching = null; render(); [S.coaching, S.apps] = await Promise.all([call('GET', '/api/admin/coaching'), call('GET', '/api/admin/applications').catch(() => null)]); }
       if (S.tab === 'kalos') { S.kalos = null; render(); S.kalos = await call('GET', '/api/admin/kalos'); }
       if (S.tab === 'email') { S.mail = null; render(); [S.mail, S.kalos] = await Promise.all([call('GET', '/api/admin/mail').catch(() => null), call('GET', '/api/admin/kalos').catch(() => ({ clients: [] }))]); }
@@ -1165,7 +1215,7 @@ root.addEventListener('click', async (e) => {
       }
       case 'welcome-rm': if (!confirm('Togliere il video di benvenuto?')) return; await call('PUT', '/api/admin/settings', { welcomeVideo: '' }); S.settings.welcomeVideo = ''; toast('Video tolto'); break;
       case 'plan-rm': if (!confirm('Eliminare questo piano?')) return; S.settings.plans.splice(Number(t.dataset.i), 1); break;
-      case 'copy-trial': { try { await navigator.clipboard.writeText(`${location.origin}/#/prova`); toast('Link copiato'); } catch { prompt('Copia il link:', `${location.origin}/#/prova`); } return; }
+      case 'copy-trial': { try { await navigator.clipboard.writeText(`${APP}/#/prova`); toast('Link copiato'); } catch { prompt('Copia il link:', `${APP}/#/prova`); } return; }
       case 'b-dup': {
         const { arr, i } = parentOf(path);
         arr.splice(i + 1, 0, JSON.parse(JSON.stringify(arr[i]), (k, v) => (k === 'id' ? uid() : v))); S.dirty = true; break;
@@ -1235,6 +1285,15 @@ root.addEventListener('click', async (e) => {
       case 'and-load': S.andT = await call('GET', '/api/admin/android-testers'); break;
       case 'and-copy': { const txt = S.andT.list.filter((x) => !x.added).map((x) => x.email).join(', '); try { await navigator.clipboard.writeText(txt); toast('Email copiate: incollale nell\'elenco della Play Console'); } catch { prompt('Copia le email:', txt); } return; }
       case 'and-sent': { const em = S.andT.list.filter((x) => !x.added).map((x) => x.email); if (!confirm(`Le hai aggiunte nella Play Console? Mando l'email coi link a ${em.length} persone.`)) return; const r = await call('POST', '/api/admin/android-testers/added', { emails: em }); S.andT.list = r.list; toast(`Email mandate: ${r.sent}`); break; }
+      case 'ig-add': S.ig.rules = [...igRulesFromForm(), IG_NEW()]; break;
+      case 'ig-rm': if (!confirm('Eliminare questa regola?')) return; S.ig.rules = igRulesFromForm().filter((r) => r.id !== t.dataset.id); break;
+      case 'ig-save': S.ig = await call('PUT', '/api/admin/igbot', { rules: igRulesFromForm() }); toast('Regole salvate'); break;
+      case 'ig-toggle': S.ig = await call('PUT', '/api/admin/igbot', { on: !S.ig.on, rules: igRulesFromForm() }); toast(S.ig.on ? 'Acceso' : 'Spento'); break;
+      case 'ig-keys': { const token = root.querySelector('#ig-token').value.trim(), secret = root.querySelector('#ig-secret').value.trim(); if (!token && !secret) return toast('Incolla token e/o chiave segreta', true);
+        S.ig = await call('PUT', '/api/admin/igbot', { token, secret, rules: igRulesFromForm() }); toast(S.ig.connErr ? 'Salvato, ma il collegamento non va' : 'Salvato', !!S.ig.connErr); break; }
+      case 'ig-connect': S.ig = await call('POST', '/api/admin/igbot/connect'); toast(S.ig.connErr ? 'Collegamento non riuscito' : 'Collegato', !!S.ig.connErr); break;
+      case 'ig-test': { const r = await call('POST', '/api/admin/igbot/test', { text: root.querySelector('#ig-try').value, where: root.querySelector('#ig-where').value }); const o = root.querySelector('#ig-tryout');
+        o.innerHTML = r.rule ? `Scatta <b>${esc(r.rule)}</b> (regole salvate).${r.reply ? `<br>Sotto il commento: “${esc(r.reply)}”` : ''}<br>DM: “${esc(r.text)}”${r.url ? `<br>Bottone <b>${esc(r.btn || '—')}</b> → ${esc(r.url)}` : ''}` : 'Nessuna regola attiva scatta con questo testo.'; return; }
       case 'leads-copy': { const txt = S.leads.leads.filter((l) => !l.unsub).map((l) => l.email).join(', '); try { await navigator.clipboard.writeText(txt); toast('Email copiate'); } catch { prompt('Copia le email:', txt); } return; }
       case 'conv-days': S.convDays = Number(t.dataset.d); S.conv = await call('GET', `/api/admin/conversions?days=${S.convDays}`); break;
       case 'ap-f': S.apF = t.dataset.f; return render();

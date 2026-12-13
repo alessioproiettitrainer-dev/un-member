@@ -121,6 +121,8 @@ function grantUntil(u, until, by) {
 const DEFAULT_NUTRITION = { kcal: '', p: 30, c: 40, f: 30, by: 'user', note: '' };
 
 const app = express();
+// risposte automatiche su Instagram (webhook prima di express.json: serve il corpo grezzo per la firma di Meta)
+const ig = require('./igbot')(app, { getDb: () => db, save: () => save(), bump: (...a) => bump(...a), appUrl: process.env.APP_URL || process.env.PUBLIC_URL || 'https://app.un-member.com', adminKey: ADMIN_KEY });
 app.use(express.json({ limit: '2mb' }));
 // video e miniature chiesti dal vecchio indirizzo (app degli store, icone salvate prima del dominio): li mandiamo su
 // app.un-member.com, dove Cloudflare ne tiene una copia → molto meno traffico pagato su Render (0,15 $/GB)
@@ -148,6 +150,14 @@ app.get('/thumbs/:name', (req, res) => {
 });
 // dominio: www.un-member.com e un-member.com aprono la landing; app.un-member.com (e il vecchio indirizzo onrender) l'app
 app.get('/', (req, res, next) => (/^(www\.)?un-member\.com$/i.test(req.hostname) ? res.sendFile(path.join(__dirname, 'public', 'scopri.html')) : next()));
+// pannello admin servito da www.un-member.com: può chiamare le API admin dell'app (auth con header, niente cookie)
+const ADMIN_ORIGINS = ['https://www.un-member.com', 'https://un-member.com'];
+app.use(['/api/admin', '/api/chatphotos'], (req, res, next) => {
+  if (!ADMIN_ORIGINS.includes(req.get('origin'))) return next();
+  res.set({ 'Access-Control-Allow-Origin': req.get('origin'), Vary: 'Origin', 'Access-Control-Allow-Headers': 'Content-Type, x-admin-key, x-staff-token', 'Access-Control-Allow-Methods': 'GET, POST, PUT, PATCH, DELETE', 'Access-Control-Max-Age': '86400' });
+  if (req.method === 'OPTIONS') return res.status(204).end();
+  next();
+});
 app.use(express.static(path.join(__dirname, 'public')));
 // riconoscimento dei movimenti per il Quality Test (gira sul telefono): libreria da node_modules, niente CDN esterni
 app.use('/vendor/mediapipe', express.static(path.join(__dirname, 'node_modules/@mediapipe/tasks-vision'), { maxAge: '30d' }));
@@ -1091,6 +1101,7 @@ admin.use((req, res, next) => {
   next();
 });
 
+ig.admin(admin);
 admin.get('/ping', (req, res) => res.json({ ok: true, role: req.role, name: req.who }));
 // prima di pubblicare: chi ha l'app aperta adesso e chi si sta allenando (escluso il coach/Alessio)
 admin.get('/live', (req, res) => {
@@ -2275,7 +2286,8 @@ app.get('/api/clips.zip', async (req, res) => {
 });
 
 app.use('/api/admin', admin);
-app.get('/admin', (req, res) => res.sendFile(path.join(__dirname, 'public', 'admin.html')));
+// il pannello vero sta su www.un-member.com/admin (sito della landing); in locale resta qui
+app.get(['/admin', '/admin.html'], (req, res) => (/un-member\.(com|onrender\.com)$/i.test(req.hostname) ? res.redirect(302, 'https://www.un-member.com/admin') : res.sendFile(path.join(__dirname, 'public', 'admin.html'))));
 
 app.listen(PORT, () => {
   console.log(`App su http://localhost:${PORT}  ·  admin su http://localhost:${PORT}/admin`);

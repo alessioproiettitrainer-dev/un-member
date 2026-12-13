@@ -71,7 +71,7 @@ let SETTINGS = { appName: 'UN-MEMBER', logo: '', tagline: '' };
 let ME = null;
 let meAt = 0; // quando ho chiesto /api/me l'ultima volta
 // accesso valido adesso: oltre a quello che dice il server, la prova scade a fine giornata anche se l'app è rimasta aperta
-const hasAccessNow = () => !!ME?.active && (ME.paid || !ME.trialUntil || ME.trialUntil >= todayIso());
+const hasAccessNow = () => !!ME?.active && (ME.paid || !!ME.coaching || !ME.trialUntil || ME.trialUntil >= todayIso()); // coaching: mai paywall anche se la vecchia prova è scaduta
 // "sono aperta" ogni minuto (e subito quando si torna nell'app): così prima di pubblicare si vede chi si sta allenando
 const ping = () => { if (ME?.id && ME.id !== 'admin-preview' && document.visibilityState === 'visible') fetch('/api/me/ping', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ workout: playerOpen(), ...devInfo() }) }).catch(() => {}); };
 // da dove entra: app iPhone / app Android / web app installata / browser, e il sistema del telefono

@@ -10,7 +10,7 @@ let KEY = lsGet('adminKey');      // proprietario
 let TOKEN = lsGet('staffToken');  // delegato
 const authHeaders = () => (KEY ? { 'x-admin-key': KEY } : TOKEN ? { 'x-staff-token': TOKEN } : {});
 
-const S = { tutorials: [], mod: { reports: [], general: [], banned: [] }, role: 'owner', me: '', staff: [], pending: {}, uq: '', uf: 'all', openU: {}, tab: 'programs', exercises: [], programs: [], tips: [], challenges: [], users: [], settings: {}, exId: null, progId: null, draft: null, openWk: {}, dirty: false };
+const S = { tutorials: [], mod: { reports: [], general: [], banned: [] }, role: 'owner', me: '', staff: [], pending: {}, uq: '', uf: 'all', openU: {}, tab: 'programs', exercises: [], programs: [], tips: [], challenges: [], users: [], settings: {}, exId: null, progId: null, draft: null, openWk: {}, openPh: {}, shutBl: {}, openDet: {}, setOpen: false, dirty: false };
 
 async function call(method, url, body) {
   const r = await fetch(url, { method, headers: { 'Content-Type': 'application/json', ...authHeaders() }, body: body ? JSON.stringify(body) : undefined });
@@ -118,12 +118,21 @@ function exLadder(id) {
   return out.map((x) => (x === id ? `<b style="color:var(--accent)">${esc(by.get(x).name)}</b>` : esc(by.get(x).name))).join(' → ');
 }
 
+// menu raggruppato: su computer è la barra laterale, sul telefono una riga che scorre
+const NAV = () => {
+  const mod = `Moderazione${S.mod.reports.length ? ` <b class="nbadge">${S.mod.reports.length}</b>` : ''}`;
+  if (S.role !== 'owner') return [['', [['users', '👥', 'Membri'], ['moderation', '🛡️', mod]]]];
+  return [['Contenuti', [['programs', '🏋️', 'Programmi'], ['exercises', '🎬', 'Esercizi & video'], ['tutorials', '🎓', 'Tutorial'], ['board', '📌', 'Bacheca']]],
+    ['Persone', [['users', '👥', 'Membri'], ['coaching', '🤝', 'Coaching'], ['moderation', '🛡️', mod], ['staff', '🧑‍💼', 'Staff']]],
+    ['Marketing', [['funnel', '📈', 'Funnel'], ['ig', '📸', 'Instagram'], ['email', '✉️', 'Email']]],
+    ['Sistema', [['kalos', '🔗', 'Kalos'], ['settings', '⚙️', 'Impostazioni']]]];
+};
 function render() {
   root.innerHTML = `<div class="adm">
-    <header><div class="h1">${esc(S.settings.appName || 'Admin')} <em style="color:var(--accent);font-style:normal">admin</em></div>
-      <div class="tabs">${(S.role === 'owner' ? [['programs', 'Programmi'], ['exercises', 'Esercizi & video'], ['tutorials', 'Tutorial'], ['board', 'Bacheca'], ['users', 'Membri'], ['funnel', 'Funnel'], ['ig', 'Instagram'], ['coaching', 'Coaching'], ['moderation', `Moderazione${S.mod.reports.length ? ` (${S.mod.reports.length})` : ''}`], ['staff', 'Staff'], ['kalos', 'Kalos'], ['email', 'Email'], ['settings', 'Impostazioni']] : [['users', 'Membri'], ['moderation', `Moderazione${S.mod.reports.length ? ` (${S.mod.reports.length})` : ''}`]]).map(([k, l]) => `<button data-tab="${k}" class="${S.tab === k ? 'on' : ''}">${l}</button>`).join('')}</div>
-      <span class="muted small">${esc(S.me)}</span><button class="sbtn" data-act="logout">Esci</button>${S.role === 'owner' ? '<a class="sbtn" href="/" target="_blank">Apri app ↗</a>' : ''}</header>
-    ${({ exercises: exercisesView, tutorials: tutorialsView, board: boardView, users: usersView, funnel: funnelView, ig: igView, coaching: coachingView, kalos: kalosView, email: emailView, moderation: moderationView, staff: staffView, settings: settingsView }[S.tab] || programsView)()}
+    <aside class="nav"><div class="nbrand">${esc(S.settings.appName || 'Admin')} <em>admin</em></div>
+      <div class="ngroups">${NAV().map(([g, list]) => `<div class="ngroup">${g ? `<div class="nlbl">${g}</div>` : ''}${list.map(([k, ic, l]) => `<button data-tab="${k}" class="${S.tab === k ? 'on' : ''}"><span class="nic">${ic}</span>${l}</button>`).join('')}</div>`).join('')}</div>
+      <div class="nfoot"><span class="muted small">${esc(S.me)}</span>${S.role === 'owner' ? '<a class="sbtn" href="/" target="_blank">Apri app ↗</a>' : ''}<button class="sbtn" data-act="logout">Esci</button></div></aside>
+    <main class="amain">${({ exercises: exercisesView, tutorials: tutorialsView, board: boardView, users: usersView, funnel: funnelView, ig: igView, coaching: coachingView, kalos: kalosView, email: emailView, moderation: moderationView, staff: staffView, settings: settingsView }[S.tab] || programsView)()}</main>
   </div>`;
   if (S.tab === 'moderation') loadModPhotos();
 }
@@ -815,7 +824,10 @@ function personalEditor(p) {
 function programEditor(p) {
   ensureCoachList();
   if (p.clientId) return personalEditor(p);
-  return `
+  const setOpen = S.setOpen || !(p.workouts || []).length;
+  return `<div class="ptitle"><div class="h2" style="margin:0">${esc(p.title || 'Nuovo programma')}</div><span class="pill ${p.published ? 'ok' : ''}">${p.published ? 'Pubblicato' : 'Bozza'}</span><span class="muted small">${(p.workouts || []).length} allenamenti</span></div>
+    <div class="psec"><div class="psec-hd" data-act="set-toggle"><span>${setOpen ? '▾' : '▸'}</span><b>⚙️ Impostazioni del programma</b><span class="muted small">titolo, descrizione, categoria, attrezzatura, copertina, pubblicazione</span></div>
+    ${setOpen ? `<div class="psec-bd">
     <div class="grid2"><div class="f"><label>Titolo</label><input type="text" data-b="title" value="${esc(p.title)}"></div>
       <div class="f"><label>Sottotitolo</label><input type="text" data-b="subtitle" value="${esc(p.subtitle)}"></div></div>
     <div class="grid2"><div class="f"><label>Livello</label><select data-b="level">${['Principiante', 'Intermedio', 'Intermedio/Avanzato', 'Avanzato'].map((l) => `<option ${p.level === l ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
@@ -837,7 +849,8 @@ function programEditor(p) {
     <label class="chk"><input type="checkbox" data-b="published" ${p.published ? 'checked' : ''}> Pubblicato (visibile agli utenti)</label>
     <label class="chk"><input type="checkbox" data-b="levelsOn" ${p.levelsOn ? 'checked' : ''}> Programma a livelli (${LEVEL_NAMES.join(' / ')}): ogni esercizio ha 4 varianti, il membro sceglie il livello per tutto il programma o esercizio per esercizio</label>
     ${S.coachList?.length ? `<div class="f" style="margin-top:8px"><label>Oppure: è una scheda per un cliente del coaching?</label><select data-b="clientId"><option value="">No, è un programma per tutti</option>${S.coachList.map((c) => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('')}</select><div class="muted small">Scegli il cliente e salva: diventa la sua scheda personale e la vede solo lui.</div></div>` : ''}
-    <div class="h2" style="margin-top:22px">Allenamenti</div>
+    </div>` : ''}</div>
+    <div class="row" style="margin-top:22px;align-items:center"><div class="h2" style="margin:0;flex:1">Allenamenti</div>${(p.workouts || []).some((w) => S.openWk[w.id]) ? '<button class="sbtn" data-act="w-closeall">Chiudi tutti</button>' : ''}</div>
     ${(p.workouts || []).map((w, wi) => workoutEditor(w, wi)).join('')}
     <button class="sbtn acc" data-act="w-add">+ Aggiungi allenamento</button>
     <div class="savebar"><button class="sbtn danger" data-act="p-del">Elimina programma</button><button class="sbtn" data-act="p-dup">Duplica programma</button><button class="btn primary" data-act="p-save">${S.dirty ? '● ' : ''}Salva programma</button></div>`;
@@ -854,6 +867,8 @@ function workoutEditor(w, wi) {
       <a class="sbtn ghost" href="/#/play/${S.draft.id}/${w.id}${KEY ? `?ak=${encodeURIComponent(KEY)}` : ''}" target="_blank">Anteprima ▶</a>
       <button class="sbtn ghost danger" data-act="w-del" data-wi="${wi}">✕</button></div>
     ${open ? `<div class="bd">
+      <div class="psec"><div class="psec-hd" data-act="det-toggle" data-wid="${w.id}"><span class="caret">${S.openDet[w.id] ? '▾' : '▸'}</span><b>📝 Titolo, settimana, descrizione e video</b>${S.openDet[w.id] ? '' : `<span class="muted small">${esc((w.description || 'nessuna descrizione').split('\n')[0].slice(0, 80))}</span>`}</div>
+      ${S.openDet[w.id] ? `<div class="psec-bd">
       <div class="grid2"><div class="f"><label>Titolo</label><input type="text" data-b="${P}.title" value="${esc(w.title)}"></div>
         <div class="f"><label>${stagesTxt(S.draft) ? 'Fase' : 'Settimana'}</label><input type="number" min="0" data-b="${P}.week" value="${esc(w.week)}"></div></div>
       <label class="chk"><input type="checkbox" data-b="${P}.optional" ${w.optional ? 'checked' : ''}> Opzionale (in "Oggi" vengono proposti prima gli allenamenti principali; nel programma ha l'etichetta "Opzionale")</label>
@@ -861,22 +876,27 @@ function workoutEditor(w, wi) {
         <div class="muted small">Scrivi pure lungo, anche andando a capo: nell'app si vede tutto sopra l'allenamento. Nell'elenco del programma si vede solo l'inizio.</div></div>
       <div class="f"><label>Video spiegazione (facoltativo, link YouTube)</label><input type="text" data-b="${P}.introUrl" value="${esc(w.introUrl || '')}" placeholder="https://youtu.be/…">
         <div class="muted small">Un video breve in cui spieghi l'allenamento: nell'app compare il riquadro "Guarda la spiegazione" con la copertina di YouTube. Meglio "non in elenco" su YouTube.</div></div>
-      ${(w.phases || []).map((ph, pi) => phaseEditor(ph, `${P}.phases.${pi}`)).join('')}
+      </div>` : ''}</div>
+      <div class="row" style="justify-content:flex-end;margin-top:8px"><button class="sbtn ghost" data-act="ph-all" data-wid="${w.id}" data-n="${(w.phases || []).length}">${(w.phases || []).every((ph, pi) => S.openPh[`${w.id}:${pi}`]) ? 'Chiudi tutte le fasi' : 'Apri tutte le fasi'}</button></div>
+      ${(w.phases || []).map((ph, pi) => phaseEditor(ph, `${P}.phases.${pi}`, `${w.id}:${pi}`)).join('')}
       <div class="row" style="margin-top:12px">${Object.entries(PHASE_TYPES).map(([k, v]) => `<button class="sbtn" data-act="ph-add" data-path="${P}" data-type="${k}">+ ${v}</button>`).join('')}</div>
     </div>` : ''}</div>`;
 }
 
-function phaseEditor(ph, P) {
-  return `<div class="phase"><div class="phd"><span class="pill accent">${esc(PHASE_TYPES[ph.type])}</span>
-      <input type="text" style="flex:1;min-width:140px" data-b="${P}.title" value="${esc(ph.title)}" placeholder="Nome fase">
-      ${mover(P)}</div>
-    ${(ph.blocks || []).map((b, bi) => blockEditor(b, `${P}.blocks.${bi}`)).join('')}
-    <div class="row" style="margin-top:10px">${Object.entries(BLOCK_TYPES).map(([k, v]) => `<button class="sbtn" data-act="b-add" data-path="${P}" data-type="${k}">+ ${v.split(' (')[0]}</button>`).join('')}</div></div>`;
+function phaseEditor(ph, P, key) {
+  const open = S.openPh[key], bl = ph.blocks || [];
+  const names = [...new Set(bl.flatMap((b) => (b.items || []).map((it) => S.exercises.find((e) => e.id === it.exerciseId)?.name).filter(Boolean)))];
+  const sum = `${bl.length} ${bl.length === 1 ? 'blocco' : 'blocchi'} · ~${Math.round(estimateSeconds({ phases: [ph] }) / 60)} min${names.length ? ` · ${names.slice(0, 4).join(', ')}${names.length > 4 ? '…' : ''}` : ''}`;
+  return `<div class="phase ${open ? 'open' : ''}"><div class="phd" data-act="ph-toggle" data-key="${key}"><span class="caret">${open ? '▾' : '▸'}</span><span class="pill accent">${esc(PHASE_TYPES[ph.type])}</span>
+      ${open ? `<input type="text" style="flex:1;min-width:140px" data-b="${P}.title" value="${esc(ph.title)}" placeholder="Nome fase">${mover(P)}` : `<b style="flex:1">${esc(ph.title || PHASE_TYPES[ph.type])}</b><span class="muted small phsum">${esc(sum)}</span>`}</div>
+    ${open ? `${bl.map((b, bi) => blockEditor(b, `${P}.blocks.${bi}`, `${key}:${bi}`)).join('')}
+    <div class="row" style="margin-top:10px">${Object.entries(BLOCK_TYPES).map(([k, v]) => `<button class="sbtn" data-act="b-add" data-path="${P}" data-type="${k}">+ ${v.split(' (')[0]}</button>`).join('')}</div>` : ''}</div>`;
 }
 
 const num = (P, key, val, label, ph = '') => `<div class="f"><label>${label}</label><input type="number" min="0" data-b="${P}.${key}" value="${esc(val ?? '')}" placeholder="${ph}"></div>`;
 
-function blockEditor(b, P) {
+function blockEditor(b, P, key = '') {
+  const shut = S.shutBl[key];
   const params = {
     emom: num(P, 'every', b.every, 'Ogni (secondi)', '60') + `<div class="f"><label>Round</label><input type="number" min="1" data-b="${P}.rounds" value="${esc(b.rounds || emomRounds(b))}">
         <div class="muted small">${emomRounds(b)} round × ${emomSlotCount(b)} ${emomSlotCount(b) === 1 ? 'intervallo' : 'intervalli'} = <b>${String(Math.round((emomIntervals(b) * (Number(b.every) || 60)) / 6) / 10).replace('.', ',')} min</b></div></div>`
@@ -899,7 +919,9 @@ function blockEditor(b, P) {
   if (b.type === 'rest') return `<div class="block pauseblock"><div class="bhd"><b>⏸ Pausa</b><span class="muted small">${esc(blockSummary(b))}</span><span style="flex:1"></span><button class="sbtn ghost" data-act="b-dup" data-path="${P}">⧉ Duplica</button>${mover(P)}</div>
     <div class="grid2">${params}</div><div class="muted small">Recupero tra il blocco sopra e quello sotto: il membro vede il conto alla rovescia e il primo esercizio del blocco che arriva.</div></div>`;
   const thirdCol = b.type === 'intervals' ? 'Lavoro (s) opz.' : b.type === 'emom' ? 'Stesso minuto · ladder' : '';
-  return `<div class="block"><div class="bhd"><b>${esc(BLOCK_TYPES[b.type])}</b><span class="muted small">${esc(blockSummary(b))}</span><span style="flex:1"></span><button class="sbtn ghost" data-act="b-dup" data-path="${P}" title="Duplica blocco">⧉ Duplica</button>${mover(P)}</div>
+  const hd = `<div class="bhd" data-act="bl-toggle" data-key="${key}"><span class="caret">${shut ? '▸' : '▾'}</span><b>${esc(b.title || BLOCK_TYPES[b.type])}</b><span class="muted small">${esc(blockSummary(b))}${shut ? ` · ${(b.items || []).length} esercizi` : ''}</span><span style="flex:1"></span><button class="sbtn ghost" data-act="b-dup" data-path="${P}" title="Duplica blocco">⧉ Duplica</button>${mover(P)}</div>`;
+  if (shut) return `<div class="block shut">${hd}</div>`;
+  return `<div class="block">${hd}
     <div class="grid2"><div class="f"><label>Titolo blocco</label><input type="text" data-b="${P}.title" value="${esc(b.title)}"></div>${params}${after}</div>
     <div class="f"><label>Note</label><input type="text" data-b="${P}.notes" value="${esc(b.notes)}" placeholder="es. Usa un peso che ti permetta tecnica perfetta"></div>
     ${b.type === 'emom' ? '<div class="muted small" style="margin:-4px 0 8px">Un esercizio per riga = round diversi (round 1, round 2…). Spunta "con sopra" per farli nello stesso round. Ladder: "+rip" accanto all\'esercizio = quante ripetizioni aggiunge a ogni giro (vale solo per lui); il campo sopra vale per tutti. Con "sale fino a metà" le ripetizioni salgono e poi tornano indietro (es. 10 round: 1-2-3-4-5-5-4-3-2-1).</div>' : ''}
@@ -921,8 +943,9 @@ function blockEditor(b, P) {
 }
 
 // programmi a livelli: sotto ogni esercizio le 4 varianti (vuoto = si usa il livello sotto); la famiglia (es. H) fa ricordare la scelta del membro
-const levelsEditor = (P, it) => `<div class="lvedit"><div class="f"><label>Famiglia</label><input type="text" data-b="${P}.fam" value="${esc(it.fam || '')}" placeholder="es. H"></div>
-  ${LEVEL_NAMES.map((n, i) => `<div class="f"><label>${i + 1} · ${n}</label>${exPick(`data-b="${P}.levels.${i}.exerciseId"`, it.levels?.[i]?.exerciseId || '', '— come sotto —')}<input type="text" data-b="${P}.levels.${i}.reps" value="${esc(it.levels?.[i]?.reps || '')}" placeholder="rip (vuoto = come sopra)"></div>`).join('')}</div>`;
+const lvNames = () => (S.draft?.levelNames?.length ? S.draft.levelNames : LEVEL_NAMES);
+const levelsEditor = (P, it) => `<div class="lvedit" style="--n:${lvNames().length}"><div class="f"><label>Famiglia</label><input type="text" data-b="${P}.fam" value="${esc(it.fam || '')}" placeholder="es. H"></div>
+  ${lvNames().map((n, i) => `<div class="f"><label>${i + 1} · ${n}</label>${exPick(`data-b="${P}.levels.${i}.exerciseId"`, it.levels?.[i]?.exerciseId || '', '— come sotto —')}<input type="text" data-b="${P}.levels.${i}.reps" value="${esc(it.levels?.[i]?.reps || '')}" placeholder="rip (vuoto = come sopra)"></div>`).join('')}</div>`;
 // al salvataggio l'esercizio "principale" diventa il livello 1, così le versioni vecchie dell'app vedono comunque qualcosa
 function syncLevels(p) {
   for (const w of p.workouts || []) for (const ph of w.phases || []) for (const b of ph.blocks || []) for (const it of b.items || []) {
@@ -1110,7 +1133,7 @@ root.addEventListener('click', async (e) => {
     if (t.dataset.ex) { S.exId = t.dataset.ex; render(); return window.scrollTo(0, 0); }
     if (t.dataset.prog) {
       if (S.dirty && !confirm('Ci sono modifiche non salvate. Continuare?')) return;
-      S.progId = t.dataset.prog; S.draft = structuredClone(S.programs.find((x) => x.id === S.progId)); S.dirty = false;
+      S.progId = t.dataset.prog; S.draft = structuredClone(S.programs.find((x) => x.id === S.progId)); S.dirty = false; S.setOpen = false;
       render(); return window.scrollTo(0, 0);
     }
     const act = t.dataset.act;
@@ -1145,6 +1168,12 @@ root.addEventListener('click', async (e) => {
         S.draft.workouts.push(w); S.openWk[w.id] = true; S.dirty = true; break;
       }
       case 'w-toggle': if (e.target.closest('button,a')) return; S.openWk[t.dataset.wid] = !S.openWk[t.dataset.wid]; break;
+      case 'w-closeall': S.openWk = {}; break;
+      case 'det-toggle': S.openDet[t.dataset.wid] = !S.openDet[t.dataset.wid]; break;
+      case 'set-toggle': S.setOpen = !(S.setOpen || !(S.draft.workouts || []).length); break;
+      case 'ph-toggle': if (e.target.closest('button,a,input,select')) return; S.openPh[t.dataset.key] = !S.openPh[t.dataset.key]; break;
+      case 'ph-all': { const n = Number(t.dataset.n), all = Array.from({ length: n }, (_, i) => S.openPh[`${t.dataset.wid}:${i}`]).every(Boolean); for (let i = 0; i < n; i++) S.openPh[`${t.dataset.wid}:${i}`] = !all; break; }
+      case 'bl-toggle': if (e.target.closest('button,a,input,select')) return; S.shutBl[t.dataset.key] = !S.shutBl[t.dataset.key]; break;
       case 'w-dup': {
         const src = S.draft.workouts[Number(t.dataset.wi)];
         const copy = JSON.parse(JSON.stringify(src), (k, v) => (k === 'id' ? uid() : v));
@@ -1157,7 +1186,7 @@ root.addEventListener('click', async (e) => {
         else { const j = act === 'w-up' ? i - 1 : i + 1; if (j < 0 || j >= arr.length) return; [arr[i], arr[j]] = [arr[j], arr[i]]; }
         S.dirty = true; break;
       }
-      case 'ph-add': getPath(S.draft, path).phases.push({ id: uid(), type: t.dataset.type, title: PHASE_TYPES[t.dataset.type], blocks: [] }); S.dirty = true; break;
+      case 'ph-add': { const w = getPath(S.draft, path); w.phases.push({ id: uid(), type: t.dataset.type, title: PHASE_TYPES[t.dataset.type], blocks: [] }); S.openPh[`${w.id}:${w.phases.length - 1}`] = true; S.dirty = true; break; }
       case 'b-add': {
         const defaults = { emom: { rounds: 10, every: 60 }, amrap: { cap: 12 }, fortime: { rounds: 3, cap: 0 }, intervals: { rounds: 3, work: 40, rest: 20, restRounds: 60 }, sets: { rounds: 3, rest: 60 }, ladder: { from: 1, to: 10, step: 1, rest: 0, updown: false }, video: { minutes: 20, url: '' }, rest: { seconds: 60 } }[t.dataset.type];
         getPath(S.draft, path).blocks.push({ id: uid(), type: t.dataset.type, title: '', notes: '', items: [], ...defaults }); S.dirty = true; break;

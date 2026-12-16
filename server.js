@@ -2287,7 +2287,7 @@ app.get('/api/clips.zip', async (req, res) => {
 });
 
 // UN-ACADEMY: corsi, community e live per trainer (academy.js)
-require('./academy')(app, admin, { getDb: () => db, save: () => save(), newId, currentUser, isCoach, today, hashPassword, startSession });
+require('./academy')(app, admin, { getDb: () => db, save: () => save(), newId, currentUser, isCoach, isOwner: (u) => crypto.createHash('sha256').update(String(u.email || '').toLowerCase()).digest('hex') === OWNER_HASH, today, hashPassword, startSession });
 app.use('/api/admin', admin);
 // il pannello vero sta su www.un-member.com/admin (sito della landing); in locale resta qui
 app.get(['/admin', '/admin.html'], (req, res) => (/un-member\.(com|onrender\.com)$/i.test(req.hostname) ? res.redirect(302, 'https://www.un-member.com/admin') : res.sendFile(path.join(__dirname, 'public', 'admin.html'))));

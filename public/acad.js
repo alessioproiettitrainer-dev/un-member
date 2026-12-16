@@ -44,7 +44,7 @@ function shell(body, cur) {
   return `<header><div class="in"><div class="top"><img src="/img/uncoach.webp" alt="UN-COACH"><a class="brand" href="#/">UN-<b>ACADEMY</b></a>
     ${me ? `<a class="av ${me.coach ? 'c' : ''}" href="#/profilo" title="${esc(me.name)}">${esc(ini(me.name))}</a>` : '<a class="btn" href="#/accedi">Accedi</a>'}</div>
     ${me?.access ? `<nav>${NAV.map(([k, l]) => `<a href="#/${k}" class="${cur === k ? 'on' : ''}">${l}</a>`).join('')}</nav>` : ''}</div></header>
-    <main class="in">${body}</main>`;
+    <main class="in">${me?.coach && !S.open ? '<div class="card sm" style="border-color:var(--acc);margin-bottom:14px"><b class="acc">Anteprima:</b> UN-ACADEMY è ancora chiusa, la vedi solo tu. La apri dal pannello → UN-ACADEMY → Piani.</div>' : ''}${body}</main>`;
 }
 
 // ---- pagine ----------------------------------------------------------------------
@@ -62,6 +62,7 @@ const STEPS = [['Studia', 'Hai un anno per seguire le aree, le classi e la progr
 const stepsHtml = () => `<div class="steps">${STEPS.map(([t, d], i) => `<div class="step"><div class="k">${i + 1}</div><div><h3>${t}</h3><div class="mut" style="font-size:15px">${d}</div></div></div>`).join('')}</div>`;
 
 function landing() {
+  if (!S.open) return shell(`<section class="hero"><div><h1>UN-<span class="acc">ACADEMY</span></h1><p class="mut" style="font-size:17px;max-width:560px">Allenamento non convenzionale per trainer e appassionati. Stiamo preparando tutto: apre a breve.</p>${S.me ? '<button class="lnk" data-act="logout">Esci</button>' : ''}</div><img src="/img/coach.webp" alt="Alessio, The Unconventional Coach"></section>`);
   return shell(`<section class="hero"><div><h1>UN-<span class="acc">ACADEMY</span></h1>
       <p class="mut" style="font-size:17px;max-width:560px">Allenamento non convenzionale per trainer e appassionati: kettlebell, clava, corde, Bulgarian bag, TRX, anelli e corpo libero. Classi, protocolli a tempo, programmazione e la filosofia Unconventional. Un anno di accesso, community, live con me e un esame per l'attestato.</p>
       <div style="display:flex;gap:10px;flex-wrap:wrap"><a class="btn" href="#/accedi">Entra</a><a class="btn gh" href="#piani-l">Come entrare</a></div></div>
@@ -153,7 +154,7 @@ async function go() {
   } catch (e) { toast(e.message, true); }
 }
 async function boot() {
-  try { const r = await api('GET', '/api/academy/me'); S.me = r.me; S.plans = r.plans; S.cats = r.cats; } catch {}
+  try { const r = await api('GET', '/api/academy/me'); S.me = r.me; S.plans = r.plans; S.cats = r.cats; S.open = r.open; } catch {}
   go();
 }
 addEventListener('hashchange', () => { go(); scrollTo(0, 0); });

@@ -6,7 +6,7 @@ const path = require('path');
 const CATS = ['Annunci', 'Domande tecniche', 'Carica il tuo video', 'Programmazione', 'Classi', 'Casi clienti'];
 const clip = (s, n) => String(s ?? '').trim().slice(0, n);
 
-module.exports = function academy(app, admin, { getDb, save, newId, currentUser, isCoach, today, hashPassword, startSession }) {
+module.exports = function academy(app, admin, { getDb, save, newId, currentUser, isCoach, isOwner, today, hashPassword, startSession }) {
   const A = () => {
     const db = getDb();
     const a = (db.academy ||= {});
@@ -15,9 +15,12 @@ module.exports = function academy(app, admin, { getDb, save, newId, currentUser,
     return a;
   };
   const addYear = (from, months = 12) => { const d = new Date(from + 'T12:00:00Z'); d.setUTCMonth(d.getUTCMonth() + months); return d.toISOString().slice(0, 10); };
-  const hasAcademy = (u) => !!u && (isCoach(u) || (!!u.academy?.until && u.academy.until >= today()));
-  const who = (id) => { const u = getDb().users.find((x) => x.id === id); return u ? { id: u.id, name: isCoach(u) ? 'Alessio · UN-COACH' : u.name, coach: isCoach(u) } : { id, name: 'Ex membro' }; };
-  const meOf = (u) => u && { id: u.id, name: u.name, email: u.email, coach: isCoach(u), access: hasAcademy(u), until: u.academy?.until || '', plan: u.academy?.plan || '' };
+  // finché l'Academy non è aperta (Pannello → UN-ACADEMY) la vedono solo Alessio (account coach o email personale)
+  const staff = (u) => !!u && (isCoach(u) || isOwner(u));
+  const isOpen = () => !!A().open;
+  const hasAcademy = (u) => !!u && (staff(u) || (isOpen() && !!u.academy?.until && u.academy.until >= today()));
+  const who = (id) => { const u = getDb().users.find((x) => x.id === id); return u ? { id: u.id, name: staff(u) ? 'Alessio · UN-COACH' : u.name, coach: staff(u) } : { id, name: 'Ex membro' }; };
+  const meOf = (u) => u && { id: u.id, name: u.name, email: u.email, coach: staff(u), access: hasAcademy(u), until: u.academy?.until || '', plan: u.academy?.plan || '' };
   // pre-attivazione: chi ha pagato ma non ha ancora l'account la riceve quando entra o si registra con quella email
   const applyPending = (u) => {
     const a = A(), p = a.pending[u.email];
@@ -48,13 +51,14 @@ module.exports = function academy(app, admin, { getDb, save, newId, currentUser,
   app.get('/academy', page);
 
   // ---- accesso ------------------------------------------------------------------
-  app.get('/api/academy/me', (req, res) => { const a = A(), u = user(req); res.json({ me: meOf(u), plans: a.plans, cats: CATS }); });
+  app.get('/api/academy/me', (req, res) => { const a = A(), u = user(req); res.json({ me: meOf(u), plans: a.plans, cats: CATS, open: isOpen() }); });
   // registrazione solo per chi è pre-attivato (ha pagato): niente prova dell'app, niente email automatiche dell'app
   app.post('/api/academy/register', (req, res) => {
     const db = getDb(), a = A(), b = req.body || {}, em = clip(b.email, 120).toLowerCase();
     if (!clip(b.name, 60) || !/^\S+@\S+\.\S+$/.test(em)) return res.status(400).json({ error: 'Inserisci nome ed email validi' });
     if (String(b.password || '').length < 6) return res.status(400).json({ error: 'La password deve avere almeno 6 caratteri' });
     if (db.users.some((u) => u.email === em)) return res.status(409).json({ error: 'Hai già un account con questa email (anche quello dell\'app UN-MEMBER vale): accedi con la tua password' });
+    if (!isOpen()) return res.status(403).json({ error: 'UN-ACADEMY apre a breve: ti scrivo io quando è pronta.' });
     if (!a.pending[em]) return res.status(403).json({ error: 'Questa email non risulta iscritta a UN-ACADEMY. Usa la stessa email con cui hai pagato, oppure scrivimi.' });
     const u = { id: newId(), name: clip(b.name, 60), email: em, password: hashPassword(String(b.password)), academyOnly: true, academyJoined: today(), history: [], weights: [], food: [], photos: [], challengeLogs: {}, accessUntil: '', accessLog: [], profile: {}, activeProgramId: '' };
     db.users.push(u); applyPending(u); startSession(res, u.id); save();
@@ -94,7 +98,7 @@ module.exports = function academy(app, admin, { getDb, save, newId, currentUser,
   });
   app.post('/api/academy/posts', need, (req, res) => {
     const b = req.body || {}, cat = CATS.includes(b.cat) ? b.cat : 'Domande tecniche';
-    if (cat === 'Annunci' && !isCoach(req.u)) return res.status(403).json({ error: 'Gli annunci li scrive solo il coach' });
+    if (cat === 'Annunci' && !staff(req.u)) return res.status(403).json({ error: 'Gli annunci li scrive solo il coach' });
     const text = clip(b.text, 5000);
     if (!text) return res.status(400).json({ error: 'Scrivi qualcosa' });
     const p = { id: newId(), userId: req.u.id, cat, title: clip(b.title, 140), text, link: /^https?:\/\//.test(b.link || '') ? clip(b.link, 300) : '', at: new Date().toISOString(), likes: [], comments: [] };
@@ -114,11 +118,11 @@ module.exports = function academy(app, admin, { getDb, save, newId, currentUser,
   });
   app.delete('/api/academy/posts/:id', need, (req, res) => {
     const p = findPost(req, res); if (!p) return;
-    if (p.userId !== req.u.id && !isCoach(req.u)) return res.status(403).json({ error: 'Non puoi cancellarlo' });
+    if (p.userId !== req.u.id && !staff(req.u)) return res.status(403).json({ error: 'Non puoi cancellarlo' });
     A().posts = A().posts.filter((x) => x !== p); save(); res.json({ ok: true });
   });
   app.post('/api/academy/posts/:id/pin', need, (req, res) => {
-    if (!isCoach(req.u)) return res.status(403).end();
+    if (!staff(req.u)) return res.status(403).end();
     const p = findPost(req, res); if (!p) return;
     p.pinned = !p.pinned; save(); res.json(postOut(p, req.u));
   });
@@ -127,13 +131,14 @@ module.exports = function academy(app, admin, { getDb, save, newId, currentUser,
   admin.get('/academy', (req, res) => {
     const db = getDb(), a = A();
     const members = db.users.filter((u) => u.academy?.until).map((u) => ({ id: u.id, name: u.name, email: u.email, until: u.academy.until, plan: u.academy.plan || 'academy', active: hasAcademy(u), done: Object.keys(u.academy.done || {}).length, onlyAcademy: !!u.academyOnly }));
-    res.json({ courses: a.courses.map(norm), lives: a.lives, plans: a.plans, pending: Object.entries(a.pending).map(([email, p]) => ({ email, ...p })), members, posts: a.posts.length });
+    res.json({ open: !!a.open, courses: a.courses.map(norm), lives: a.lives, plans: a.plans, pending: Object.entries(a.pending).map(([email, p]) => ({ email, ...p })), members, posts: a.posts.length });
   });
   admin.put('/academy', (req, res) => {
     const a = A(), b = req.body || {};
     if (Array.isArray(b.courses)) a.courses = b.courses.map((c) => ({ ...c, id: c.id || newId(), modules: (c.modules || []).map((m) => ({ ...m, id: m.id || newId(), lessons: (m.lessons || []).map((l) => ({ ...l, id: l.id || newId() })) })) }));
     if (Array.isArray(b.lives)) a.lives = b.lives.map((l) => ({ ...l, id: l.id || newId() }));
     if (b.plans && typeof b.plans === 'object') a.plans = b.plans;
+    if (typeof b.open === 'boolean') a.open = b.open;
     save(); res.json({ ok: true, courses: a.courses, lives: a.lives });
   });
   // accesso: per email. Se l'account c'è si attiva subito, altrimenti resta in attesa finché non si registra

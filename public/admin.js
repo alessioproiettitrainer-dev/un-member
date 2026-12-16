@@ -714,7 +714,8 @@ function academyView() {
     const pl = (k, t) => `<div class="panel" style="margin-bottom:12px"><div class="h2" style="margin-top:0">${t}</div><div class="grid2"><div class="f"><label>Prezzo (€)</label>${abIn(`plans.${k}.price`, A.plans[k]?.price, 'vuoto = "su richiesta"')}</div><div class="f"><label>Periodo</label>${abIn(`plans.${k}.period`, A.plans[k]?.period)}</div><div class="f"><label>Link di pagamento</label>${abIn(`plans.${k}.url`, A.plans[k]?.url, 'https://buy.stripe.com/…')}</div></div></div>`;
     body = `${pl('academy', 'Academy')}${pl('mentor', 'Academy + Mentorship')}<div class="muted small">Il pagamento resta fuori (link Stripe o PayPal): dopo il pagamento dai l'accesso da "Iscritti".</div>${save()}`;
   }
-  return `<div class="h2" style="margin-top:0">🏛️ UN-ACADEMY</div>${tabs}${body}`;
+  const gate = `<div class="panel" style="margin-bottom:14px;border:1px solid ${A.open ? 'var(--ok)' : 'var(--accent)'}"><label class="chk"><input type="checkbox" data-act="ac-open" ${A.open ? 'checked' : ''}> ${A.open ? 'UN-ACADEMY è <b>aperta</b>: gli iscritti entrano e chi apre il sito vede piani e presentazione.' : 'UN-ACADEMY è <b>chiusa</b>: la vedi solo tu (entra con il tuo account). Gli altri vedono "apre a breve".'}</label></div>`;
+  return `<div class="h2" style="margin-top:0">🏛️ UN-ACADEMY</div>${gate}${tabs}${body}`;
 }
 
 function staffView() {
@@ -1232,6 +1233,7 @@ root.addEventListener('click', async (e) => {
       case 'w-toggle': if (e.target.closest('button,a')) return; S.openWk[t.dataset.wid] = !S.openWk[t.dataset.wid]; break;
       case 'w-closeall': S.openWk = {}; break;
       case 'ac-sub': S.acSub = t.dataset.k; break;
+      case 'ac-open': { const on = t.checked; if (!confirm(on ? 'Aprire UN-ACADEMY a tutti gli iscritti?' : 'Chiudere UN-ACADEMY? La vedrai solo tu.')) { t.checked = !on; return; } await call('PUT', '/api/admin/academy', { open: on }); S.acad.open = on; toast(on ? 'Academy aperta' : 'Academy chiusa'); break; }
       case 'ac-copen': S.acCourse = t.dataset.id; break;
       case 'ac-cback': S.acCourse = null; break;
       case 'ac-cnew': { const c = { id: uid(), title: 'Nuovo corso', area: AC_AREAS[0], desc: '', icon: 'kb', color: AC_COLORS[0][0], order: S.acad.courses.length + 1, published: false, modules: [{ id: uid(), title: 'Modulo 1', lessons: [] }] }; S.acad.courses.push(c); S.acCourse = c.id; S.acDirty = true; break; }

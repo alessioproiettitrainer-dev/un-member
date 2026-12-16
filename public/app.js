@@ -10,6 +10,8 @@ const ls = {
   get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
 };
+// anteprima bozze dal pannello su www: la chiave arriva nell'hash (?ak=…), si salva e si toglie subito dall'indirizzo
+{ const m = location.hash.match(/[?&]ak=([^&]+)/); if (m) { ls.set('adminKey', decodeURIComponent(m[1])); history.replaceState(null, '', location.href.replace(/[?&]ak=[^&]+/, '')); } }
 const DAY = 864e5;
 // provenienza (link delle pubblicità: ?utm_source=meta&utm_content=reel6#/prova): vale la prima che porta dei dati
 // I parametri si cercano sia prima dell'hash (?utm_source=…#/prova) sia dopo (#/prova?utm_source=…, come li aggiunge Meta

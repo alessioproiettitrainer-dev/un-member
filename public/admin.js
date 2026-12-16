@@ -851,7 +851,7 @@ function workoutEditor(w, wi) {
       <span class="muted small">~${Math.round(estimateSeconds(w) / 60)} min</span>
       <button class="sbtn ghost" data-act="w-up" data-wi="${wi}">↑</button><button class="sbtn ghost" data-act="w-down" data-wi="${wi}">↓</button>
       <button class="sbtn ghost" data-act="w-dup" data-wi="${wi}">Duplica</button>
-      <a class="sbtn ghost" href="/#/play/${S.draft.id}/${w.id}" target="_blank">Anteprima ▶</a>
+      <a class="sbtn ghost" href="/#/play/${S.draft.id}/${w.id}${KEY ? `?ak=${encodeURIComponent(KEY)}` : ''}" target="_blank">Anteprima ▶</a>
       <button class="sbtn ghost danger" data-act="w-del" data-wi="${wi}">✕</button></div>
     ${open ? `<div class="bd">
       <div class="grid2"><div class="f"><label>Titolo</label><input type="text" data-b="${P}.title" value="${esc(w.title)}"></div>

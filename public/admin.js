@@ -123,6 +123,7 @@ const NAV = () => {
   const mod = `Moderazione${S.mod.reports.length ? ` <b class="nbadge">${S.mod.reports.length}</b>` : ''}`;
   if (S.role !== 'owner') return [['', [['users', '👥', 'Membri'], ['moderation', '🛡️', mod]]]];
   return [['Contenuti', [['programs', '🏋️', 'Programmi'], ['exercises', '🎬', 'Esercizi & video'], ['tutorials', '🎓', 'Tutorial'], ['board', '📌', 'Bacheca']]],
+    ['Academy', [['academy', '🏛️', 'UN-ACADEMY']]],
     ['Persone', [['users', '👥', 'Membri'], ['coaching', '🤝', 'Coaching'], ['moderation', '🛡️', mod], ['staff', '🧑‍💼', 'Staff']]],
     ['Marketing', [['funnel', '📈', 'Funnel'], ['ig', '📸', 'Instagram'], ['email', '✉️', 'Email']]],
     ['Sistema', [['kalos', '🔗', 'Kalos'], ['settings', '⚙️', 'Impostazioni']]]];
@@ -132,7 +133,7 @@ function render() {
     <aside class="nav"><div class="nbrand">${esc(S.settings.appName || 'Admin')} <em>admin</em></div>
       <div class="ngroups">${NAV().map(([g, list]) => `<div class="ngroup">${g ? `<div class="nlbl">${g}</div>` : ''}${list.map(([k, ic, l]) => `<button data-tab="${k}" class="${S.tab === k ? 'on' : ''}"><span class="nic">${ic}</span>${l}</button>`).join('')}</div>`).join('')}</div>
       <div class="nfoot"><span class="muted small">${esc(S.me)}</span>${S.role === 'owner' ? '<a class="sbtn" href="/" target="_blank">Apri app ↗</a>' : ''}<button class="sbtn" data-act="logout">Esci</button></div></aside>
-    <main class="amain">${({ exercises: exercisesView, tutorials: tutorialsView, board: boardView, users: usersView, funnel: funnelView, ig: igView, coaching: coachingView, kalos: kalosView, email: emailView, moderation: moderationView, staff: staffView, settings: settingsView }[S.tab] || programsView)()}</main>
+    <main class="amain">${({ academy: academyView, exercises: exercisesView, tutorials: tutorialsView, board: boardView, users: usersView, funnel: funnelView, ig: igView, coaching: coachingView, kalos: kalosView, email: emailView, moderation: moderationView, staff: staffView, settings: settingsView }[S.tab] || programsView)()}</main>
   </div>`;
   if (S.tab === 'moderation') loadModPhotos();
 }
@@ -658,6 +659,64 @@ function moderationView() {
     </div></div>`;
 }
 
+// ---- UN-ACADEMY: corsi (moduli e lezioni), live, iscritti con accesso di un anno, piani ----
+const AC_ICONS = [['kb', 'Kettlebell'], ['club', 'Clava'], ['rope', 'Corde'], ['bag', 'Bulgarian bag'], ['trx', 'TRX / anelli'], ['bw', 'Corpo libero'], ['warm', 'Classi'], ['prot', 'Protocolli'], ['prog', 'Programmazione'], ['phil', 'Filosofia']];
+const AC_COLORS = [['#ff7a00,#a33d00', 'Arancione'], ['#5b4bd6,#231a63', 'Viola'], ['#0f8b8d,#063c3d', 'Verde acqua'], ['#b23a48,#4a1219', 'Rosso'], ['#3a6ea5,#14263b', 'Blu'], ['#444,#151515', 'Grigio'], ['#2f7d4f,#0f2a1b', 'Verde'], ['#c9861a,#4d3005', 'Oro'], ['#ff7a00,#26262d', 'Arancione scuro']];
+const AC_AREAS = ['Attrezzi', 'Classi, protocolli e programmazione', 'Filosofia e metodo'];
+const ACADEMY_URL = 'https://academy.un-member.com';
+const abIn = (path, val, ph = '', type = 'text') => `<input type="${type}" data-ab="${path}" value="${esc(val ?? '')}" placeholder="${esc(ph)}">`;
+const acMover = (P) => `<button class="sbtn ghost" data-act="ac-mv" data-dir="-1" data-path="${P}">↑</button><button class="sbtn ghost" data-act="ac-mv" data-dir="1" data-path="${P}">↓</button><button class="sbtn ghost danger" data-act="ac-rm" data-path="${P}">✕</button>`;
+function academyView() {
+  const A = S.acad;
+  if (!A) return '<div class="panel muted">Carico l\'Academy…</div>';
+  const sub = S.acSub || 'corsi';
+  const tabs = `<div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:14px">${[['corsi', '📚 Corsi'], ['live', '🔴 Live'], ['iscritti', `👥 Iscritti (${A.members.filter((m) => m.active).length})`], ['piani', '💶 Piani']].map(([k, l]) => `<button class="sbtn ${sub === k ? 'acc' : ''}" data-act="ac-sub" data-k="${k}">${l}</button>`).join('')}
+    <span style="flex:1"></span><a class="sbtn" href="${ACADEMY_URL}" target="_blank">Apri UN-ACADEMY ↗</a></div>`;
+  const save = (txt = 'Salva') => `<div class="savebar"><button class="btn primary" data-act="ac-save">${S.acDirty ? '● ' : ''}${txt}</button></div>`;
+  let body = '';
+  if (sub === 'corsi') {
+    const ci = A.courses.findIndex((c) => c.id === S.acCourse), c = A.courses[ci];
+    body = `<div class="cols ${c ? 'has-sel' : ''}"><div class="side"><button class="btn primary add" data-act="ac-cnew">+ Nuovo corso</button>
+      ${AC_AREAS.concat([...new Set(A.courses.map((x) => x.area))].filter((a) => a && !AC_AREAS.includes(a))).map((ar) => { const l = A.courses.filter((x) => (x.area || AC_AREAS[0]) === ar); return l.length ? `<div class="lbl2" style="margin:12px 4px 6px">${esc(ar)}</div>${l.map((x) => `<button class="it ${x.id === S.acCourse ? 'on' : ''}" data-act="ac-copen" data-id="${x.id}"><div><div style="font-weight:800">${esc(x.title)}</div><div class="meta">${x.published ? '● Pubblicato' : '○ Bozza'} · ${(x.modules || []).length} moduli · ${(x.modules || []).reduce((n, m) => n + (m.lessons || []).length, 0)} lezioni</div></div></button>`).join('')}` : ''; }).join('')}
+      ${A.courses.length ? '' : '<div class="muted small" style="padding:8px">Nessun corso ancora.</div>'}</div>
+      <div class="panel">${c ? `<button class="sbtn mback" data-act="ac-cback">‹ Torna all'elenco</button>
+        <div class="ptitle"><div class="h2" style="margin:0">${esc(c.title)}</div><span class="pill ${c.published ? 'ok' : ''}">${c.published ? 'Pubblicato' : 'Bozza'}</span></div>
+        <div class="grid2"><div class="f"><label>Titolo</label>${abIn(`courses.${ci}.title`, c.title)}</div>
+          <div class="f"><label>Area</label><input type="text" list="acareas" data-ab="courses.${ci}.area" value="${esc(c.area || '')}"><datalist id="acareas">${AC_AREAS.map((a) => `<option value="${esc(a)}">`).join('')}</datalist></div>
+          <div class="f"><label>Disegno copertina</label><select data-ab="courses.${ci}.icon">${AC_ICONS.map(([v, l]) => `<option value="${v}" ${c.icon === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
+          <div class="f"><label>Colore copertina</label><select data-ab="courses.${ci}.color">${AC_COLORS.map(([v, l]) => `<option value="${v}" ${c.color === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
+          <div class="f"><label>Ordine (più basso = prima)</label>${abIn(`courses.${ci}.order`, c.order, '1', 'number')}</div></div>
+        <div class="f"><label>Descrizione breve</label><textarea data-ab="courses.${ci}.desc" rows="2">${esc(c.desc || '')}</textarea></div>
+        <label class="chk"><input type="checkbox" data-ab="courses.${ci}.published" ${c.published ? 'checked' : ''}> Pubblicato (lo vedono gli iscritti)</label>
+        <div class="row" style="margin-top:22px;align-items:center"><div class="h2" style="margin:0;flex:1">Moduli e lezioni</div></div>
+        <div class="muted small" style="margin-bottom:8px">Il video della lezione: link di YouTube (meglio "non in elenco"), Vimeo o Google Drive.</div>
+        ${(c.modules || []).map((m, mi) => { const P = `courses.${ci}.modules.${mi}`, open = S.acOpen?.[m.id] ?? true; return `<div class="phase ${open ? 'open' : ''}"><div class="phd" data-act="ac-mtoggle" data-id="${m.id}"><span class="caret">${open ? '▾' : '▸'}</span><span class="pill accent">Modulo ${mi + 1}</span>
+            ${open ? `<input type="text" style="flex:1;min-width:140px" data-ab="${P}.title" value="${esc(m.title)}" placeholder="Nome del modulo">${acMover(P)}` : `<b style="flex:1">${esc(m.title)}</b><span class="muted small">${(m.lessons || []).length} lezioni</span>`}</div>
+          ${open ? `${(m.lessons || []).map((l, li) => { const L = `${P}.lessons.${li}`; return `<div class="block"><div class="bhd"><b>Lezione ${li + 1}</b><span style="flex:1"></span>${acMover(L)}</div>
+            <div class="grid2"><div class="f"><label>Titolo</label>${abIn(`${L}.title`, l.title)}</div><div class="f"><label>Video (link)</label>${abIn(`${L}.video`, l.video, 'https://youtu.be/…')}</div><div class="f"><label>Minuti</label>${abIn(`${L}.min`, l.min, 'es. 12')}</div></div>
+            <div class="f"><label>Testo della lezione</label><textarea data-ab="${L}.text" rows="3" placeholder="Punti chiave, progressioni, errori comuni…">${esc(l.text || '')}</textarea></div></div>`; }).join('')}
+          <button class="sbtn" style="margin-top:8px" data-act="ac-ladd" data-path="${P}">+ Lezione</button>` : ''}</div>`; }).join('')}
+        <button class="sbtn acc" style="margin-top:10px" data-act="ac-madd" data-path="courses.${ci}">+ Modulo</button>
+        <div class="savebar"><button class="sbtn danger" data-act="ac-rm" data-path="courses.${ci}">Elimina corso</button><button class="btn primary" data-act="ac-save">${S.acDirty ? '● ' : ''}Salva</button></div>`
+      : '<div class="muted">Scegli un corso o creane uno nuovo. Struttura: corso → moduli → lezioni (video + testo).</div>'}</div></div>`;
+  } else if (sub === 'live') {
+    body = `<div class="panel"><div class="muted small" style="margin-bottom:10px">Le live si fanno su YouTube (in diretta "non in elenco") o Zoom: metti il link e gli iscritti lo trovano in Live e nella Community. Dopo 3 ore dall'inizio spariscono: la registrazione mettila come lezione in un corso.</div>
+      ${A.lives.map((l, i) => `<div class="block"><div class="bhd"><b>${esc(l.title || 'Live')}</b><span style="flex:1"></span>${acMover(`lives.${i}`)}</div><div class="grid2"><div class="f"><label>Titolo</label>${abIn(`lives.${i}.title`, l.title)}</div><div class="f"><label>Giorno e ora</label><input type="datetime-local" data-ab-at="${i}" value="${esc(l.at ? new Date(l.at).toLocaleString('sv-SE').slice(0, 16).replace(' ', 'T') : '')}"></div><div class="f"><label>Link (YouTube o Zoom)</label>${abIn(`lives.${i}.url`, l.url, 'https://…')}</div><div class="f"><label>Nota</label>${abIn(`lives.${i}.desc`, l.desc, 'es. domande e risposte')}</div></div></div>`).join('') || '<div class="muted">Nessuna live in programma.</div>'}
+      <button class="sbtn acc" style="margin-top:10px" data-act="ac-live">+ Live</button>${save()}</div>`;
+  } else if (sub === 'iscritti') {
+    body = `<div class="panel"><div class="h2" style="margin-top:0">Dai l'accesso</div><div class="muted small" style="margin-bottom:8px">Dopo il pagamento: metti l'email con cui ha pagato. Se ha già un account (anche quello dell'app) l'accesso parte subito, altrimenti si attiva quando crea l'account su UN-ACADEMY con quella email. Se è già iscritto, il tempo si aggiunge.</div>
+      <div class="grid2"><div class="f"><label>Email</label><input type="text" id="acem" placeholder="email@esempio.it"></div><div class="f"><label>Piano</label><select id="acplan"><option value="academy">Academy</option><option value="mentor">Academy + Mentorship</option></select></div><div class="f"><label>Durata</label><select id="acmonths"><option value="12">1 anno</option><option value="3">3 mesi</option><option value="6">6 mesi</option><option value="24">2 anni</option></select></div></div>
+      <button class="btn primary" data-act="ac-grant">Dai l'accesso</button>
+      <div class="h2" style="margin-top:22px">Iscritti</div>
+      ${A.members.length ? `<div style="overflow-x:auto"><table class="tbl"><tr><th>Nome</th><th>Email</th><th>Piano</th><th>Fino al</th><th>Lezioni fatte</th><th></th></tr>${A.members.map((m) => `<tr><td>${esc(m.name)}${m.onlyAcademy ? ' <span class="muted small">(solo Academy)</span>' : ''}</td><td>${esc(m.email)}</td><td>${m.plan === 'mentor' ? 'Mentorship' : 'Academy'}</td><td><span class="st ${m.active ? 'ok' : 'expired'}">${esc(fmtDate(m.until))}</span></td><td>${m.done}</td><td><button class="sbtn ghost danger" data-act="ac-revoke" data-email="${esc(m.email)}">Togli</button></td></tr>`).join('')}</table></div>` : '<div class="muted">Ancora nessun iscritto.</div>'}
+      ${A.pending.length ? `<div class="h2" style="margin-top:22px">In attesa che creino l'account</div>${A.pending.map((p) => `<div class="row" style="gap:10px;align-items:center;margin-bottom:6px"><b>${esc(p.email)}</b><span class="muted small">${p.plan === 'mentor' ? 'Mentorship' : 'Academy'} fino al ${esc(fmtDate(p.until))}</span><button class="sbtn ghost danger" data-act="ac-revoke" data-email="${esc(p.email)}">Togli</button></div>`).join('')}` : ''}</div>`;
+  } else {
+    const pl = (k, t) => `<div class="panel" style="margin-bottom:12px"><div class="h2" style="margin-top:0">${t}</div><div class="grid2"><div class="f"><label>Prezzo (€)</label>${abIn(`plans.${k}.price`, A.plans[k]?.price, 'vuoto = "su richiesta"')}</div><div class="f"><label>Periodo</label>${abIn(`plans.${k}.period`, A.plans[k]?.period)}</div><div class="f"><label>Link di pagamento</label>${abIn(`plans.${k}.url`, A.plans[k]?.url, 'https://buy.stripe.com/…')}</div></div></div>`;
+    body = `${pl('academy', 'Academy')}${pl('mentor', 'Academy + Mentorship')}<div class="muted small">Il pagamento resta fuori (link Stripe o PayPal): dopo il pagamento dai l'accesso da "Iscritti".</div>${save()}`;
+  }
+  return `<div class="h2" style="margin-top:0">🏛️ UN-ACADEMY</div>${tabs}${body}`;
+}
+
 function staffView() {
   return `<div class="cols two">
     <div class="panel"><div class="h2" style="margin-top:0">Staff</div>
@@ -976,6 +1035,8 @@ function parentOf(path) {
 root.addEventListener('toggle', (e) => { if (e.target.classList?.contains('daily')) S.dailyOpen = e.target.open; }, true); // la tabella per giorno resta aperta
 root.addEventListener('input', (e) => {
   const t = e.target;
+  if (t.dataset.ab && S.acad) { setPath(S.acad, t.dataset.ab, t.type === 'checkbox' ? t.checked : t.type === 'number' ? (t.value === '' ? '' : Number(t.value)) : t.value); S.acDirty = true; if (t.tagName === 'SELECT' || t.type === 'checkbox') softRender(); return; }
+  if (t.dataset.abAt && S.acad) { S.acad.lives[Number(t.dataset.abAt)].at = t.value ? new Date(t.value).toISOString() : ''; S.acDirty = true; return; }
   if (t.dataset.palso && S.draft) { const e = new Set(S.draft.alsoIn || []); t.checked ? e.add(t.dataset.palso) : e.delete(t.dataset.palso); S.draft.alsoIn = [...e]; S.dirty = true; return; }
   if (t.dataset.peq && S.draft) { const e = new Set(S.draft.equipment || []); t.checked ? e.add(t.dataset.peq) : e.delete(t.dataset.peq); S.draft.equipment = [...e]; S.dirty = true; return; }
   if (t.dataset.b && S.draft) {
@@ -1123,6 +1184,7 @@ root.addEventListener('click', async (e) => {
     if (t.dataset.tab) {
       S.tab = t.dataset.tab;
       if (S.tab === 'funnel') { S.funnel = null; render(); [S.funnel, S.conv, S.leads] = await Promise.all([call('GET', '/api/admin/funnel'), call('GET', `/api/admin/conversions?days=${S.convDays || 30}`).catch(() => null), call('GET', '/api/admin/leads').catch(() => null)]); }
+      if (S.tab === 'academy') { S.acad = null; render(); S.acad = await call('GET', '/api/admin/academy'); }
       if (S.tab === 'ig') { S.ig = null; render(); S.ig = await call('GET', '/api/admin/igbot'); }
       if (S.tab === 'coaching') { S.coaching = null; render(); [S.coaching, S.apps] = await Promise.all([call('GET', '/api/admin/coaching'), call('GET', '/api/admin/applications').catch(() => null)]); }
       if (S.tab === 'kalos') { S.kalos = null; render(); S.kalos = await call('GET', '/api/admin/kalos'); }
@@ -1169,6 +1231,27 @@ root.addEventListener('click', async (e) => {
       }
       case 'w-toggle': if (e.target.closest('button,a')) return; S.openWk[t.dataset.wid] = !S.openWk[t.dataset.wid]; break;
       case 'w-closeall': S.openWk = {}; break;
+      case 'ac-sub': S.acSub = t.dataset.k; break;
+      case 'ac-copen': S.acCourse = t.dataset.id; break;
+      case 'ac-cback': S.acCourse = null; break;
+      case 'ac-cnew': { const c = { id: uid(), title: 'Nuovo corso', area: AC_AREAS[0], desc: '', icon: 'kb', color: AC_COLORS[0][0], order: S.acad.courses.length + 1, published: false, modules: [{ id: uid(), title: 'Modulo 1', lessons: [] }] }; S.acad.courses.push(c); S.acCourse = c.id; S.acDirty = true; break; }
+      case 'ac-madd': { const c = getPath(S.acad, path); (c.modules ||= []).push({ id: uid(), title: `Modulo ${c.modules.length + 1}`, lessons: [] }); S.acDirty = true; break; }
+      case 'ac-ladd': { const m = getPath(S.acad, path); (m.lessons ||= []).push({ id: uid(), title: '', video: '', min: '', text: '' }); S.acDirty = true; break; }
+      case 'ac-mtoggle': if (e.target.closest('button,a,input')) return; (S.acOpen ||= {})[t.dataset.id] = !(S.acOpen[t.dataset.id] ?? true); break;
+      case 'ac-live': S.acad.lives.push({ id: uid(), title: '', at: '', url: '', desc: '' }); S.acDirty = true; break;
+      case 'ac-mv': case 'ac-rm': {
+        const ks = path.split('.'), i = Number(ks.pop()), arr = getPath(S.acad, ks.join('.'));
+        if (act === 'ac-rm') { if (!confirm('Eliminare?')) return; arr.splice(i, 1); } else { const j = i + Number(t.dataset.dir); if (j < 0 || j >= arr.length) return; [arr[i], arr[j]] = [arr[j], arr[i]]; }
+        S.acDirty = true; break;
+      }
+      case 'ac-save': { const r = await call('PUT', '/api/admin/academy', { courses: S.acad.courses, lives: S.acad.lives, plans: S.acad.plans }); S.acad.courses = r.courses; S.acad.lives = r.lives; S.acDirty = false; toast('Salvato'); break; }
+      case 'ac-grant': {
+        const email = document.getElementById('acem').value.trim(); if (!email) return toast('Scrivi l\'email', true);
+        const r = await call('POST', '/api/admin/academy/access', { email, plan: document.getElementById('acplan').value, months: Number(document.getElementById('acmonths').value) });
+        toast(r.now ? `Attivo per ${r.name} fino al ${fmtDate(r.until)}` : `Pre-attivato fino al ${fmtDate(r.until)}: si attiva quando crea l'account`);
+        S.acad = await call('GET', '/api/admin/academy'); break;
+      }
+      case 'ac-revoke': if (!confirm(`Togliere l'accesso a ${t.dataset.email}?`)) return; await call('DELETE', `/api/admin/academy/access/${encodeURIComponent(t.dataset.email)}`); S.acad = await call('GET', '/api/admin/academy'); break;
       case 'det-toggle': S.openDet[t.dataset.wid] = !S.openDet[t.dataset.wid]; break;
       case 'set-toggle': S.setOpen = !(S.setOpen || !(S.draft.workouts || []).length); break;
       case 'ph-toggle': if (e.target.closest('button,a,input,select')) return; S.openPh[t.dataset.key] = !S.openPh[t.dataset.key]; break;

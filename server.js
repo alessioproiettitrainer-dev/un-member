@@ -150,6 +150,7 @@ app.get('/thumbs/:name', (req, res) => {
 });
 // dominio: www.un-member.com e un-member.com aprono la landing; app.un-member.com (e il vecchio indirizzo onrender) l'app
 app.get('/', (req, res, next) => (/^(www\.)?un-member\.com$/i.test(req.hostname) ? res.sendFile(path.join(__dirname, 'public', 'scopri.html')) : next()));
+app.get('/', (req, res, next) => (/^academy\./i.test(req.hostname) ? res.sendFile(path.join(__dirname, 'public', 'academy.html')) : next())); // UN-ACADEMY (academy.js)
 // pannello admin servito da www.un-member.com: può chiamare le API admin dell'app (auth con header, niente cookie)
 const ADMIN_ORIGINS = ['https://www.un-member.com', 'https://un-member.com'];
 app.use(['/api/admin', '/api/chatphotos'], (req, res, next) => {
@@ -1929,7 +1930,7 @@ function fuInfo(u) {
 function followupDue() {
   const t = today(), coach = coachUser();
   return db.users.filter((u) => {
-    if (u.id === coach?.id || isClient(u) || u.community?.banned || isUnsub(u.email) || inTrial(u)) return false;
+    if (u.id === coach?.id || isClient(u) || u.academyOnly || u.community?.banned || isUnsub(u.email) || inTrial(u)) return false;
     const seen = (u.lastSeen || u.joined || t).slice(0, 10), f = u.followup || {};
     if (daysBetween(seen, t) <= 3 || contactedToday(u)) return false;
     if (funnelUser(u) && funnel.inFunnel(u, t)) return false; // durante il funnel della prova niente "Ci manchi"
@@ -1983,7 +1984,7 @@ function coachTick() {
   if (n.hour < 8 || n.hour >= 21) return;
   let changed = false;
   for (const u of db.users) {
-    if (u.id === coach.id || isClient(u) || !u.joined || u.joined < db.coachMsgsFrom || u.community?.banned) continue; // coaching: niente messaggi automatici (parlano della community)
+    if (u.id === coach.id || isClient(u) || u.academyOnly || !u.joined || u.joined < db.coachMsgsFrom || u.community?.banned) continue; // coaching: niente messaggi automatici (parlano della community)
     const day = Math.round((Date.parse(n.date) - Date.parse(u.joined)) / 864e5), sent = (u.coachMsgs ||= {});
     for (const st of COACH_STAGES) {
       if (sent[st.key] || day < st.from) continue;
@@ -2285,6 +2286,8 @@ app.get('/api/clips.zip', async (req, res) => {
   await write(cd); res.end(end);
 });
 
+// UN-ACADEMY: corsi, community e live per trainer (academy.js)
+require('./academy')(app, admin, { getDb: () => db, save: () => save(), newId, currentUser, isCoach, today, hashPassword, startSession });
 app.use('/api/admin', admin);
 // il pannello vero sta su www.un-member.com/admin (sito della landing); in locale resta qui
 app.get(['/admin', '/admin.html'], (req, res) => (/un-member\.(com|onrender\.com)$/i.test(req.hostname) ? res.redirect(302, 'https://www.un-member.com/admin') : res.sendFile(path.join(__dirname, 'public', 'admin.html'))));

@@ -55,6 +55,10 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
+	<key>NSHealthShareUsageDescription</key>
+	<string>UN-MEMBER legge i tuoi passi dall'app Salute per mostrarti quanti ne hai fatti oggi e quanti ne mancano al tuo obiettivo. Non legge altri dati.</string>
+	<key>NSHealthUpdateUsageDescription</key>
+	<string>UN-MEMBER non scrive dati nell'app Salute.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>La fotocamera serve per il Quality Test (conta le ripetizioni valide) e per le foto del profilo e dei progressi. Il video del test resta sul telefono.</string>
 	<key>NSPhotoLibraryUsageDescription</key>

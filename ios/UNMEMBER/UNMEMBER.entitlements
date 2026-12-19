@@ -5,5 +5,10 @@
 	<!-- notifiche Apple: Xcode la trasforma in "production" quando si carica su App Store -->
 	<key>aps-environment</key>
 	<string>development</string>
+	<!-- contapassi: lettura dei passi dall'app Salute -->
+	<key>com.apple.developer.healthkit</key>
+	<true/>
+	<key>com.apple.developer.healthkit.access</key>
+	<array/>
 </dict>
 </plist>

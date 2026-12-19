@@ -839,3 +839,22 @@ body.qt-open { overflow: hidden; }
 .loads .lrow span { flex: 1; display: flex; flex-direction: column; min-width: 0; }
 .loads .lrow small { font-size: 11px; font-weight: 600; }
 .form.loads .lrow input { width: 110px; flex: none; }
+
+/* contapassi */
+.steps .stp-row { display: flex; gap: 14px; align-items: center; }
+.stp-btns { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; margin-top: 12px; }
+.stp-btns .btn { min-height: 44px; padding: 0 10px; font-size: 13px; }
+.stp-wrap { position: relative; width: 92px; height: 92px; flex: none; }
+.stp-ring { width: 100%; height: 100%; }
+.stp-ring circle { fill: none; stroke-width: 9; }
+.stp-ring .bg { stroke: var(--card-2); }
+.stp-ring .fg { stroke: var(--accent); stroke-linecap: round; transition: stroke-dasharray .6s; }
+.stp-in { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; line-height: 1.05; }
+.stp-in b { font-size: 17px; font-weight: 900; }
+.stp-in span { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; }
+.stp-bars { position: relative; display: grid; grid-template-columns: repeat(14, minmax(0, 1fr)); gap: 4px; height: 130px; align-items: end; }
+.stp-b { height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 4px; }
+.stp-b i { display: block; width: 100%; max-width: 18px; height: 0; min-height: 2px; background: var(--card-2); border-radius: 4px 4px 2px 2px; }
+.stp-b.ok i { background: var(--accent); }
+.stp-b span { font-size: 10px; color: var(--muted); height: 14px; }
+.stp-goal { position: absolute; left: 0; right: 0; border-top: 1px dashed var(--accent); opacity: .6; pointer-events: none; }

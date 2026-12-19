@@ -218,7 +218,7 @@ const qtTester = (u) => isCoach(u) || QT_TESTERS.has(crypto.createHash('sha256')
 const publicUser = (u) => {
   const { password, accessLog, ...rest } = u;
   const c = u.community || {};
-  return { ...rest, nutrition: { ...DEFAULT_NUTRITION, ...(u.nutrition || {}) }, active: canUse(u), paid: hasAccess(u), trial: inTrial(u), trialAvailable: trialAvailable(u), trialUsed: !hasAccess(u) && !u.trialUntil && db.trialEmails.includes(trialKey(u.email)), coach: isCoach(u), qtest: qtTester(u), recipes: recipesOn(u), coaching: isClient(u) ? { on: true, coachId: coachUser()?.id || '', checkDue: checkDue(u), lastCheck: (u.checks || []).at(-1)?.date || '' } : null,
+  return { ...rest, stepGoalNow: Number(u.coaching?.on && u.coaching.stepGoal) || Number(u.stepGoal) || 0, stepGoalCoach: !!(u.coaching?.on && u.coaching.stepGoal), nutrition: { ...DEFAULT_NUTRITION, ...(u.nutrition || {}) }, active: canUse(u), paid: hasAccess(u), trial: inTrial(u), trialAvailable: trialAvailable(u), trialUsed: !hasAccess(u) && !u.trialUntil && db.trialEmails.includes(trialKey(u.email)), coach: isCoach(u), qtest: qtTester(u), recipes: recipesOn(u), coaching: isClient(u) ? { on: true, coachId: coachUser()?.id || '', checkDue: checkDue(u), lastCheck: (u.checks || []).at(-1)?.date || '' } : null,
     community: { joined: !!c.joined, bio: c.bio || '', avatar: c.avatar ? `/api/avatars/${c.avatar}` : '', blocked: c.blocked || [], banned: !!c.banned } };
 };
 // Contenuti riservati a chi ha l'abbonamento attivo (l'admin passa sempre).
@@ -1380,15 +1380,23 @@ admin.get('/coaching', (req, res) => {
       programs: db.programs.filter((p) => p.clientId === u.id).map((p) => ({ id: p.id, title: p.title, workouts: (p.workouts || []).length })),
       clips: msgs.filter((m) => m.clip && !m.clipGone).slice(-10).reverse().map((m) => ({ url: `/api/coachclips/${m.clip}`, text: m.text, ts: m.ts })),
       logs: u.history.filter((h) => h.log || db.programs.some((p) => p.id === h.programId && p.clientId === u.id)).slice(-12).reverse().map((h) => ({ date: h.date, workout: h.workoutTitle, program: h.programTitle, log: h.log || null, player: !h.manual })),
-      started: Object.fromEntries(db.programs.filter((p) => p.clientId === u.id).map((p) => [p.id, u.programStarts?.[p.id] || ''])) };
+      started: Object.fromEntries(db.programs.filter((p) => p.clientId === u.id).map((p) => [p.id, u.programStarts?.[p.id] || ''])),
+      stepGoal: u.coaching.stepGoal || 0, steps: Object.entries(u.steps || {}).sort().slice(-14).map(([d, v]) => ({ d, n: v.n, src: v.src })) };
   });
   const invites = Object.entries(db.coachInvites || {}).filter(([, i]) => !i.usedBy).map(([t, i]) => ({ token: t, url: `${PUBLIC_URL}/#/coaching/${t}`, created: i.created, note: i.note || '' }));
   res.json({ clients, invites, coachId: coach?.id || '' });
 });
+admin.put('/users/:id/step-goal', (req, res) => {
+  const u = db.users.find((x) => x.id === req.params.id);
+  if (!u?.coaching) return res.status(404).json({ error: 'Cliente non trovato' });
+  const g = Math.round(Number(req.body?.goal) || 0);
+  if (g && (g < 1000 || g > 50000)) return res.status(400).json({ error: 'Obiettivo tra 1.000 e 50.000 passi' });
+  u.coaching.stepGoal = g; save(); res.json({ ok: true, stepGoal: g });
+});
 admin.post('/users/:id/coaching', (req, res) => {
   const u = db.users.find((x) => x.id === req.params.id);
   if (!u) return res.status(404).end();
-  if (req.body?.on) u.coaching = { on: true, since: u.coaching?.since || today() }; else if (u.coaching) u.coaching.on = false;
+  if (req.body?.on) u.coaching = { on: true, since: u.coaching?.since || today(), ...(u.coaching?.stepGoal ? { stepGoal: u.coaching.stepGoal } : {}) }; else if (u.coaching) u.coaching.on = false;
   save();
   res.json({ ok: true });
 });
@@ -2106,6 +2114,31 @@ function chatPush(from, r, m) {
 }
 const pushState = (u) => ({ subs: (u.push?.subs || []).map((x) => x.endpoint), ios: u.push?.ios || [], hour: u.push?.hour ?? 9, off: u.push?.off || [] });
 // l'app dice al server qual è il prossimo allenamento (lo calcola lei), per il promemoria del mattino
+// ---- contapassi: i passi arrivano dall'app iPhone/Android (Salute / Health Connect) o scritti a mano ----
+// u.steps = { 'YYYY-MM-DD': { n, src: 'auto'|'manual', at } } (ultimi 120 giorni); obiettivo: del coach per i clienti del coaching, altrimenti del membro
+const stepGoalOf = (u) => Number(u.coaching?.on && u.coaching.stepGoal) || Number(u.stepGoal) || 0;
+me.put('/steps', (req, res) => {
+  const u = req.user, days = req.body?.days, src = req.body?.src === 'auto' ? 'auto' : 'manual', t = romeToday();
+  if (!days || typeof days !== 'object') return res.status(400).json({ error: 'Dati mancanti' });
+  u.steps ||= {};
+  for (const [d, v] of Object.entries(days).slice(0, 60)) {
+    const n = Math.round(Number(v));
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || d > t || daysBetween(d, t) > 45 || !(n >= 0 && n <= 150000)) continue;
+    if (src === 'auto' && u.steps[d]?.src === 'manual' && u.steps[d].n > n) continue; // il dato a mano più alto resta
+    u.steps[d] = { n, src, at: new Date().toISOString() };
+  }
+  const keep = Object.keys(u.steps).sort().slice(-120); u.steps = Object.fromEntries(keep.map((k) => [k, u.steps[k]]));
+  save(); res.json({ steps: u.steps, stepGoal: stepGoalOf(u) });
+});
+me.put('/step-goal', (req, res) => {
+  const u = req.user;
+  if (u.coaching?.on && u.coaching.stepGoal) return res.status(403).json({ error: 'Il tuo obiettivo lo decide il coach' });
+  const g = Math.round(Number(req.body?.goal) || 0);
+  if (g && (g < 1000 || g > 50000)) return res.status(400).json({ error: "Scegli un obiettivo tra 1.000 e 50.000 passi" });
+  u.stepGoal = g;
+  if (typeof req.body?.remind === 'boolean') u.stepRemind = req.body.remind;
+  save(); res.json({ stepGoal: stepGoalOf(u), stepRemind: u.stepRemind !== false });
+});
 me.put('/next', (req, res) => { req.user.nextWo = { title: String(req.body?.title || '').slice(0, 80), program: String(req.body?.program || '').slice(0, 80) }; res.json({ ok: true }); });
 
 // testi in romano leggero: {nome}, {wo} = allenamento, {n} = giorni senza allenarsi
@@ -2150,6 +2183,25 @@ async function pushTick() {
   }
 }
 setInterval(() => { pushTick().catch((e) => console.error('pushTick', e.message)); }, 5 * 60 * 1000);
+// contapassi: la sera (20:00 di Roma, settings.stepHour) a chi ha un obiettivo e non l'ha ancora raggiunto.
+// I membri se lo scelgono da soli (obiettivo + promemoria acceso); i clienti del coaching lo ricevono sempre quando il coach mette l'obiettivo.
+async function stepTick() {
+  const n = romeNow();
+  if (n.hour !== (Number(db.settings.stepHour) || 20)) return;
+  for (const u of db.users) {
+    const goal = stepGoalOf(u), p = u.push, coach = !!(u.coaching?.on && u.coaching.stepGoal);
+    if (!goal || (!p?.subs?.length && !p?.ios?.length) || p.stepDay === n.date || !(coach || (canUse(u) && u.stepRemind !== false))) continue;
+    p.stepDay = n.date;
+    const s = u.steps?.[n.date], nome = String(u.name || '').trim().split(/\s+/)[0] || '';
+    if (s && s.n >= goal) { save(); continue; }
+    const fmt = (x) => Number(x).toLocaleString('it-IT');
+    const msg = s ? { title: `Ti mancano ${fmt(goal - s.n)} passi 👟`, body: `${nome}, sei a ${fmt(s.n)} su ${fmt(goal)}${s.src === 'auto' ? ` (ultimo dato delle ${new Date(s.at).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Rome' })})` : ''}. Una camminata dopo cena e ci sei!` }
+      : { title: 'Come vanno i passi oggi? 👟', body: `${nome}, il tuo obiettivo è ${fmt(goal)} passi. Apri l'app e guarda quanto ti manca.` };
+    await pushTo(u, { ...msg, url: '/#/', tag: 'steps' }, coach ? 'steps-coach' : 'steps'); // al cliente del coaching arriva sempre
+    save();
+  }
+}
+setInterval(() => { stepTick().catch((e) => console.error('stepTick', e.message)); }, 5 * 60 * 1000);
 setTimeout(() => { try { coachTick(); } catch {} }, 20 * 1000);
 // dal pannello: messaggio nella chat privata a nome del coach (UN-COACH), con la notifica come un messaggio normale
 admin.post('/coach-message', (req, res) => {

@@ -114,7 +114,7 @@ async function pushCard(el) {
   el.innerHTML = `<div class="card"><div class="row between"><b>🔔 Notifiche</b><span class="pill ${on ? 'accent' : ''}">${on ? 'Attive' : 'Spente'}</span></div>
     <div class="muted small" style="margin-top:4px">Ti ricordo l'allenamento del giorno, ti do una spinta se salti qualche giorno e ti avviso dei messaggi in chat.</div>
     ${on ? `<label style="margin-top:10px;display:block">Orario del promemoria<select id="phour">${hours.map((h) => `<option value="${h}" ${h === (p.hour ?? 9) ? 'selected' : ''}>${h}:00</option>`).join('')}</select></label>
-      <div class="qchips" style="margin-top:10px">${[['workout', 'Allenamento del giorno'], ['missed', 'Se salto qualche giorno'], ['chat', 'Messaggi privati'], ['group', 'Chat di gruppo']].map(([k, l]) => `<button type="button" class="qchip ${off.has(k) ? '' : 'on'}" data-pk="${k}">${l}</button>`).join('')}</div>
+      <div class="qchips" style="margin-top:10px">${[['workout', 'Allenamento del giorno'], ['missed', 'Se salto qualche giorno'], ['chat', 'Messaggi privati'], ['group', 'Chat di gruppo'], ['steps', 'Passi della sera']].map(([k, l]) => `<button type="button" class="qchip ${off.has(k) ? '' : 'on'}" data-pk="${k}">${l}</button>`).join('')}</div>
       <button class="btn block" style="margin-top:12px" id="poff">Spegni le notifiche</button>`
     : `<button class="btn primary block" style="margin-top:12px" id="pon">Attiva le notifiche</button>
       ${IOS && !STANDALONE && !IOSAPP ? '<div class="muted small" style="margin-top:8px">Su iPhone: prima aggiungi l\'app alla schermata Home (Condividi → "Aggiungi alla schermata Home") e aprila da lì.</div>' : ''}`}</div>`;
@@ -123,6 +123,67 @@ async function pushCard(el) {
   if (q('#poff')) q('#poff').onclick = async () => { await disablePush(); toast('Notifiche spente'); pushCard(el); };
   if (q('#phour')) q('#phour').onchange = async (e) => { ME.push = await api('/api/me/push', 'PUT', { hour: Number(e.target.value) }); toast(`Promemoria alle ${e.target.value}:00`); };
   el.querySelectorAll('[data-pk]').forEach((b) => (b.onclick = async () => { b.classList.toggle('on'); const o = [...el.querySelectorAll('[data-pk]')].filter((x) => !x.classList.contains('on')).map((x) => x.dataset.pk); ME.push = await api('/api/me/push', 'PUT', { off: o }); }));
+}
+
+// ---- contapassi: i passi veri arrivano dall'app iPhone (Salute) e, dalla versione 3, da quella Android (Health Connect); altrimenti si scrivono a mano
+const fmtN = (n) => Number(n || 0).toLocaleString('it-IT');
+const stepsToday = () => ME.steps?.[todayIso()]?.n || 0;
+// app iPhone: chiede al codice nativo i passi degli ultimi giorni ({ 'YYYY-MM-DD': n }); le versioni vecchie non rispondono
+const iosSteps = () => new Promise((ok) => {
+  if (!IOSAPP) return ok(null);
+  window.__unmemberSteps = (r) => ok(r || null);
+  try { window.webkit.messageHandlers.unmember.postMessage({ steps: 'read', days: 14 }); } catch { return ok(null); }
+  setTimeout(() => ok(null), 8000);
+});
+async function syncSteps() {
+  const r = await iosSteps();
+  if (!r?.days || !Object.keys(r.days).length) { if (r) ls.set('stepsNative', false); return false; } // niente dati (o permesso negato): si scrivono a mano
+  ls.set('stepsNative', true);
+  const j = await api('/api/me/steps', 'PUT', { days: r.days, src: 'auto' });
+  ME.steps = j.steps; return true;
+}
+const ring = (v, max) => { const r = 42, c = 2 * Math.PI * r, f = max ? Math.min(1, v / max) : 0; return `<svg viewBox="0 0 100 100" class="stp-ring"><circle cx="50" cy="50" r="${r}" class="bg"/><circle cx="50" cy="50" r="${r}" class="fg" stroke-dasharray="${(c * f).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 50 50)"/></svg>`; };
+async function stepsCard(el, synced) {
+  if (!el) return;
+  const goal = ME.stepGoalNow || 0, n = stepsToday(), left = Math.max(0, goal - n), native = ls.get('stepsNative', false);
+  el.innerHTML = `<div class="card steps"><div class="stp-row"><div class="stp-wrap">${ring(n, goal || 10000)}<div class="stp-in"><b>${fmtN(n)}</b><span>passi</span></div></div>
+    <div style="flex:1;min-width:0"><b>👟 Passi di oggi</b>
+      <div class="muted small" style="margin-top:4px">${goal ? (left ? `Ti mancano <b style="color:var(--accent)">${fmtN(left)}</b> passi per arrivare a ${fmtN(goal)}.` : `Obiettivo di ${fmtN(goal)} raggiunto! 🔥`) : 'Scegli il tuo obiettivo di passi al giorno.'}</div>
+      ${ME.stepGoalCoach ? '<div class="muted small">Obiettivo messo da Alessio.</div>' : ''}
+      ${native ? `<div class="muted small">Dall'app Salute${ME.steps?.[todayIso()]?.at ? `, aggiornati alle ${new Date(ME.steps[todayIso()].at).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })}` : ''}.</div>` : ''}</div></div>
+    <div class="stp-btns">
+      ${native ? '<button class="btn" id="ssync">↻ Aggiorna</button>' : '<button class="btn" id="sman">✎ Scrivi i passi</button>'}
+      ${ME.stepGoalCoach ? '' : `<button class="btn" id="stp-goal">${goal ? 'Cambia obiettivo' : 'Metti obiettivo'}</button>`}</div>
+    <div id="sform"></div>
+    ${!native && !IOSAPP ? '<div class="muted small" style="margin-top:8px">Con l\'app UN-MEMBER per iPhone i passi arrivano da soli dall\'app Salute.</div>' : ''}</div>`;
+  const q = (x) => el.querySelector(x), form = q('#sform');
+  if (q('#ssync')) q('#ssync').onclick = async () => { if (await syncSteps()) { toast('Passi aggiornati'); stepsCard(el, true); } else toast('Non riesco a leggere i passi: controlla il permesso in Salute → Condivisione → UN-MEMBER', true); };
+  if (q('#sman')) q('#sman').onclick = () => {
+    form.innerHTML = `<form class="row" id="smf" style="margin-top:10px;gap:8px"><input name="n" type="number" min="0" max="150000" inputmode="numeric" placeholder="Passi di oggi" value="${n || ''}" style="flex:1" required><button class="btn primary">Salva</button></form>`;
+    form.querySelector('#smf').onsubmit = async (e) => { e.preventDefault(); const v = Number(e.target.n.value); const j = await api('/api/me/steps', 'PUT', { days: { [todayIso()]: v }, src: 'manual' }); ME.steps = j.steps; toast('Passi salvati'); stepsCard(el, true); };
+  };
+  if (q('#stp-goal')) q('#stp-goal').onclick = () => {
+    form.innerHTML = `<form id="sgf" style="margin-top:10px"><div class="qchips">${[6000, 8000, 10000, 12000].map((g) => `<button type="button" class="qchip ${g === goal ? 'on' : ''}" data-g="${g}">${fmtN(g)}</button>`).join('')}</div>
+      <div class="row" style="gap:8px;margin-top:8px"><input name="g" type="number" min="1000" max="50000" step="500" inputmode="numeric" value="${goal || 8000}" style="flex:1"><button class="btn primary">Salva</button></div>
+      <label class="row" style="gap:8px;margin-top:10px;font-size:14px"><input type="checkbox" name="r" ${ME.stepRemind !== false ? 'checked' : ''} style="width:auto"> Avvisami la sera se mi mancano passi</label>
+      ${goal ? '<button type="button" class="btn block" id="sgoff" style="margin-top:8px">Togli obiettivo</button>' : ''}</form>`;
+    const f = form.querySelector('#sgf');
+    f.querySelectorAll('[data-g]').forEach((b) => (b.onclick = () => { f.g.value = b.dataset.g; f.querySelectorAll('[data-g]').forEach((x) => x.classList.toggle('on', x === b)); }));
+    const put = async (g) => { const j = await api('/api/me/step-goal', 'PUT', { goal: g, remind: f.r.checked }); ME.stepGoalNow = j.stepGoal; ME.stepGoal = g; ME.stepRemind = j.stepRemind; stepsCard(el, true); };
+    f.onsubmit = async (e) => { e.preventDefault(); try { await put(Number(f.g.value)); toast(f.r.checked ? 'Obiettivo salvato: ti avviso la sera se mancano passi' : 'Obiettivo salvato'); } catch (err) { toast(err.message, true); } };
+    if (f.querySelector('#sgoff')) f.querySelector('#sgoff').onclick = () => put(0).then(() => toast('Obiettivo tolto'));
+  };
+  if (!synced && IOSAPP) syncSteps().then((ok) => ok && stepsCard(el, true)).catch(() => {});
+}
+// grafico degli ultimi 14 giorni (Progressi)
+function stepsChart() {
+  const goal = ME.stepGoalNow || 0, t = new Date(todayIso() + 'T12:00:00');
+  const days = Array.from({ length: 14 }, (_, i) => { const d = new Date(t - (13 - i) * DAY); return iso(d); });
+  const vals = days.map((d) => ME.steps?.[d]?.n || 0), max = Math.max(goal, ...vals, 1000), done = vals.filter((v) => v).length;
+  const avg = done ? Math.round(vals.reduce((a, b) => a + b, 0) / done) : 0;
+  return `<div class="card"><div class="stp-bars">${days.map((d, i) => `<div class="stp-b ${goal && vals[i] >= goal ? 'ok' : ''}" title="${d}: ${fmtN(vals[i])}"><i style="height:${Math.round((vals[i] / max) * 100)}%"></i><span>${new Date(d + 'T12:00').getDate()}</span></div>`).join('')}
+    ${goal ? `<div class="stp-goal" style="bottom:calc(18px + (100% - 18px) * ${(goal / max).toFixed(3)})"></div>` : ''}</div>
+    <div class="muted small" style="margin-top:8px">${done ? `Media ${fmtN(avg)} passi al giorno (ultimi 14 giorni)${goal ? ` · obiettivo raggiunto ${vals.filter((v) => v >= goal).length} volte` : ''}` : 'Ancora nessun dato: i passi li segni in Oggi.'}</div></div>`;
 }
 // in "Oggi", una volta sola: invito ad attivarle
 // in "Oggi": chi usa Android dal browser/web app → invito a scaricare l'app del Play (finché non lo chiude)
@@ -506,6 +567,7 @@ async function homeView() {
       <div class="t">${esc(nw.title)}</div><div class="muted small">${esc(prog.title)}${cycleWeek(prog) ? ` · settimana ${cycleWeek(prog)} di ${prog.weeks}` : ''} · ~${Math.round(estimateSeconds(nw) / 60)} min</div>
       <a class="btn primary block" style="margin-top:12px" href="#/w/${prog.id}/${nw.id}">▶ Vai all'allenamento</a></div>`
       : '<div class="card muted">Nessun programma disponibile per ora.</div>'}
+    <div id="stepscard"></div>
     <div id="andask"></div><div id="pushask"></div>
     ${board.challenges.length ? `<div class="h2">Challenge</div>${board.challenges.map(challengeCard).join('')}` : ''}
     ${board.tips.length ? `<div class="h2">Consigli</div>${board.tips.map((tp) => `<div class="card tip">${embedUrl(tp.videoUrl) ? `<div class="tvid"><iframe src="${esc(embedUrl(tp.videoUrl))}" allow="encrypted-media; fullscreen" allowfullscreen loading="lazy" title="${esc(tp.title)}"></iframe></div>` : tp.image ? `<img src="${esc(tp.image)}" alt="">` : ''}<b>${esc(tp.title)}</b><div class="muted">${esc(tp.text).replace(/\n/g, '<br>')}</div></div>`).join('')}` : ''}
@@ -514,6 +576,7 @@ async function homeView() {
   $app.querySelectorAll('[data-wplay]').forEach((el) => { el.onclick = () => welcomePlayer(); });
   pushAsk(document.getElementById('pushask'));
   androidAsk(document.getElementById('andask'));
+  stepsCard(document.getElementById('stepscard'));
   // il server usa il prossimo allenamento per il promemoria del mattino
   if (nw && ME.id !== 'admin-preview' && ls.get('nextWo', '') !== nw.title + prog.id) api('/api/me/next', 'PUT', { title: nw.title, program: prog.title }).then(() => ls.set('nextWo', nw.title + prog.id)).catch(() => {});
   coachInfo().then((c) => { const el = document.getElementById('coachcard'); if (el && c.coach) el.innerHTML = `<a class="card coachmsg" href="#/chat/${c.coachRoom}"><span class="cm-ico">💬</span><div style="flex:1"><b>Alessio ti ha scritto</b><div class="muted small">${c.coach === 1 ? 'Hai un messaggio nuovo' : `Hai ${c.coach} messaggi nuovi`}: tocca per leggere</div></div><span class="badge">${c.coach}</span></a>`; });
@@ -1072,6 +1135,8 @@ function progressView(month, day) {
     <div class="stats3"><div><b>${h.length}</b><span>allenamenti</span></div><div><b>${mins}</b><span>minuti</span></div><div><b>${memberDays}</b><span>giorni membro</span></div></div>
     <div class="h2">Test livelli</div>
     ${levelCard()}
+    <div class="h2">Passi</div>
+    ${stepsChart()}
     <div class="h2">Peso</div>
     <div class="card">${weightChart(ws)}
       <form class="row" id="wform" style="margin-top:10px"><input name="kg" type="number" step="0.1" min="20" max="300" placeholder="Peso di oggi (kg)" style="flex:1" required><button class="btn primary">Salva</button></form>

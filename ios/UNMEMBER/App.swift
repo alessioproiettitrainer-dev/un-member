@@ -5,6 +5,7 @@ import UIKit
 import WebKit
 import AVFoundation
 import UserNotifications
+import HealthKit
 
 let HOST = "un-member.onrender.com"
 let START = URL(string: "https://\(HOST)/?app=ios#/")!
@@ -243,7 +244,9 @@ final class WebVC: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScrip
 
     // ---- notifiche: messaggi dalla pagina { push: "status" | "enable" }
     func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
-        guard let body = message.body as? [String: Any], let what = body["push"] as? String else { return }
+        guard let body = message.body as? [String: Any] else { return }
+        if body["steps"] != nil { readSteps(days: body["days"] as? Int ?? 14); return }
+        guard let what = body["push"] as? String else { return }
         let center = UNUserNotificationCenter.current()
         if what == "status" {
             center.getNotificationSettings { s in
@@ -258,6 +261,38 @@ final class WebVC: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScrip
             } else {
                 self.pushResult(["denied": true])
             }
+        }
+    }
+
+    // ---- contapassi: legge dall'app Salute i passi degli ultimi giorni (somma per giorno, iPhone + Apple Watch senza doppioni)
+    // e risponde con window.__unmemberSteps({ days: { "2026-12-19": 8450, ... } }). La prima volta iOS chiede il permesso.
+    private let health = HKHealthStore()
+    func readSteps(days: Int) {
+        guard HKHealthStore.isHealthDataAvailable(), let type = HKQuantityType.quantityType(forIdentifier: .stepCount) else {
+            return stepsResult(["unsupported": true])
+        }
+        health.requestAuthorization(toShare: nil, read: [type]) { _, err in
+            if err != nil { return self.stepsResult(["denied": true]) }
+            let cal = Calendar.current
+            let end = Date(), start = cal.date(byAdding: .day, value: -(max(1, min(days, 60)) - 1), to: cal.startOfDay(for: end))!
+            let q = HKStatisticsCollectionQuery(quantityType: type, quantitySamplePredicate: HKQuery.predicateForSamples(withStart: start, end: end),
+                                                options: .cumulativeSum, anchorDate: cal.startOfDay(for: end), intervalComponents: DateComponents(day: 1))
+            q.initialResultsHandler = { _, res, _ in
+                var out: [String: Int] = [:]
+                let f = DateFormatter(); f.calendar = cal; f.locale = Locale(identifier: "en_US_POSIX"); f.dateFormat = "yyyy-MM-dd"
+                res?.enumerateStatistics(from: start, to: end) { st, _ in
+                    if let n = st.sumQuantity()?.doubleValue(for: .count()), n > 0 { out[f.string(from: st.startDate)] = Int(n) }
+                }
+                // senza permesso iOS non lo dice: arrivano semplicemente zero dati
+                self.stepsResult(["days": out])
+            }
+            self.health.execute(q)
+        }
+    }
+    func stepsResult(_ result: [String: Any]) {
+        guard let data = try? JSONSerialization.data(withJSONObject: result), let json = String(data: data, encoding: .utf8) else { return }
+        DispatchQueue.main.async {
+            self.web?.evaluateJavaScript("window.__unmemberSteps && window.__unmemberSteps(\(json))", completionHandler: nil)
         }
     }
 

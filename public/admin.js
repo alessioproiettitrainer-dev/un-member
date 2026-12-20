@@ -123,7 +123,7 @@ const NAV = () => {
   const mod = `Moderazione${S.mod.reports.length ? ` <b class="nbadge">${S.mod.reports.length}</b>` : ''}`;
   if (S.role !== 'owner') return [['', [['users', '👥', 'Membri'], ['moderation', '🛡️', mod]]]];
   return [['Contenuti', [['programs', '🏋️', 'Programmi'], ['exercises', '🎬', 'Esercizi & video'], ['tutorials', '🎓', 'Tutorial'], ['board', '📌', 'Bacheca']]],
-    ['Academy', [['academy', '🏛️', 'UN-ACADEMY']]],
+    ['Percorsi', [['rebuild', '🧱', 'REBUILD'], ['academy', '🏛️', 'UN-ACADEMY']]],
     ['Persone', [['users', '👥', 'Membri'], ['coaching', '🤝', 'Coaching'], ['moderation', '🛡️', mod], ['staff', '🧑‍💼', 'Staff']]],
     ['Marketing', [['funnel', '📈', 'Funnel'], ['ig', '📸', 'Instagram'], ['email', '✉️', 'Email']]],
     ['Sistema', [['kalos', '🔗', 'Kalos'], ['settings', '⚙️', 'Impostazioni']]]];
@@ -133,7 +133,7 @@ function render() {
     <aside class="nav"><div class="nbrand">${esc(S.settings.appName || 'Admin')} <em>admin</em></div>
       <div class="ngroups">${NAV().map(([g, list]) => `<div class="ngroup">${g ? `<div class="nlbl">${g}</div>` : ''}${list.map(([k, ic, l]) => `<button data-tab="${k}" class="${S.tab === k ? 'on' : ''}"><span class="nic">${ic}</span>${l}</button>`).join('')}</div>`).join('')}</div>
       <div class="nfoot"><span class="muted small">${esc(S.me)}</span>${S.role === 'owner' ? '<a class="sbtn" href="/" target="_blank">Apri app ↗</a>' : ''}<button class="sbtn" data-act="logout">Esci</button></div></aside>
-    <main class="amain">${({ academy: academyView, exercises: exercisesView, tutorials: tutorialsView, board: boardView, users: usersView, funnel: funnelView, ig: igView, coaching: coachingView, kalos: kalosView, email: emailView, moderation: moderationView, staff: staffView, settings: settingsView }[S.tab] || programsView)()}</main>
+    <main class="amain">${({ rebuild: rebuildView, academy: academyView, exercises: exercisesView, tutorials: tutorialsView, board: boardView, users: usersView, funnel: funnelView, ig: igView, coaching: coachingView, kalos: kalosView, email: emailView, moderation: moderationView, staff: staffView, settings: settingsView }[S.tab] || programsView)()}</main>
   </div>`;
   if (S.tab === 'moderation') loadModPhotos();
 }
@@ -669,6 +669,67 @@ const AC_AREAS = ['Attrezzi', 'Classi, protocolli e programmazione', 'Filosofia 
 const ACADEMY_URL = 'https://academy.un-member.com';
 const abIn = (path, val, ph = '', type = 'text') => `<input type="${type}" data-ab="${path}" value="${esc(val ?? '')}" placeholder="${esc(ph)}">`;
 const acMover = (P) => `<button class="sbtn ghost" data-act="ac-mv" data-dir="-1" data-path="${P}">↑</button><button class="sbtn ghost" data-act="ac-mv" data-dir="1" data-path="${P}">↓</button><button class="sbtn ghost danger" data-act="ac-rm" data-path="${P}">✕</button>`;
+// ---- REBUILD: data di uscita, fasi/blocchi (bozza o pubblicati, con versione), video delle spiegazioni, demo, extra ----
+const RB_SEC = { main: 'Principale', comp: 'Complementare', fin: 'Finale' };
+function rebuildView() {
+  const R = S.rb;
+  if (!R) return '<div class="panel muted">Carico REBUILD…</div>';
+  const sub = S.rbSub || 'stato';
+  const tabs = `<div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:14px">${[['stato', '📋 Stato'], ['fasi', '🧱 Fasi e blocchi'], ['video', `🎥 Spiegazioni (${R.missing.videos.length} mancanti)`], ['demo', `🎬 Demo (${R.missing.demos.length} mancanti)`], ['extra', '➕ Extra']].map(([k, l]) => `<button class="sbtn ${sub === k ? 'acc' : ''}" data-act="rb-sub" data-v="${k}">${l}</button>`).join('')}</div>`;
+  const save = `<div class="savebar"><button class="btn primary" data-act="rb-save">${S.rbDirty ? '● ' : ''}Salva</button></div>`;
+  const inp = (path, v, ph = '', type = 'text', w = '') => `<input type="${type}" data-rb="${path}" value="${esc(v ?? '')}" placeholder="${esc(ph)}" ${w ? `style="width:${w}"` : ''}>`;
+  let body = '';
+  if (sub === 'stato') {
+    body = `<div class="panel"><div class="grid2"><div class="f"><label>Data di uscita per i membri (ora italiana)</label>${inp('publishAt', R.publishAt, '', 'date')}</div>
+        <div class="f"><label>Oggi</label><div>${esc(R.today)} · ${R.publishAt <= R.today ? '<b style="color:#3ccf7a">visibile ai membri</b>' : 'prima di questa data lo vedi solo tu (anteprima)'}</div></div></div>
+      <div class="muted small">Sedute pubblicate: ${R.total}. Ogni persona parte da Fase 1 · Settimana 1 · Seduta 1 e avanza solo con le sedute fatte.</div>
+      <div class="h2">Cosa manca</div>
+      <div class="small"><b>Video di spiegazione da caricare:</b> ${R.missing.videos.length ? R.missing.videos.map((k) => `<span class="pill" style="margin:2px">${esc(R.slots.find((x) => x.key === k)?.label || k)}</span>`).join('') : 'nessuno'}</div>
+      <div class="small" style="margin-top:6px"><b>Demo senza video:</b> ${R.missing.demos.length ? R.missing.demos.map((k) => `<span class="pill" style="margin:2px">${esc(rbDemoLabel(k, R))}</span>`).join('') : 'nessuna'}</div>
+      <div class="muted small" style="margin-top:6px">Finché mancano, i membri vedono le istruzioni scritte (niente link finti).</div>
+      <div class="h2">Chi lo sta facendo (${R.users.length})</div>${R.users.length ? `<table class="tbl"><tr><th>Nome</th><th>Ciclo</th><th>Stato</th><th>Sedute</th><th>Prossima</th></tr>${R.users.map((u) => `<tr><td>${esc(u.name)}</td><td>${u.cycle}</td><td>${{ active: 'attivo', paused: 'in pausa', closed: 'chiuso' }[u.status] || esc(u.status)}</td><td>${u.done}</td><td>${u.nextN ? `Seduta ${u.nextN}` : 'fase finita'}</td></tr>`).join('')}</table>` : '<div class="muted small">Ancora nessuno.</div>'}
+      ${save}</div>`;
+  } else if (sub === 'fasi') {
+    const blocks = R.phases.flatMap((p) => p.blocks.filter((b) => !b.empty).map((b) => [b.id, `${p.title} · ${b.title}`]));
+    body = `<div class="panel"><div class="muted small">Una fase si pubblica solo quando tutti i suoi blocchi hanno gli allenamenti e sono pubblicati. Se cambi un blocco già usato, prende una versione nuova: le sedute già fatte restano com'erano.</div>
+      ${R.phases.map((p, pi) => `<div class="phase open"><div class="phd" style="gap:8px;flex-wrap:wrap">${inp(`phases.${pi}.title`, p.title, '', 'text', '160px')}
+        <select data-rb="phases.${pi}.status"><option value="draft" ${p.status !== 'published' ? 'selected' : ''}>Bozza</option><option value="published" ${p.status === 'published' ? 'selected' : ''}>Pubblicata</option></select></div>
+        <div class="f"><label>Descrizione</label>${inp(`phases.${pi}.desc`, p.desc)}</div>
+        ${p.blocks.map((b, bi) => { const B = `phases.${pi}.blocks.${bi}`; return `<div class="block"><div class="bhd" style="gap:8px;flex-wrap:wrap"><b>${esc(b.title)}</b>${b.v ? `<span class="pill">v${b.v}</span>` : ''}
+            <select data-rb="${B}.status"><option value="draft" ${b.status !== 'published' ? 'selected' : ''}>Bozza</option><option value="published" ${b.status === 'published' ? 'selected' : ''}>Pubblicato</option></select>
+            <label class="small">Settimane ${inp(`${B}.weeks`, b.weeks, '', 'number', '60px')}</label></div>
+          ${b.empty ? `<div class="muted small">Allenamenti ancora da inserire.</div><div class="row" style="gap:6px;flex-wrap:wrap;margin-top:6px">${blocks.map(([id, l]) => `<button class="sbtn" data-act="rb-copy" data-path="${pi}.${bi}" data-from="${id}">Parti da una copia di ${esc(l)}</button>`).join('')}</div>`
+            : `${b.scheme.type === 'reps' ? `<div class="f"><label>Ripetizioni del principale: 1ª, 2ª e 3ª seduta della settimana</label><div class="row" style="gap:6px">${[0, 1, 2].map((i) => inp(`${B}.scheme.bySlot.${i}`, b.scheme.bySlot[i], '', 'number', '70px')).join('')}</div></div>`
+              : `<div class="f"><label>Gradino massimo della ladder, settimana per settimana (separati da virgola)</label><input data-rbtops="${B}.scheme.tops" value="${esc(b.scheme.tops.join(', '))}"></div>`}
+            ${['A', 'B'].map((wk) => `<div class="small" style="margin-top:8px"><b>Workout ${wk}</b></div>${Object.entries(b.w[wk]).map(([sec, x]) => { const P = `${B}.w.${wk}.${sec}`; return `<div class="row" style="gap:8px;flex-wrap:wrap;align-items:center;margin:4px 0;font-size:13px">
+              <span style="min-width:110px">${RB_SEC[sec]}</span>${x.minutes != null ? `<label>minuti ${inp(`${P}.minutes`, x.minutes, '', 'number', '60px')}</label>` : ''}${x.sets != null ? `<label>serie ${inp(`${P}.sets`, x.sets, '', 'number', '60px')}</label>` : ''}
+              ${(x.items || []).map((it, ii) => `<label>${esc(R.ex[it.ex]?.name || it.ex)}${typeof it.reps === 'number' ? ` ${inp(`${P}.items.${ii}.reps`, it.reps, '', 'number', '60px')}` : ''}</label>`).join('')}
+              ${(x.double || []).map((it, ii) => `<label>${esc(R.ex[it.ex]?.name || it.ex)} ${inp(`${P}.double.${ii}.reps`, it.reps, '', 'number', '60px')}</label>`).join('')}
+              ${x.after ? `<label>swing dopo la ladder ${inp(`${P}.after.reps`, x.after.reps, '', 'number', '60px')}</label>` : ''}
+              <input data-rb="${P}.rest" value="${esc(x.rest || '')}" placeholder="recupero" style="flex:1;min-width:160px"></div>`; }).join('')}`).join('')}`}</div>`; }).join('')}</div>`).join('')}
+      <button class="sbtn" data-act="rb-phase">+ Aggiungi una fase (in bozza)</button>${save}</div>`;
+  } else if (sub === 'video') {
+    body = `<div class="panel"><div class="muted small">Spiegazioni (come funziona una parte), diverse dalle demo degli esercizi. Link YouTube/Vimeo/Drive oppure carica il video. Se un blocco non ha la sua, si usa quella comune (es. "Workout A (comune)" vale per tutti i blocchi finché non ne carichi una specifica).</div>
+      ${R.slots.map((x) => { const v = R.videos[x.key] || {}, has = !!v.url, inh = !has && (x.fallback || []).find((k) => R.videos[k]?.url); return `<details class="block" ${S.rbOpen === x.key ? 'open' : ''}><summary class="small" style="cursor:pointer">${has ? '✅' : inh ? '↪️' : x.optional ? '➖' : '⚠️'} <b>${esc(x.label)}</b>${inh ? ' <span class="muted">(usa quella comune)</span>' : ''}${x.draft ? ' <span class="muted">· fase in bozza</span>' : ''}</summary>
+        <div class="grid2" style="margin-top:8px"><div class="f"><label>Video (link o caricato)</label><input data-rbv="${x.key}|url" value="${esc(v.url || '')}" placeholder="https://youtu.be/…"></div>
+          <div class="f"><label>Carica il video</label><input type="file" accept="video/*" data-upload="rbv:${x.key}"></div>
+          <div class="f"><label>Titolo</label><input data-rbv="${x.key}|title" value="${esc(v.title || '')}"></div><div class="f"><label>Copertina (link immagine)</label><input data-rbv="${x.key}|poster" value="${esc(v.poster || '')}"></div>
+          <div class="f"><label>Sottotitoli (.vtt, facoltativi)</label><input data-rbv="${x.key}|subs" value="${esc(v.subs || '')}"></div></div>
+        <div class="f"><label>Descrizione</label><textarea data-rbv="${x.key}|desc" rows="2">${esc(v.desc || '')}</textarea></div></details>`; }).join('')}${save}</div>`;
+  } else if (sub === 'demo') {
+    body = `<div class="panel"><div class="muted small">Video "come si esegue" per ogni esercizio e variante. Scegli un esercizio della libreria (deve avere il video). Vuoto = il membro vede solo le istruzioni scritte.</div>
+      ${R.demoKeys.map((k) => `<div class="row" style="gap:8px;align-items:center;margin:6px 0;flex-wrap:wrap"><span style="min-width:230px;font-size:13px">${R.missing.demos.includes(k) ? '⚠️' : '✅'} ${esc(rbDemoLabel(k, R))}</span>
+        <div style="flex:1;min-width:220px">${exPick(`data-rbd="${k}"`, R.demos[k] || '', '— nessuna demo —')}</div></div>`).join('')}${save}</div>`;
+  } else {
+    const cats = [...new Set(S.tutorials.map((t) => t.category).filter(Boolean))];
+    const ref = (k) => { const x = R.extras[k] || {}; return `<div class="grid2"><div class="f"><label>Tipo</label><select data-rb="extras.${k}.type"><option value="">— non collegato —</option><option value="tutorials" ${x.type === 'tutorials' ? 'selected' : ''}>Area dei Tutorial</option><option value="program" ${x.type === 'program' ? 'selected' : ''}>Programma</option></select></div>
+      <div class="f"><label>Quale</label>${x.type === 'tutorials' ? `<select data-rb="extras.${k}.ref"><option value=""></option>${cats.map((c) => `<option ${x.ref === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select>` : x.type === 'program' ? `<select data-rb="extras.${k}.ref"><option value=""></option>${S.programs.filter((p) => p.published && !p.clientId).map((p) => `<option value="${p.id}" ${x.ref === p.id ? 'selected' : ''}>${esc(p.title)}</option>`).join('')}</select>` : '<div class="muted small">scegli prima il tipo</div>'}</div></div>`; };
+    body = `<div class="panel"><div class="muted small">Le 2 giornate extra facoltative puntano a playlist che esistono già nell'app. Finché non colleghi il conditioning, il membro vede "in arrivo".</div>
+      <div class="h2">Conditioning, cardio e addome</div>${ref('conditioning')}<div class="h2">Mobilità</div>${ref('mobility')}<div class="muted small">La corsa leggera non ha bisogno di link.</div>${save}</div>`;
+  }
+  return `<div class="ptitle"><div class="h1" style="margin:0">REBUILD</div></div>${tabs}${body}`;
+}
+const rbDemoLabel = (k, R) => { const [ex, v] = k.split('.'), E = R.ex[ex]; if (ex === 'row') return `Rematore (${v === 'double' ? '2 kettlebell' : '1 kettlebell'})`; if (!E) return k; return `${E.name}${v ? ` · ${E.v?.[v] || E.byMode?.[v] || (v === 'double' ? '2 kettlebell' : v === 'single' ? '1 kettlebell' : v)}` : ''}`; };
 function academyView() {
   const A = S.acad;
   if (!A) return '<div class="panel muted">Carico l\'Academy…</div>';
@@ -1040,6 +1101,10 @@ root.addEventListener('toggle', (e) => { if (e.target.classList?.contains('daily
 root.addEventListener('input', (e) => {
   const t = e.target;
   if (t.dataset.ab && S.acad) { setPath(S.acad, t.dataset.ab, t.type === 'checkbox' ? t.checked : t.type === 'number' ? (t.value === '' ? '' : Number(t.value)) : t.value); S.acDirty = true; if (t.tagName === 'SELECT' || t.type === 'checkbox') softRender(); return; }
+  if (t.dataset.rb && S.rb) { setPath(S.rb, t.dataset.rb, t.type === 'checkbox' ? t.checked : t.type === 'number' ? (t.value === '' ? '' : Number(t.value)) : t.value); S.rbDirty = true; if (t.tagName === 'SELECT' || t.type === 'checkbox') softRender(); return; }
+  if (t.dataset.rbtops && S.rb) { setPath(S.rb, t.dataset.rbtops, t.value.split(/[\s,]+/).map(Number).filter((x) => x > 0)); S.rbDirty = true; return; }
+  if (t.dataset.rbv && S.rb) { const [k, f] = t.dataset.rbv.split('|'); S.rbOpen = k; (S.rb.videos[k] ||= {})[f] = t.value; S.rbDirty = true; return; }
+  if (t.dataset.rbd && S.rb) { S.rb.demos[t.dataset.rbd] = t.value; S.rbDirty = true; return; }
   if (t.dataset.abAt && S.acad) { S.acad.lives[Number(t.dataset.abAt)].at = t.value ? new Date(t.value).toISOString() : ''; S.acDirty = true; return; }
   if (t.dataset.palso && S.draft) { const e = new Set(S.draft.alsoIn || []); t.checked ? e.add(t.dataset.palso) : e.delete(t.dataset.palso); S.draft.alsoIn = [...e]; S.dirty = true; return; }
   if (t.dataset.peq && S.draft) { const e = new Set(S.draft.equipment || []); t.checked ? e.add(t.dataset.peq) : e.delete(t.dataset.peq); S.draft.equipment = [...e]; S.dirty = true; return; }
@@ -1147,16 +1212,19 @@ root.addEventListener('change', async (e) => {
   if (!t.dataset.upload || !t.files[0]) return;
   const bar = document.getElementById('upbar');
   try {
-    const welcome = t.dataset.upload === 'welcome';
+    const welcome = t.dataset.upload === 'welcome' || t.dataset.upload.startsWith('rbv:'); // le spiegazioni di REBUILD hanno la voce
     const url = await uploadFile(t.files[0], (f) => { const b = welcome ? document.getElementById('wbar') : bar; if (b) b.style.width = `${f * 100}%`; }, welcome ? '?audio=1' : '');
     if (t.dataset.upload === 'ex-video' || t.dataset.upload === 'ex-videobox') {
       const ex = S.exercises.find((x) => x.id === S.exId);
       ex[t.dataset.upload === 'ex-video' ? 'video' : 'videoBox'] = url.url || url;
       await call('PUT', `/api/admin/exercises/${ex.id}`, ex);
       toast(url.after ? `Video pronto: da ${Math.round(url.before / 1048576)} MB a ${(url.after / 1048576).toFixed(1)} MB` : 'Video caricato');
-    } else if (welcome) {
+    } else if (welcome && !t.dataset.upload.startsWith('rbv:')) {
       S.settings.welcomeVideo = (await call('PUT', '/api/admin/settings', { welcomeVideo: String(url) })).welcomeVideo; // si salva subito, senza dover premere Salva
       toast('Video di benvenuto caricato e attivo');
+    } else if (t.dataset.upload.startsWith('rbv:')) {
+      (S.rb.videos[t.dataset.upload.slice(4)] ||= {}).url = String(url); S.rbDirty = true;
+      toast('Video caricato · ricordati di salvare');
     } else if (t.dataset.upload === 'logo') {
       S.settings.logo = String(url);
       toast('Logo caricato · ricordati di salvare');
@@ -1189,6 +1257,7 @@ root.addEventListener('click', async (e) => {
       S.tab = t.dataset.tab;
       if (S.tab === 'funnel') { S.funnel = null; render(); [S.funnel, S.conv, S.leads] = await Promise.all([call('GET', '/api/admin/funnel'), call('GET', `/api/admin/conversions?days=${S.convDays || 30}`).catch(() => null), call('GET', '/api/admin/leads').catch(() => null)]); }
       if (S.tab === 'academy') { S.acad = null; render(); S.acad = await call('GET', '/api/admin/academy'); }
+      if (S.tab === 'rebuild') { S.rb = null; render(); S.rb = await call('GET', '/api/admin/rebuild'); }
       if (S.tab === 'ig') { S.ig = null; render(); S.ig = await call('GET', '/api/admin/igbot'); }
       if (S.tab === 'coaching') { S.coaching = null; render(); [S.coaching, S.apps] = await Promise.all([call('GET', '/api/admin/coaching'), call('GET', '/api/admin/applications').catch(() => null)]); }
       if (S.tab === 'kalos') { S.kalos = null; render(); S.kalos = await call('GET', '/api/admin/kalos'); }
@@ -1249,6 +1318,14 @@ root.addEventListener('click', async (e) => {
         if (act === 'ac-rm') { if (!confirm('Eliminare?')) return; arr.splice(i, 1); } else { const j = i + Number(t.dataset.dir); if (j < 0 || j >= arr.length) return; [arr[i], arr[j]] = [arr[j], arr[i]]; }
         S.acDirty = true; break;
       }
+      case 'rb-sub': S.rbSub = t.dataset.v; break;
+      case 'rb-save': {
+        try { await call('PUT', '/api/admin/rebuild', { publishAt: S.rb.publishAt, phases: S.rb.phases, videos: S.rb.videos, demos: S.rb.demos, extras: S.rb.extras }); S.rb = await call('GET', '/api/admin/rebuild'); S.rbDirty = false; toast('Salvato'); }
+        catch (err) { toast(err.message, true); } break; }
+      case 'rb-phase': { const n = S.rb.phases.length + 1; S.rb.phases.push({ id: 'f' + n + uid().slice(0, 3), title: `Fase ${n}`, desc: '', status: 'draft', blocks: [1, 2].map((b) => ({ id: `f${n}${uid().slice(0, 3)}b${b}`, title: `Blocco ${b}`, weeks: 6, status: 'draft', empty: true })) }); S.rbDirty = true; break; }
+      case 'rb-copy': { const [pi, bi] = t.dataset.path.split('.').map(Number), from = S.rb.phases.flatMap((p) => p.blocks).find((b) => b.id === t.dataset.from); if (!from) break;
+        const b = S.rb.phases[pi].blocks[bi]; if (!b.empty && !confirm('Sostituire gli allenamenti di questo blocco?')) break;
+        Object.assign(b, { scheme: JSON.parse(JSON.stringify(from.scheme)), w: JSON.parse(JSON.stringify(from.w)), weeks: from.weeks, empty: false, status: 'draft' }); S.rbDirty = true; toast('Copiato: ora modifica i numeri e salva'); break; }
       case 'ac-save': { const r = await call('PUT', '/api/admin/academy', { courses: S.acad.courses, lives: S.acad.lives, plans: S.acad.plans }); S.acad.courses = r.courses; S.acad.lives = r.lives; S.acDirty = false; toast('Salvato'); break; }
       case 'ac-grant': {
         const email = document.getElementById('acem').value.trim(); if (!email) return toast('Scrivi l\'email', true);

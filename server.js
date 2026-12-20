@@ -216,7 +216,7 @@ const OWNER_HASH = '5fe1b29f0b5f4fd4f026372a81c95215471202bb691c7e7607d7ece53036
 const recipesOn = (u) => !!u && (isCoach(u) || crypto.createHash('sha256').update(String(u.email || '').toLowerCase()).digest('hex') === OWNER_HASH || (isClient(u) && !!db.settings.recipesCoaching));
 const qtTester = (u) => isCoach(u) || QT_TESTERS.has(crypto.createHash('sha256').update(String(u.email || '').toLowerCase()).digest('hex'));
 const publicUser = (u) => {
-  const { password, accessLog, ...rest } = u;
+  const { password, accessLog, rebuild, ...rest } = u; // REBUILD ha le sue API (dati grandi: sedute con la loro copia della scheda)
   const c = u.community || {};
   return { ...rest, stepGoalNow: Number(u.coaching?.on && u.coaching.stepGoal) || Number(u.stepGoal) || 0, stepGoalCoach: !!(u.coaching?.on && u.coaching.stepGoal), nutrition: { ...DEFAULT_NUTRITION, ...(u.nutrition || {}) }, active: canUse(u), paid: hasAccess(u), trial: inTrial(u), trialAvailable: trialAvailable(u), trialUsed: !hasAccess(u) && !u.trialUntil && db.trialEmails.includes(trialKey(u.email)), coach: isCoach(u), qtest: qtTester(u), recipes: recipesOn(u), coaching: isClient(u) ? { on: true, coachId: coachUser()?.id || '', checkDue: checkDue(u), lastCheck: (u.checks || []).at(-1)?.date || '' } : null,
     community: { joined: !!c.joined, bio: c.bio || '', avatar: c.avatar ? `/api/avatars/${c.avatar}` : '', blocked: c.blocked || [], banned: !!c.banned } };
@@ -682,7 +682,7 @@ me.put('/', (req, res) => {
   const u = req.user;
   if (typeof req.body.name === 'string' && req.body.name.trim()) u.name = req.body.name.trim();
   if (req.body.profile) u.profile = { ...u.profile, ...req.body.profile };
-  if (typeof req.body.activeProgramId === 'string') u.activeProgramId = req.body.activeProgramId;
+  if (typeof req.body.activeProgramId === 'string') { REBUILD.onProgramChange(u, req.body.activeProgramId); u.activeProgramId = req.body.activeProgramId; }
   // programmi a livelli (Delta/Gamma/Beta/Alpha): livello di tutto il programma + quelli scelti esercizio per esercizio
   const lv = req.body.levels;
   if (lv && typeof lv.programId === 'string' && db.programs.some((p) => p.id === lv.programId)) {
@@ -808,6 +808,8 @@ me.post('/photos', photoUpload.single('file'), (req, res) => {
     const n = (v) => Math.min(500, Math.max(0, Math.floor(Number(v) || 0)));
     p.qt = { ex: req.body.qtEx, valid: n(req.body.qtValid), bad: n(req.body.qtBad) };
   }
+  // foto dei checkpoint di REBUILD: ciclo, momento (inizio / fine blocco) e lato
+  if (p.kind === 'rebuild') p.rb = { cycle: String(req.body.rbCycle || '').slice(0, 20), cp: String(req.body.rbCp || '').slice(0, 30), view: ['front', 'side', 'back'].includes(req.body.rbView) ? req.body.rbView : 'front' };
   req.user.photos.push(p);
   save();
   res.json(p);
@@ -2339,6 +2341,8 @@ app.get('/api/clips.zip', async (req, res) => {
 });
 
 // UN-ACADEMY: corsi, community e live per trainer (academy.js)
+// REBUILD: percorso a fasi con cicli personali, test e checkpoint (rebuild.js)
+const REBUILD = require('./rebuild')(me, admin, { getDb: () => db, save: () => save(), newId, canUse, isClient, isStaff: (u) => !!u && (isCoach(u) || crypto.createHash('sha256').update(String(u.email || '').toLowerCase()).digest('hex') === OWNER_HASH) });
 require('./academy')(app, admin, { getDb: () => db, save: () => save(), newId, currentUser, isCoach, isOwner: (u) => crypto.createHash('sha256').update(String(u.email || '').toLowerCase()).digest('hex') === OWNER_HASH, today, hashPassword, startSession });
 app.use('/api/admin', admin);
 // il pannello vero sta su www.un-member.com/admin (sito della landing); in locale resta qui

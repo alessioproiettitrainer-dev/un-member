@@ -151,10 +151,14 @@ const mmss = (s) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(Mat
 const BONES = [[11, 13], [13, 15], [12, 14], [14, 16], [11, 12], [11, 23], [12, 24], [23, 24], [23, 25], [25, 27], [24, 26], [26, 28], [27, 31], [28, 32]];
 
 // punti dell'Hybrid Test per le singole prove (come ltScore in app.js)
+// versione del sistema di analisi (si salva con i risultati dei test di REBUILD)
+export const QT_ENGINE = 'mediapipe-pose-lite · qt-1';
 export const qtPoints = (ex, n, sex) => (sex ? n * { pushups: sex === 'f' ? 3 : 2, pullups: sex === 'f' ? 10 : 5, t2b: 5, burpees: 1 }[ex] : 0);
 
 // ---- schermata del test -------------------------------------------------------------------------------
-export function qualityTest({ ex, me, api, toast, onSaved }) {
+// onResult: modalità REBUILD (niente card: il risultato torna alla scheda del test, lo controlla e lo salva la persona)
+// onFail: fotocamera negata o riconoscimento non caricato → la scheda propone l'inserimento a mano
+export function qualityTest({ ex, me, api, toast, onSaved, onResult, onFail }) {
   const E = QT_EX[ex], rule = RULES[ex];
   const sex = (me.profile?.sex || me.quiz?.sex || '').toLowerCase();
   const root = document.createElement('div');
@@ -218,23 +222,24 @@ export function qualityTest({ ex, me, api, toast, onSaved }) {
     last = seen ? s : null;
     if (seen && machine) machine(s);
     if (seen && rule && step === 'test') { const d = $('.qt-depth'); d.hidden = false; d.querySelector('i').style.height = `${Math.max(0, Math.min(1, rule.depth(s, T))) * 100}%`; }
-    if (step === 'test') tick(now, s);
+    if (step === 'test') { if (seen) res.seen = (res.seen || 0) + 1; tick(now, s); }
   }
 
+  const failHook = (why) => { const b = box.querySelector('[data-manual]'); if (b) b.onclick = () => { close(); onFail(why); }; };
   async function startCam() {
     box.innerHTML = '<div class="qt-h">Accendo la fotocamera…</div><div class="qt-m">Se il telefono lo chiede, consenti l\'uso della fotocamera.</div>';
     try {
       stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 960 }, height: { ideal: 720 } }, audio: false });
     } catch {
-      box.innerHTML = '<div class="qt-h">Fotocamera bloccata</div><div class="qt-m">Consenti la fotocamera per questa app nelle impostazioni del telefono (o del browser) e riprova.</div><button class="qt-btn" data-close>Chiudi</button>';
-      return false;
+      box.innerHTML = '<div class="qt-h">Fotocamera bloccata</div><div class="qt-m">Consenti la fotocamera per questa app nelle impostazioni del telefono (o del browser) e riprova.</div>' + (onFail ? '<button class="qt-btn p" data-manual>Scrivo il risultato a mano</button>' : '') + '<button class="qt-btn" data-close>Chiudi</button>';
+      failHook('camera'); return false;
     }
     video.srcObject = stream; await video.play().catch(() => {});
     await new Promise((ok) => (video.videoWidth ? ok() : video.addEventListener('loadedmetadata', ok, { once: true })));
     cv.width = video.videoWidth; cv.height = video.videoHeight;
     $('.qt-cam').style.aspectRatio = `${video.videoWidth} / ${video.videoHeight}`;
     box.innerHTML = '<div class="qt-h">Carico il riconoscimento…</div><div class="qt-m">Solo la prima volta ci mette qualche secondo.</div>';
-    try { await loadModel(); } catch { box.innerHTML = '<div class="qt-h">Non riesco a caricare il riconoscimento</div><div class="qt-m">Controlla la connessione e riprova.</div><button class="qt-btn" data-close>Chiudi</button>'; return false; }
+    try { await loadModel(); } catch { box.innerHTML = '<div class="qt-h">Non riesco a caricare il riconoscimento</div><div class="qt-m">Controlla la connessione e riprova.</div>' + (onFail ? '<button class="qt-btn p" data-manual>Scrivo il risultato a mano</button>' : '') + '<button class="qt-btn" data-close>Chiudi</button>'; failHook('model'); return false; }
     awake(); loop();
     return true;
   }
@@ -242,7 +247,7 @@ export function qualityTest({ ex, me, api, toast, onSaved }) {
   function intro() {
     step = 'intro';
     box.innerHTML = `<span class="qt-pill">Come mettere il telefono</span><div class="qt-h">${esc(E.how)}</div>
-      <div class="qt-m">Alla fine scatto una foto per la tua card: niente viene registrato o mandato, il video resta sul telefono.</div>
+      <div class="qt-m">${onResult ? 'Conto dal vivo le ripetizioni valide: il video non viene registrato né mandato, resta sul telefono. Alla fine controlli tu il risultato prima di salvarlo.' : 'Alla fine scatto una foto per la tua card: niente viene registrato o mandato, il video resta sul telefono.'}</div>
       <button class="qt-btn p" data-go>Ok, sono pronto</button>`;
     box.querySelector('[data-go]').onclick = async () => { if (await startCam()) reference(); };
   }
@@ -316,6 +321,21 @@ export function qualityTest({ ex, me, api, toast, onSaved }) {
     step = 'done'; machine = null; res.secs = Math.round((performance.now() - startAt) / 1000);
     $('.qt-depth').hidden = true;
     say(`Finito! ${res.valid} ripetizioni valide`);
+    if (onResult && !res.valid && !res.bad && (res.seen || 0) < 30) { // non ti ha visto: non è "zero ripetizioni", è un test non valutabile
+      box.innerHTML = `<span class="qt-pill">Non valutabile</span><div class="qt-h">Non ti ho visto abbastanza per contare</div>
+        <div class="qt-m">Questo NON vale come zero ripetizioni. Sistema il telefono (${esc(E.how)}) e rifai, oppure scrivi il risultato a mano.</div>
+        <button class="qt-btn p" data-redo>Rifai il test</button>${onFail ? '<button class="qt-btn" data-manual>Scrivo il risultato a mano</button>' : ''}`;
+      box.querySelector('[data-redo]').onclick = () => { res.valid = res.bad = res.seen = 0; reference(); };
+      failHook('unseen'); return;
+    }
+    if (onResult) { // REBUILD: niente foto né card, il risultato torna alla scheda del test
+      box.innerHTML = `<span class="qt-pill">Test finito</span><div class="qt-h">${res.valid} ${esc(E.short)} valide</div>
+        <div class="qt-m">${res.bad} non valide o incerte (non contano). Nella prossima schermata puoi correggere il numero prima di salvare.</div>
+        <button class="qt-btn p" data-use>Usa questo risultato</button><button class="qt-btn" data-redo>Rifai il test</button>`;
+      box.querySelector('[data-use]').onclick = () => { close(); onResult({ detected: res.valid + res.bad, valid: res.valid, bad: res.bad, secs: res.secs, engine: QT_ENGINE, ok: true }); };
+      box.querySelector('[data-redo]').onclick = () => { res.valid = res.bad = 0; $('.qt-count b').textContent = '0'; reference(); };
+      return;
+    }
     const pts = qtPoints(ex, res.valid, sex);
     box.innerHTML = `<span class="qt-pill">Test finito · daje!</span><div class="qt-h">${res.valid} ${esc(E.short)} di qualità</div>
       <div class="qt-m">${res.bad} scartate${pts ? ` · ${pts} punti nel Test livelli` : ''}. Ora la foto per la tua card: mettiti in posa, scatto da solo dopo 3 secondi.</div>

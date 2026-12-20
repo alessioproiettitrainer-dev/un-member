@@ -46,6 +46,18 @@ const EX = {
     bar: { name: 'Leg raise alla sbarra', need: (e) => e.bar }, floor: { name: 'Floor leg raise', need: () => true } } },
   windmill: { name: 'Windmill', load: 'kb1', side: 'always', how: 'Kettlebell sopra la testa, sguardo sulla kettlebell, scendi lungo la gamba controllato. Il carico è solo per il windmill.', v: {
     kb: { name: 'Windmill con una kettlebell', need: () => true }, bw: { name: 'Windmill senza carico', need: () => true, load: 'bw' } } },
+  // fase 2: esercizi dei complex (con 1 kettlebell tutto il complex si fa su un lato, poi sull'altro)
+  krow: { name: 'Rematore', load: 'kb', how: 'Busto inclinato e schiena lunga: tira verso il fianco.', byMode: { double: 'Rematore doppio', single: 'Rematore singolo' } },
+  rfsq: { name: 'Front squat', load: 'kb', how: 'Kettlebell in rack, petto alto, scendi controllato.', byMode: { double: 'Front squat con due kettlebell', single: 'Front squat con la kettlebell in rack' } },
+  kclean: { name: 'Clean', load: 'kb', how: 'Kettlebell in rack, avambraccio verticale.', byMode: { double: 'Double clean', single: 'Clean singolo' } },
+  kpress: { name: 'Strict press', load: 'kb', how: 'Dal rack sopra la testa senza spinta delle gambe.', byMode: { double: 'Double strict press', single: 'Strict press singolo' } },
+  ppress: { name: 'Push press', load: 'kb', how: 'Piccola spinta delle gambe, poi braccio teso sopra la testa.', byMode: { double: 'Double push press', single: 'Push press singolo' } },
+  kswing: { name: 'Swing', load: 'kb', how: 'Spinta delle anche, braccia rilassate.', byMode: { double: 'Double swing', single: 'Swing a una mano' } },
+  ksnatch: { name: 'Snatch', load: 'kb', how: 'Dallo swing alla kettlebell sopra la testa in un solo movimento, braccio teso.', byMode: { double: 'Double snatch', single: 'Snatch a una mano' } },
+  hpull: { name: 'High pull', load: 'kb', how: 'Dallo swing tira la kettlebell al petto con il gomito alto e indietro.', byMode: { double: 'Double high pull', single: 'High pull a una mano' } },
+  klunge: { name: 'Back lunge', load: 'kb', how: '5 per gamba, esecuzione controllata.', byMode: { double: 'Back lunge (2 kettlebell)', single: 'Back lunge (1 kettlebell)' } },
+  carry: { name: 'Carry', load: 'kb', how: 'Carico moderato, busto dritto, passi corti e controllati. Recupero sufficiente tra le serie.', v: {
+    walk: { name: 'Camminata', need: () => true }, march: { name: 'Marcia sul posto', need: () => true } }, byV: { walk: { double: 'Farmer carry', single: 'Suitcase carry' }, march: { double: 'Farmer march (marcia sul posto)', single: 'Suitcase march (marcia sul posto)' } } },
   // riscaldamento e defaticamento
   child: { name: 'Child\'s pose', load: 'bw', how: 'Respirazione tranquilla.' },
   pump: { name: 'Pump di mobilità', load: 'bw', how: 'Alterna i lati, movimenti controllati.' },
@@ -67,13 +79,18 @@ const DEMO_DEFAULT = {
   'clean.double': '57395115742f', 'clean.single': 'df1881b5e2fb', 'press.double': '364180516cc2', 'press.single': '564bb88647db',
   'fsquat.double': 'e5f621789630', 'fsquat.single': 'goblet', 'renegade.renegade': 'ac1b41e4dc12', 'blunge': 'd6b48f52f3c6',
   'deep.supports': '1b1d73bff1bc', 'deep.standard': 'd8c11248ae16', 'deep.knee': 'c111106ba3e7', 'legraise.bar': 'd81692f814db', 'legraise.floor': 'e2a35d854f14',
-  'windmill.kb': '3a9486ef3780', 'windmill.bw': '28cbb39d4938', 'child': '92cecc84a323', 'clat': '92cecc84a323', 'rack.single': '91555c31d36d',
+  'windmill.kb': '3a9486ef3780',
+  'krow.double': '03b6162e3afa', 'krow.single': '14ebdf1c58d2', 'rfsq.double': 'e5f621789630', 'rfsq.single': '91555c31d36d', 'kclean.double': '57395115742f', 'kclean.single': 'df1881b5e2fb',
+  'kpress.double': '364180516cc2', 'kpress.single': '564bb88647db', 'ppress.double': '4681afca4257', 'ppress.single': 'cceff9450658', 'kswing.double': 'f0c73eaf4f87', 'kswing.single': '9f55529daca1',
+  'ksnatch.double': 'dde9101efbdc', 'ksnatch.single': 'a931efd52812', 'hpull.double': '84250658a9b5', 'hpull.single': '8418625be420', 'klunge.double': '3587877f8a7d', 'klunge.single': '25e05d8a2b6e',
+  'carry.walk.double': 'e0a048e6f75f', 'carry.march.double': '5d05014e9bbd', 'windmill.bw': '28cbb39d4938', 'child': '92cecc84a323', 'clat': '92cecc84a323', 'rack.single': '91555c31d36d',
 };
 // tutte le demo che il programma può chiedere (per il pannello: cosa manca)
 const DEMO_KEYS = ['cp.double', 'cp.single', 'pull.free', 'pull.band', 'pull.weighted', 'row.single', 'row.double', 'squat.double', 'squat.single', 'swing2h', 'swing1', 'snatch',
   'dips.par', 'dips.parband', 'dips.chairs', 'dips.pushalt', 'push.standard', 'push.knee', 'push.incline', 'pushwarm.knee', 'pushwarm.incline', 'pushwarm.standard', 'aus.lowbar', 'aus.rings',
   'curl.one', 'curl.two', 'clean.double', 'clean.single', 'press.double', 'press.single', 'fsquat.double', 'fsquat.single', 'rack.single', 'renegade.renegade', 'blunge',
-  'deep.supports', 'deep.standard', 'deep.knee', 'legraise.bar', 'legraise.floor', 'windmill.kb', 'windmill.bw', 'child', 'pump', 'hipL', 'hipR', 'crawl', 'cpec', 'clat', 'chip', 'cbreath'];
+  'deep.supports', 'deep.standard', 'deep.knee', 'legraise.bar', 'legraise.floor', 'windmill.kb', 'windmill.bw', 'child', 'pump', 'hipL', 'hipR', 'crawl', 'cpec', 'clat', 'chip', 'cbreath',
+  ...['krow', 'rfsq', 'kclean', 'kpress', 'ppress', 'kswing', 'ksnatch', 'hpull', 'klunge'].flatMap((k) => [`${k}.double`, `${k}.single`]), 'carry.walk.double', 'carry.walk.single', 'carry.march.double', 'carry.march.single'];
 
 // ---- contenuti della fase 1 (versione 1). Le fasi successive si aggiungono dal pannello, in bozza ------------------
 const COMMON = {
@@ -104,15 +121,45 @@ const PHASE1 = {
           fin: { kind: 'sides', title: 'Finisher', sets: 2, reps: '10–15', items: [{ ex: 'windmill' }], rest: 'Controllato, per lato' } } } },
   ],
 };
-const PHASE2 = { id: 'f2', order: 2, title: 'Fase 2', status: 'draft', desc: 'Settimane 13–24: in preparazione.', blocks: [
-  { id: 'f2b1', title: 'Blocco 1', weeks: 6, v: 1, status: 'draft', empty: true }, { id: 'f2b2', title: 'Blocco 2', weeks: 6, v: 1, status: 'draft', empty: true }] };
+// fase 2 (settimane 13–24): complex AMRAP 20'. Ogni blocco ha 3 varianti, 2 settimane ciascuna; la variante cambia la
+// sequenza, le ripetizioni restano quelle scritte. Sequenze per la versione doppia; con 1 kettlebell: tutta la sequenza su un lato, poi sull'altro
+const AM = (list, reps) => list.map((ex) => ({ ex, reps }));
+const AM_REST = 'Completa la sequenza di seguito, appoggia e recupera. Recupero autoregolato, circa da 1:2 a 1:1 lavoro/recupero. Con una sequenza più lunga è normale fare meno giri: non chiedere insieme più giri, meno recupero e più carico.';
+const FIN_A2 = { kind: 'max', title: 'Finisher', sets: 2, items: [{ ex: 'legraise' }], rest: 'Due serie al massimo tecnico controllato, recupero sufficiente' };
+const FIN_B2 = { kind: 'carry', title: 'Finisher · carry', sets: 2, secs: '30–40', items: [{ ex: 'carry' }], rest: 'Carico moderato, recupero sufficiente tra le serie' };
+const PHASE2 = { id: 'f2', order: 2, title: 'Fase 2', status: 'published', desc: 'Settimane 13–24: complex di 20 minuti con sequenze che si allungano ogni 2 settimane.', blocks: [
+  { id: 'f2b1', title: 'Blocco 3', weeks: 6, v: 1, status: 'published', scheme: { type: 'variants', byWeek: ['base', 'base', 'inter', 'inter', 'adv', 'adv'] },
+    w: {
+      A: { main: { kind: 'amrap', title: 'Principale · complex', minutes: 20, rest: AM_REST, seq: {
+            base: AM(['krow', 'kclean', 'rfsq'], 6), inter: AM(['krow', 'kclean', 'rfsq', 'kpress'], 6), adv: AM(['krow', 'kclean', 'rfsq', 'ksnatch', 'ppress'], 6) } },
+        comp: { kind: 'superset', title: 'Complementare · superserie', minutes: 10, items: [{ ex: 'blunge', reps: 12 }, { ex: 'deep', reps: 10 }], rest: 'Recupero gestito, ripetizioni controllate' },
+        fin: FIN_A2 },
+      B: { main: { kind: 'amrap', title: 'Principale · complex', minutes: 20, rest: AM_REST, seq: {
+            base: AM(['kswing', 'rfsq', 'kswing', 'kpress', 'kswing'], 5), inter: AM(['kswing', 'kclean', 'kswing', 'ksnatch', 'kswing'], 5), adv: AM(['kswing', 'kclean', 'kswing', 'ksnatch', 'kswing', 'hpull', 'kswing'], 5) } },
+        comp: { kind: 'superset', title: 'Complementare · superserie', minutes: 10, items: [{ ex: 'pull', reps: 5 }, { ex: 'dips', reps: 10 }], rest: 'Recupero gestito, ripetizioni controllate' },
+        fin: FIN_B2 } } },
+  { id: 'f2b2', title: 'Blocco 4', weeks: 6, v: 1, status: 'published', scheme: { type: 'variants', byWeek: ['base', 'base', 'inter', 'inter', 'adv', 'adv'] },
+    w: {
+      A: { main: { kind: 'amrap', title: 'Principale · complex', minutes: 20, rest: AM_REST, seq: {
+            base: AM(['rfsq', 'kpress', 'kclean', 'rfsq'], 5), inter: AM(['kclean', 'rfsq', 'kpress', 'kclean', 'rfsq'], 5), adv: AM(['ksnatch', 'rfsq', 'kpress', 'rfsq', 'kclean', 'rfsq'], 5) } },
+        comp: { kind: 'superset', title: 'Complementare · superserie', minutes: 10, items: [{ ex: 'aus', reps: 10 }, { ex: 'deep', reps: 10 }], rest: 'Recupero gestito, ripetizioni controllate' },
+        fin: FIN_A2 },
+      B: { main: { kind: 'amrap', title: 'Principale · complex', minutes: 20, rest: AM_REST, seq: {
+            base: AM(['kclean', 'kpress', 'rfsq'], 5), inter: [{ ex: 'kswing', reps: 5 }, { ex: 'kclean', reps: 5 }, { ex: 'klunge', reps: 5, perLeg: true }, { ex: 'ppress', reps: 5 }],
+            adv: [{ ex: 'ksnatch', reps: 5 }, { ex: 'kpress', reps: 5 }, { ex: 'klunge', reps: 5, perLeg: true }, { ex: 'kclean', reps: 5 }, { ex: 'rfsq', reps: 5 }] } },
+        comp: { kind: 'superset', title: 'Complementare · superserie', minutes: 10, items: [{ ex: 'pull', reps: 5 }, { ex: 'dips', reps: 10 }], rest: 'Recupero gestito, ripetizioni controllate' },
+        fin: FIN_B2 } } }] };
+const VARS = ['base', 'inter', 'adv'], VAR_LAB = { base: 'Variante base', inter: 'Variante intermedia', adv: 'Variante avanzata' };
 
 module.exports = function (me, admin, D) {
   const { getDb, save, newId, isStaff, canUse, isClient } = D;
   const R = () => {
     const db = getDb();
     if (!db.rebuild) db.rebuild = { publishAt: '2027-01-01', phases: [JSON.parse(JSON.stringify(PHASE1)), JSON.parse(JSON.stringify(PHASE2))], common: JSON.parse(JSON.stringify(COMMON)), videos: {}, demos: { ...DEMO_DEFAULT }, extras: { mobility: { type: 'tutorials', ref: 'Tutorial mobilità e stretching' }, conditioning: { type: '', ref: '' } }, archive: {} };
-    return db.rebuild;
+    const r = db.rebuild, f2 = r.phases.find((p) => p.id === 'f2');
+    if (f2 && f2.blocks.every((b) => b.empty) && !r.p2) { Object.assign(f2, JSON.parse(JSON.stringify(PHASE2)), { order: f2.order }); r.p2 = 1; }
+    if ((r.demoV || 0) < 2) { for (const [k, v] of Object.entries(DEMO_DEFAULT)) if (!(k in r.demos)) r.demos[k] = v; r.demoV = 2; }
+    return r;
   };
   const exLib = () => new Map(getDb().exercises.map((e) => [e.id, e]));
   const open = (u) => isStaff(u) || (romeDate() >= R().publishAt && canUse(u) && !isClient(u));
@@ -153,16 +200,17 @@ module.exports = function (me, admin, D) {
     if (vars) { const pref = cy.prefs?.[ex.ex]; vk = vars.find((x) => x.k === pref && x.ok)?.k || vars.find((x) => x.ok).k; }
     const V = vk ? E.v[vk] : {};
     const load = V.load || E.load, side = V.side || E.side, perSide = side === 'always' || (side === 'single' && mode === 'single');
-    const name = V.name || (E.byMode ? E.byMode[mode] : E.name);
-    const demoKey = V.row ? `row.${mode}` : vk ? `${ex.ex}.${vk}` : E.byMode || ['cp', 'clean', 'press', 'squat', 'fsquat', 'rack'].includes(ex.ex) ? `${ex.ex}.${mode}` : ex.ex;
+    const name = E.byV ? E.byV[vk][mode] : V.name || (E.byMode ? E.byMode[mode] : E.name);
+    const demoKey = E.byV ? `${ex.ex}.${vk}.${mode}` : V.row ? `row.${mode}` : vk ? `${ex.ex}.${vk}` : E.byMode || ['cp', 'clean', 'press', 'squat', 'fsquat', 'rack'].includes(ex.ex) ? `${ex.ex}.${mode}` : ex.ex;
     return { ex: ex.ex, variant: vk, variants: vars, name, how: V.how || E.how, load: load === 'kb' ? (mode === 'double' ? 2 : 1) : load === 'kb1' ? 1 : 0,
-      perSide, row: !!V.row, assist: !!V.assist, extra: !!V.extra, reps: ex.reps, plus: ex.plus, secs: ex.secs, sides: ex.sides, demoKey, demo: demoOf(demoKey, lib), ...extra };
+      perSide: E.byV ? mode === 'single' : perSide, row: !!V.row, assist: !!V.assist, extra: !!V.extra, reps: ex.reps, perLeg: ex.perLeg, plus: ex.plus, secs: ex.secs, sides: ex.sides, demoKey, demo: demoOf(demoKey, lib), ...extra };
   }
   function resolve(cy, key) {
     const q = sequence().find((x) => x.key === key); if (!q) return null;
     const { p, b } = findBlock(q.block), W = b.w[q.wk], lib = exLib(), C = R().common, mode = cy.eq.mode;
     const reps = b.scheme.type === 'reps' ? b.scheme.bySlot[q.slot - 1] : null, top = b.scheme.type === 'ladder' ? b.scheme.tops[q.bw - 1] : null;
-    const sv = (sec) => vidOf(`${b.id}:${q.wk}:${sec}`, `${b.id}:${sec}`, `common:${sec}`);
+    const vk = b.scheme.type === 'variants' ? b.scheme.byWeek[q.bw - 1] : null;
+    const sv = (sec) => vidOf(...(sec === 'main' && vk ? [`${b.id}:${q.wk}:main:${vk}`] : []), `${b.id}:${q.wk}:${sec}`, `${b.id}:${sec}`, `common:${sec}`);
     const S = [];
     S.push({ id: 'warm1', ...C.warm1, items: C.warm1.items.map((x) => item(x, cy, lib)), video: sv('warm'), secs: C.warm1.items.length * (C.warm1.work + C.warm1.rest) * C.warm1.rounds });
     S.push({ id: 'warm2', ...C.warm2, items: C.warm2.items.map((x) => item(x, cy, lib)), video: sv('warm') });
@@ -173,15 +221,23 @@ module.exports = function (me, admin, D) {
     else if (m.kind === 'complex') S.push({ id: 'main', ...m, mode, items: mode === 'double' ? m.double.map((x) => item(x, cy, lib)) : [item({ ex: 'cp', reps: 1 }, cy, lib), item({ ex: 'rack', reps: 2 }, cy, lib)],
       halves: mode === 'single' ? ['1 clean & press a sinistra · cambio mano · 1 clean & press a destra · 2 front squat con la kettlebell nel rack destro', '1 clean & press a destra · cambio mano · 1 clean & press a sinistra · 2 front squat con la kettlebell nel rack sinistro'] : null,
       perRound: mode === 'double' ? { clean: 2, press: 1, fsquat: 3 } : { clean: 4, press: 4, squat: 4 }, video: sv('main') });
+    else if (m.kind === 'amrap') { // variante prevista + quelle prima nello stesso blocco come regressione
+      const opts = VARS.slice(0, VARS.indexOf(vk) + 1).filter((k) => m.seq[k]).map((k) => ({ k, name: VAR_LAB[k], seqId: `${b.id}:${q.wk}:${k}`, items: m.seq[k].map((x) => item(x, cy, lib, { perSide: false })) }));
+      const cur = opts.at(-1), prev = opts.at(-2);
+      const tech = prev ? [...new Set(cur.items.filter((i) => !prev.items.some((p) => p.ex === i.ex)).map((i) => i.name))] : [];
+      S.push({ id: 'main', kind: 'amrap', title: m.title, minutes: m.minutes, rest: m.rest, mode, variant: vk, variantName: VAR_LAB[vk], seqId: cur.seqId, options: opts, items: cur.items, tech,
+        load: mode === 'double' ? 2 : 1, single: mode === 'single', video: sv('main') });
+    }
     for (const sec of ['comp', 'fin']) { const c = W[sec]; if (c) S.push({ id: sec, ...c, items: c.items.map((x) => item(x, cy, lib)), video: sv(sec) }); }
     S.push({ id: 'cool', ...C.cool, items: C.cool.items.map((x) => item(x, cy, lib)), video: sv('cool') });
     const ph = pubPhases().find((x) => x.id === q.phase), weeksBefore = (() => { let n = 0; for (const x of pubPhases()) { if (x.id === q.phase) break; n += x.blocks.reduce((a, y) => a + y.weeks, 0); } return n; })();
-    const nIn = sequence().filter((x) => x.phase === q.phase).findIndex((x) => x.key === key) + 1;
-    return { key, ...q, phaseTitle: ph.title, blockTitle: b.title, blockV: b.v, mode, reps, top, week: weeksBefore + q.pw, nInPhase: nIn,
-      title: `Seduta ${nIn} · Workout ${q.wk}`, sub: reps ? `${reps} ripetizioni` : top ? `Ladder fino a ${top}` : '', estMin: estimate(S), wkVideo: vidOf(`${b.id}:${q.wk}`, `w:${q.wk}`), sections: S };
+    const nIn = sequence().filter((x) => x.phase === q.phase).findIndex((x) => x.key === key) + 1, nAll = sequence().findIndex((x) => x.key === key) + 1; // numero complessivo (37–72 nella fase 2)
+    return { key, ...q, phaseTitle: ph.title, blockTitle: b.title, blockV: b.v, mode, reps, top, variant: vk, variantName: vk ? VAR_LAB[vk] : '', week: weeksBefore + q.pw, nInPhase: nIn, nAll,
+      title: `Seduta ${nAll} · Workout ${q.wk}`, sub: reps ? `${reps} ripetizioni` : top ? `Ladder fino a ${top}` : vk ? `${VAR_LAB[vk]} · complex 20'` : '', estMin: estimate(S),
+      wkVideo: vidOf(`${b.id}:${q.wk}`, `w:${q.wk}`), phaseVideo: vidOf(`phase:${q.phase}`), blockVideo: vidOf(`block:${b.id}`), sections: S };
   }
   // durata realistica: riscaldamento 3'20" + ~4' dei 2 set, principale e complementare a tempo, finali stimati, defaticamento ~5'
-  const estimate = (S) => Math.round(S.reduce((a, s) => a + (s.secs ? s.secs / 60 : s.minutes || { manual: 4, extended: 6, max: 4, sides: 7, holds: 5 }[s.kind] || 5) + 1, 0));
+  const estimate = (S) => Math.round(S.reduce((a, s) => a + (typeof s.secs === 'number' ? s.secs / 60 : s.minutes || { manual: 4, extended: 6, max: 4, sides: 7, holds: 5, carry: 5 }[s.kind] || 5) + 1, 0));
 
   // ---- dati della persona ---------------------------------------------------------------------------------
   const RB = (u) => (u.rebuild ||= { cycles: [], runs: [], tests: [], extras: [] });
@@ -210,7 +266,8 @@ module.exports = function (me, admin, D) {
     for (const p of pubPhases()) for (const [i, b] of p.blocks.entries()) {
       if (b.status !== 'published' || b.empty) continue;
       const keys = seq.filter((x) => x.block === b.id).map((x) => x.key), last = i === p.blocks.filter((y) => y.status === 'published' && !y.empty).length - 1;
-      out.push({ key: `end:${b.id}`, title: last ? `Fine ${p.title} (${seq.filter((x) => x.phase === p.id).length} sedute)` : `Fine ${b.title} di ${p.title} (${seq.filter((x) => x.phase === p.id).findIndex((x) => x.key === keys.at(-1)) + 1} sedute)`, reached: keys.every((k) => done.has(k)) });
+      const nAll = seq.findIndex((x) => x.key === keys.at(-1)) + 1, wk = nAll / 3;
+      out.push({ key: `end:${b.id}`, title: `Fine ${last ? p.title : b.title} · settimana ${wk} (${nAll} sedute)`, block: b.id, n: nAll, reached: keys.every((k) => done.has(k)) });
     }
     const photos = (u.photos || []).filter((f) => f.kind === 'rebuild' && f.rb?.cycle === cy.id);
     return out.map((c) => ({ ...c, photos: photos.filter((f) => f.rb.cp === c.key).map((f) => ({ id: f.id, file: f.file, view: f.rb.view, date: f.date })), later: cy.later?.[c.key] || '' }));
@@ -396,6 +453,7 @@ module.exports = function (me, admin, D) {
         out.push({ key: `block:${b.id}`, label: `${p.title} · ${b.title} · introduzione`, draft: p.status !== 'published' });
         for (const wk of ['A', 'B']) {
           out.push({ key: `${b.id}:${wk}`, label: `${p.title} · ${b.title} · spiegazione Workout ${wk}`, fallback: [`w:${wk}`], draft: p.status !== 'published' });
+          if (b.scheme?.type === 'variants') for (const v of [...new Set(b.scheme.byWeek)]) out.push({ key: `${b.id}:${wk}:main:${v}`, label: `${p.title} · ${b.title} · Workout ${wk} · principale · ${VAR_LAB[v].toLowerCase()}`, fallback: [`${b.id}:${wk}:main`, `${b.id}:main`], draft: p.status !== 'published' });
           for (const sec of ['main', 'comp', 'fin']) out.push({ key: `${b.id}:${wk}:${sec}`, label: `${p.title} · ${b.title} · Workout ${wk} · ${{ main: 'principale', comp: 'complementare', fin: 'finisher' }[sec]}`, fallback: [`${b.id}:${sec}`], draft: p.status !== 'published' });
         }
       }
@@ -428,8 +486,9 @@ module.exports = function (me, admin, D) {
             const ob = old?.blocks.find((y) => y.id === x.id), nb = { ...x, id: /^[\w-]{1,24}$/.test(x.id) ? x.id : `${p.id}b${newId().slice(0, 4)}`, weeks: Math.min(12, Math.max(1, Number(x.weeks) || 6)), status: x.status === 'published' ? 'published' : 'draft' };
             delete nb.v;
             if (!nb.empty && (!nb.scheme || !nb.w?.A || !nb.w?.B)) nb.empty = true;
-            if (nb.scheme?.type === 'reps' && nb.scheme.bySlot?.length !== 3) errs.push(`${ph.title} · ${nb.title}: servono 3 numeri di ripetizioni`);
-            if (nb.scheme?.type === 'ladder' && nb.scheme.tops?.length !== nb.weeks) errs.push(`${ph.title} · ${nb.title}: serve un gradino massimo per ogni settimana`);
+            if (nb.scheme?.type === 'reps' && nb.scheme.bySlot?.length !== 3) errs.push(`${p.title || "Fase"} · ${nb.title}: servono 3 numeri di ripetizioni`);
+            if (nb.scheme?.type === 'ladder' && nb.scheme.tops?.length !== nb.weeks) errs.push(`${p.title || "Fase"} · ${nb.title}: serve un gradino massimo per ogni settimana`);
+            if (nb.scheme?.type === 'variants' && (nb.scheme.byWeek?.length !== nb.weeks || nb.scheme.byWeek.some((v) => !VARS.includes(v) || !nb.w.A.main.seq?.[v] || !nb.w.B.main.seq?.[v]))) errs.push(`${p.title || "Fase"} · ${nb.title}: serve una variante (con la sua sequenza) per ogni settimana`);
             const same = ob && JSON.stringify({ ...ob, v: undefined }) === JSON.stringify({ ...nb, v: undefined });
             nb.v = same ? ob.v : (ob?.v || 0) + 1;
             if (ob && !same) r.archive[`${ob.id}@${ob.v}`] = ob; // la versione vecchia resta in archivio

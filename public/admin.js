@@ -700,11 +700,14 @@ function rebuildView() {
             <label class="small">Settimane ${inp(`${B}.weeks`, b.weeks, '', 'number', '60px')}</label></div>
           ${b.empty ? `<div class="muted small">Allenamenti ancora da inserire.</div><div class="row" style="gap:6px;flex-wrap:wrap;margin-top:6px">${blocks.map(([id, l]) => `<button class="sbtn" data-act="rb-copy" data-path="${pi}.${bi}" data-from="${id}">Parti da una copia di ${esc(l)}</button>`).join('')}</div>`
             : `${b.scheme.type === 'reps' ? `<div class="f"><label>Ripetizioni del principale: 1ª, 2ª e 3ª seduta della settimana</label><div class="row" style="gap:6px">${[0, 1, 2].map((i) => inp(`${B}.scheme.bySlot.${i}`, b.scheme.bySlot[i], '', 'number', '70px')).join('')}</div></div>`
+              : b.scheme.type === 'variants' ? `<div class="f"><label>Variante settimana per settimana</label><div class="row" style="gap:6px;flex-wrap:wrap">${b.scheme.byWeek.map((v, i) => `<label class="small">sett. ${i + 1} <select data-rb="${B}.scheme.byWeek.${i}">${[['base', 'base'], ['inter', 'intermedia'], ['adv', 'avanzata']].map(([k, l]) => `<option value="${k}" ${v === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>`).join('')}</div></div>`
               : `<div class="f"><label>Gradino massimo della ladder, settimana per settimana (separati da virgola)</label><input data-rbtops="${B}.scheme.tops" value="${esc(b.scheme.tops.join(', '))}"></div>`}
             ${['A', 'B'].map((wk) => `<div class="small" style="margin-top:8px"><b>Workout ${wk}</b></div>${Object.entries(b.w[wk]).map(([sec, x]) => { const P = `${B}.w.${wk}.${sec}`; return `<div class="row" style="gap:8px;flex-wrap:wrap;align-items:center;margin:4px 0;font-size:13px">
               <span style="min-width:110px">${RB_SEC[sec]}</span>${x.minutes != null ? `<label>minuti ${inp(`${P}.minutes`, x.minutes, '', 'number', '60px')}</label>` : ''}${x.sets != null ? `<label>serie ${inp(`${P}.sets`, x.sets, '', 'number', '60px')}</label>` : ''}
               ${(x.items || []).map((it, ii) => `<label>${esc(R.ex[it.ex]?.name || it.ex)}${typeof it.reps === 'number' ? ` ${inp(`${P}.items.${ii}.reps`, it.reps, '', 'number', '60px')}` : ''}</label>`).join('')}
               ${(x.double || []).map((it, ii) => `<label>${esc(R.ex[it.ex]?.name || it.ex)} ${inp(`${P}.double.${ii}.reps`, it.reps, '', 'number', '60px')}</label>`).join('')}
+              ${x.seq ? Object.entries(x.seq).map(([v, list]) => `<div style="flex-basis:100%;padding-left:118px"><b>${{ base: 'Base', inter: 'Intermedia', adv: 'Avanzata' }[v]}</b> ${list.map((it, ii) => `<label>${esc(R.ex[it.ex]?.name || it.ex)}${it.perLeg ? ' (per gamba)' : ''} ${inp(`${P}.seq.${v}.${ii}.reps`, it.reps, '', 'number', '55px')}</label>`).join(' → ')}</div>`).join('') : ''}
+              ${x.secs ? `<label>secondi ${inp(`${P}.secs`, x.secs, '', 'text', '70px')}</label>` : ''}
               ${x.after ? `<label>swing dopo la ladder ${inp(`${P}.after.reps`, x.after.reps, '', 'number', '60px')}</label>` : ''}
               <input data-rb="${P}.rest" value="${esc(x.rest || '')}" placeholder="recupero" style="flex:1;min-width:160px"></div>`; }).join('')}`).join('')}`}</div>`; }).join('')}</div>`).join('')}
       <button class="sbtn" data-act="rb-phase">+ Aggiungi una fase (in bozza)</button>${save}</div>`;
@@ -729,7 +732,7 @@ function rebuildView() {
   }
   return `<div class="ptitle"><div class="h1" style="margin:0">REBUILD</div></div>${tabs}${body}`;
 }
-const rbDemoLabel = (k, R) => { const [ex, v] = k.split('.'), E = R.ex[ex]; if (ex === 'row') return `Rematore (${v === 'double' ? '2 kettlebell' : '1 kettlebell'})`; if (!E) return k; return `${E.name}${v ? ` · ${E.v?.[v] || E.byMode?.[v] || (v === 'double' ? '2 kettlebell' : v === 'single' ? '1 kettlebell' : v)}` : ''}`; };
+const rbDemoLabel = (k, R) => { const [ex, v, m] = k.split('.'), E = R.ex[ex]; if (ex === 'carry') return `Carry · ${v === 'walk' ? 'camminata' : 'marcia sul posto'} · ${m === 'double' ? '2 kettlebell (farmer)' : '1 kettlebell (suitcase)'}`; if (ex === 'row') return `Rematore (${v === 'double' ? '2 kettlebell' : '1 kettlebell'})`; if (!E) return k; return `${E.name}${v ? ` · ${E.v?.[v] || E.byMode?.[v] || (v === 'double' ? '2 kettlebell' : v === 'single' ? '1 kettlebell' : v)}` : ''}`; };
 function academyView() {
   const A = S.acad;
   if (!A) return '<div class="panel muted">Carico l\'Academy…</div>';

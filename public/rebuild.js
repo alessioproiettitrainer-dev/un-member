@@ -11,6 +11,7 @@ const load = async () => (ST = await H.api('/api/me/rebuild'));
 const uid = () => (crypto.randomUUID?.() || Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, '0')).join('')).replace(/-/g, '').slice(0, 24);
 const WD = ['Dom', 'Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab'];
 const dIt = (d, o = { weekday: 'short', day: 'numeric', month: 'short' }) => new Date(String(d).slice(0, 10) + 'T12:00:00').toLocaleDateString('it-IT', o);
+const giri = (n, half) => `${n} ${n === 1 ? 'giro' : 'giri'}${half ? ' e ½' : ''}`;
 const kgTxt = (kg, n) => (kg ? `${n > 1 ? '2 × ' : '1 × '}${kg} kg` : '');
 const SEC_LAB = { warm1: 'Mobilità', warm2: '2 set', main: 'Principale', comp: 'Complementare', fin: 'Finale', cool: 'Defaticamento', sum: 'Riepilogo' };
 const back = (href = '#/rebuild', t = 'REBUILD') => `<a class="back" href="${href}">‹ ${t}</a>`;
@@ -81,6 +82,17 @@ async function homeView() {
   const cpDue = cy.checkpoints.filter((c) => c.reached && c.photos.length < 3 && !(c.later && (Date.now() - Date.parse(c.later)) < 3 * 864e5));
   const lastT = (k) => ST.tests.filter((t) => t.kind === k && t.cycleId === cy.id).at(-1);
   const inProg = cy.inProgress;
+  // traguardo appena raggiunto (fine blocco / fine fase): risultati, carichi, foto e test da rifare
+  const lc = cy.checkpoints.filter((c) => c.reached && c.block).at(-1), showLc = lc && (!n || n.nAll === lc.n + 1);
+  const lcRuns = showLc ? ST.runs.filter((r) => r.cycleId === cy.id && r.key.startsWith(lc.block + ':') && ['done', 'reduced'].includes(r.status) && r.summary?.main) : [];
+  const resTxt = (m) => (m.seqId ? `${m.doneName}: ${giri(m.rounds, m.half)}` : m.ladders != null ? `${m.ladders} ladder fino a ${m.top}` : m.rounds != null ? `${m.rounds} giri` : `${m.sets} serie`) + (m.kg?.length ? ` · ${m.kg.join('/')}` : '');
+  const lcCard = showLc ? `<div class="card rb-cp"><b>🏁 ${esc(lc.title)}</b><div class="muted small">Le sedute di questo blocco, i carichi e le foto. Se vuoi, rifai i test.</div>
+    ${['A', 'B'].map((wk) => { const L = lcRuns.filter((r) => r.wk === wk); if (!L.length) return '';
+      const groups = {}; for (const r of L) { const m = r.summary.main, g = m.doneName || ''; (groups[g] ||= []).push(m.seqId ? giri(m.rounds, m.half).replace(/ giri| giro/, '') : resTxt(m)); }
+      const kg = [...new Set(L.flatMap((r) => r.summary.main.kg || []))];
+      return `<div class="small" style="margin-top:6px"><b>Workout ${wk}</b>${Object.entries(groups).map(([g, v]) => `<div>${g ? `${esc(g.replace('Variante ', ''))}: ` : ''}${esc(v.join(' → '))}${g ? ' giri' : ''}</div>`).join('')}${kg.length ? `<div class="muted">Carichi: ${esc(kg.join(', '))}</div>` : ''}</div>`; }).join('')}
+    <div class="small" style="margin-top:6px">📷 Foto: ${lc.photos.length}/3</div>
+    <div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap"><a class="btn" href="#/rebuild/foto/${encodeURIComponent(lc.key)}">Foto</a><a class="btn" href="#/rebuild/test">Rifai i test</a><a class="btn" href="#/rebuild/storico">Storico</a></div></div>` : '';
   H.page('train', `${back('#/train', 'Allenamenti')}${banner()}
     <div class="h1">RE<em>BUILD</em></div>
     <div class="muted small" style="margin:-6px 0 12px">Ciclo ${cy.n} · dal ${dIt(cy.startedAt)} · ${cy.eq.mode === 'double' ? 'versione con 2 kettlebell' : 'versione con 1 kettlebell'}</div>
@@ -92,6 +104,7 @@ async function homeView() {
     ${!n ? `<div class="card rb-next"><div class="lab">Complimenti</div><div class="t">${esc(seq.at(-1)?.title || 'Fase')} completata 💪</div>
       <div class="muted small">Hai fatto ${cy.doneKeys.length} sedute. ${ST.phases.some((p) => p.status !== 'published') ? 'La fase successiva è in preparazione: quando esce la trovi qui e riparti da dove sei.' : ''}</div>
       <div class="row" style="gap:8px;margin-top:12px;flex-wrap:wrap"><a class="btn" href="#/rebuild/storico">Riepilogo</a><a class="btn" href="#/train">Un altro percorso</a><a class="btn" href="#/rebuild/setup/nuovo">Nuovo ciclo</a></div></div>` : ''}
+    ${lcCard}
     ${cpDue.length ? `<div class="card rb-cp"><b>📷 Foto: ${esc(cpDue[0].title)}</b><div class="muted small">Fronte, profilo e retro, con luce e distanza simili ogni volta. Restano private.</div>
       <div class="row" style="gap:8px;margin-top:10px"><a class="btn primary" href="#/rebuild/foto/${encodeURIComponent(cpDue[0].key)}">Scatta le foto</a><button class="btn" data-later="${esc(cpDue[0].key)}">Lo faccio più tardi</button></div></div>` : ''}
     <div class="h2">Avanzamento</div><div class="card">${bars}<div class="muted small" style="margin-top:6px">${cy.doneKeys.length} sedute fatte su ${ST.total} pubblicate</div></div>
@@ -229,19 +242,28 @@ const repsTxt = (it) => {
   if (it.secs) return `${it.secs}"${it.sides ? ' per lato' : ''}`;
   if (it.reps === 'max') return 'più ripetizioni corrette che puoi';
   if (it.reps == null) return '';
-  return `${it.reps}${it.alt ? ` (o ${it.alt} se il carico è leggero)` : ''}${it.perSide ? ' per lato' : ''}`;
+  return `${it.reps}${it.alt ? ` (o ${it.alt} se il carico è leggero)` : ''}${it.perLeg ? ' per gamba' : it.perSide ? ' per lato' : ''}`;
 };
 function secHtml(s, run) {
   const sum = ({ intervals: `${s.items.length} esercizi · ${s.work}" lavoro + ${s.rest}" cambio · un giro (${Math.floor(s.secs / 60)}'${s.secs % 60 ? (s.secs % 60) + '"' : ''})`, manual: `${s.sets} set, li confermi tu con "Fatto"`,
     pairs: `${s.minutes}' · alterna i due esercizi, ${s.reps} ripetizioni`, sets: `${s.minutes}'`, ladder: s.after ? `${s.minutes}' · gradini 1 → ${s.top}, poi ${s.after.reps} swing e si ricomincia` : '',
-    complex: `${s.minutes}' · ${s.mode === 'double' ? '2 clean · 1 press · 3 front squat' : 'complesso alternato in due metà'}`, superset: `${s.minutes}' in superserie`, extended: `${s.sets} serie estese`, max: `${s.sets} serie al massimo tecnico`, sides: `${s.sets} serie da ${s.reps} per lato`, holds: 'circa 5 minuti' })[s.kind] || '';
+    complex: `${s.minutes}' · ${s.mode === 'double' ? '2 clean · 1 press · 3 front squat' : 'complesso alternato in due metà'}`, superset: `${s.minutes}' in superserie`, amrap: `${s.minutes}' AMRAP · ${s.variantName?.toLowerCase()} · ${s.items.length} esercizi`, carry: `${s.sets} serie da ${s.secs}"${s.mode === 'single' || s.items[0]?.perSide ? ' per lato' : ''}`, extended: `${s.sets} serie estese`, max: `${s.sets} serie al massimo tecnico`, sides: `${s.sets} serie da ${s.reps} per lato`, holds: 'circa 5 minuti' })[s.kind] || '';
   const items = s.kind === 'ladder' ? [...s.items, s.after] : s.items;
   return `<details class="card rb-sec" ${run ? '' : ''}><summary><b>${esc(s.title)}</b><span class="muted small">${esc(sum)}</span></summary>
     ${typeof s.rest === 'string' ? `<div class="muted small">${esc(s.rest)}</div>` : ''}
     ${s.kind === 'ladder' ? `<div class="small" style="margin:6px 0">Gradino N = N ${s.items.map((x) => esc(x.name.toLowerCase())).join(', ')}${s.mode === 'single' ? ' (clean, press e row per lato, squat una volta)' : ''}. Una ladder completa = ${s.perLadder} ripetizioni per esercizio.</div>` : ''}
+    ${s.kind === 'amrap' ? amrapInfo(s) : ''}
     ${s.halves ? `<div class="small" style="margin:6px 0"><b>Prima metà:</b> ${esc(s.halves[0])}<br><b>Seconda metà:</b> ${esc(s.halves[1])}<br>Le due metà = 1 giro completo (4 clean, 4 press, 4 squat).</div>` : ''}
     ${vidBtn(s.video, 'Guarda la spiegazione', `data-sv="${s.id}"`)}
     ${items.map((it) => itemHtml(it, { choose: !run })).join('')}</details>`;
+}
+// complex della fase 2: sequenza, versione singola in due metà, regressione, prova tecnica
+function amrapInfo(s, opt) {
+  const o = opt || s.options.at(-1);
+  return `<div class="small rb-seq"><b>${esc(o.name)}</b>: ${o.items.map((i) => `${i.reps} ${esc(i.name.toLowerCase())}${i.perLeg ? ' per gamba' : ''}`).join(' → ')}</div>
+    ${s.single ? `<div class="small rb-seq">Con una kettlebell: tutta la sequenza su un lato, recupero, poi la stessa sull'altro lato. Le due metà = 1 giro completo. Inizia dal lato meno forte, stesse ripetizioni sui due lati.${o.items.some((i) => i.perLeg) ? ' Gli affondi (5 per gamba) si fanno in ogni metà: in un giro completo sono 10 per gamba.' : ''}</div>` : ''}
+    ${!opt && s.options.length > 1 ? `<div class="muted small">Se questa variante non ti viene ancora bene, nella seduta puoi scegliere ${s.options.slice(0, -1).map((x) => esc(x.name.toLowerCase())).join(' o ')}: si registra quella che fai davvero.</div>` : ''}
+    ${!opt && s.tech?.length ? `<div class="muted small">Esercizi nuovi in questa variante: ${esc(s.tech.join(', '))}. Prima di avviare il timer fai qualche ripetizione leggera di prova (non conta).</div>` : ''}`;
 }
 async function previewView(key) {
   const cy = ST.cycle;
@@ -250,7 +272,7 @@ async function previewView(key) {
   const eq = cy?.eq;
   H.page('train', `${back()}${banner()}<div class="lab rb-lab">${where(s)}</div><div class="h1">${esc(s.title.split(' · ')[1] || s.title)}</div>
     <div class="muted small" style="margin:-6px 0 10px">${esc(s.title.split(' · ')[0])}${s.sub ? ` · ${esc(s.sub)}` : ''} · circa ${s.estMin} minuti in tutto</div>
-    ${vidBtn(s.wkVideo, `Guarda la spiegazione del Workout ${s.wk}`, 'data-wv')}
+    <div class="row" style="gap:6px;flex-wrap:wrap">${vidBtn(s.phaseVideo, `Introduzione: ${s.phaseTitle}`, 'data-pv')}${vidBtn(s.blockVideo, `Spiegazione: ${s.blockTitle}`, 'data-bv')}${vidBtn(s.wkVideo, `Guarda la spiegazione del Workout ${s.wk}`, 'data-wv')}</div>
     ${eq ? `<div class="card small rb-eq">🏋️ ${eq.mode === 'double' ? 'Versione con 2 kettlebell' : 'Versione con 1 kettlebell'} · ${eq.weights.map((w) => `${w.qty} × ${w.kg} kg`).join(', ')}${eq.bar ? ' · sbarra' : ''}${eq.parallels ? ' · parallele' : ''} <a href="#/rebuild/setup">cambia</a></div>` : ''}
     ${s.sections.map((x) => secHtml(x)).join('')}
     ${isNext ? `<button class="btn primary block" id="rbgo">${inProg ? 'Riprendi l\'allenamento' : 'Inizia allenamento'}</button><div class="muted small" style="text-align:center;margin-top:6px">Il timer parte solo quando lo avvii tu, sezione per sezione.</div>`
@@ -259,6 +281,8 @@ async function previewView(key) {
   document.querySelectorAll('[data-demo]').forEach((b) => (b.onclick = () => playVideo(allItems.find((i) => i.demoKey === b.dataset.demo)?.demo)));
   document.querySelectorAll('[data-sv]').forEach((b) => (b.onclick = () => playVideo(s.sections.find((x) => x.id === b.dataset.sv)?.video)));
   const wv = document.querySelector('[data-wv]'); if (wv) wv.onclick = () => playVideo(s.wkVideo);
+  const pv = document.querySelector('[data-pv]'); if (pv) pv.onclick = () => playVideo(s.phaseVideo);
+  const bv = document.querySelector('[data-bv]'); if (bv) bv.onclick = () => playVideo(s.blockVideo);
   document.querySelectorAll('.rb-var').forEach((el) => (el.onchange = async () => { ST = await H.api('/api/me/rebuild/cycle', 'PUT', { prefs: { [el.dataset.ex]: el.value } }); H.toast('Variante salvata per questo ciclo'); previewView(key); }));
   const go = document.getElementById('rbgo');
   if (go) go.onclick = async () => {
@@ -309,7 +333,7 @@ function drawRun() {
   const secs = [...RUN.presc.sections.map((x) => x.id), 'sum'], cur = RUN.state.cur;
   const st = (id) => RUN.state.sec[id]?.done ? 'done' : id === cur ? 'on' : '';
   H.page('train', `<div class="rb-run">
-    <div class="rb-top"><a class="sbtn" href="#/rebuild" id="rbexit">✕ Esci</a><div class="rb-tt"><b>${esc(RUN.presc.title)}</b><span class="muted small">${esc(RUN.presc.phaseTitle)} · Settimana ${RUN.presc.week}</span></div><span class="muted small" id="rbsync"></span></div>
+    <div class="rb-top"><a class="sbtn" href="#/rebuild" id="rbexit">✕ Esci</a><div class="rb-tt"><b>${esc(RUN.presc.title)}</b><span class="muted small">${esc(RUN.presc.phaseTitle)} · ${esc(RUN.presc.blockTitle)} · Settimana ${RUN.presc.week}${RUN.presc.variantName ? ` · ${esc(RUN.presc.variantName.toLowerCase())}` : ''}</span></div><span class="muted small" id="rbsync"></span></div>
     <div class="rb-steps">${secs.map((id) => `<button class="rb-st ${st(id)}" data-go="${id}">${SEC_LAB[id]}</button>`).join('')}</div>
     <div id="rbsec"></div></div>`);
   document.querySelectorAll('[data-go]').forEach((b) => (b.onclick = () => { RUN.state.cur = b.dataset.go; changed(); drawRun(); }));
@@ -321,10 +345,10 @@ function drawSec() {
   if (s.id === 'sum') return sumView(box);
   const t = (RUN.state.sec[s.id] ||= {});
   const head = `<div class="h2" style="margin-top:6px">${esc(s.title)}</div>${typeof s.rest === 'string' ? `<div class="muted small">${esc(s.rest)}</div>` : ''}
-    <div class="row" style="gap:6px;flex-wrap:wrap;margin:8px 0">${vidBtn(s.video, 'Spiegazione', 'data-rsv')}${(s.after ? [...s.items, s.after] : s.items).filter((i) => i.demo).map((i) => `<button class="sbtn" data-rdemo="${esc(i.demoKey)}">▶ Demo: ${esc(i.name)}</button>`).join('')}</div>`;
-  box.innerHTML = head + ({ intervals: secIntervals, manual: secManual, holds: secHolds, extended: secExtended, max: secMax, sides: secSides }[s.kind] || secTimed)(s, t);
-  const items = s.after ? [...s.items, s.after] : s.items;
-  box.querySelectorAll('[data-rdemo]').forEach((b) => (b.onclick = () => playVideo(items.find((i) => i.demoKey === b.dataset.rdemo)?.demo))); // la demo non ferma né fa partire niente
+    <div class="row" style="gap:6px;flex-wrap:wrap;margin:8px 0">${vidBtn(s.video, 'Spiegazione', 'data-rsv')}${(s.after ? [...s.items, s.after] : s.options ? amOpt(s, t).items.filter((i, k, a) => a.findIndex((y) => y.ex === i.ex) === k) : s.items).filter((i) => i.demo).map((i) => `<button class="sbtn" data-rdemo="${esc(i.demoKey)}">▶ Demo: ${esc(i.name)}</button>`).join('')}</div>`;
+  box.innerHTML = head + ({ intervals: secIntervals, manual: secManual, holds: secHolds, extended: secExtended, max: secMax, sides: secSides, carry: secCarry }[s.kind] || secTimed)(s, t);
+  const items = s.after ? [...s.items, s.after] : s.options ? s.options.flatMap((o) => o.items) : s.items;
+  box.querySelectorAll('[data-rdemo],[data-demo]').forEach((b) => (b.onclick = () => playVideo(items.find((i) => i.demoKey === (b.dataset.rdemo || b.dataset.demo))?.demo))); // la demo non ferma né fa partire niente
   const sv = box.querySelector('[data-rsv]');
   if (sv) sv.onclick = () => { // spiegazione lunga a timer acceso: pausa esplicita, si riprende col tasto
     if (T.running(t)) { if (!confirm('Metto in pausa il timer mentre guardi la spiegazione?')) return playVideo(s.video); pauseSec(s.id, 'video'); drawSec(); }
@@ -356,13 +380,14 @@ function secManual(s, t) {
       <div class="rb-row"><span>${pu.reps} push-up</span><select data-puv="${k}">${pu.variants.filter((v) => v.ok).map((v) => `<option value="${v.k}" ${(x.variant || pu.variant) === v.k ? 'selected' : ''}>${esc(v.name)}</option>`).join('')}</select></div>
       ${x.done ? '<div class="small" style="color:#3ccf7a">✓ Fatto</div>' : `<button class="btn primary block" data-setok="${k}">Fatto</button>`}</div>`).join('')}
     <div class="muted small">${esc(pu.how)}</div>
-    ${t.sets.every((x) => x.done) ? '<button class="btn primary block" data-next="main" data-startmain>Avvia principale</button>' : '<button class="sbtn" data-next="main" style="margin-top:8px">Salta e vai al principale</button>'}`;
+    ${t.sets.every((x) => x.done) ? (RUN.presc.sections.find((x) => x.id === 'main')?.kind === 'amrap' ? '<button class="btn primary block" data-next="main">Vai al principale: scegli variante e peso</button>' : '<button class="btn primary block" data-next="main" data-startmain>Avvia principale</button>') : '<button class="sbtn" data-next="main" style="margin-top:8px">Salta e vai al principale</button>'}`;
 }
 // sezioni a tempo (principale e complementare): il timer parte SOLO dal tasto; a fine tempo non si chiude da solo
 function secTimed(s, t) {
   const total = s.minutes * 60, el = T.el(t), over = t.startAt && el >= total;
   if (over && !t.timeUp) { t.timeUp = true; beep(660, 400); changed(); }
   const label = s.id === 'main' ? 'Avvia principale' : 'Avvia complementare';
+  if (s.kind === 'amrap' && !t.startAt) return amrapSetup(s, t) + `<button class="btn primary block" data-start>${label} · ${s.minutes}'</button>`;
   return `${!t.startAt ? `${s.items.map((it) => itemHtml(it)).join('')}${s.after ? itemHtml(s.after) : ''}<button class="btn primary block" data-start>${label} · ${s.minutes}'</button>`
     : `${timerBox(s, t, total)}${over ? `<div class="card rb-prev" style="text-align:center">Tempo finito: segna l'ultimo lavoro fatto e conferma.</div>` : ''}
       ${logger(s, t)}
@@ -398,6 +423,7 @@ function logger(s, t) {
       ${afterNow ? `<button class="btn primary block" data-swing>${s.after.reps} swing fatti · ladder completa</button>` : `<button class="btn primary block" data-rung>Gradino ${t.rung} fatto</button><div class="muted small" style="margin-top:4px">${t.rung} ${s.items.map((x) => esc(x.name.toLowerCase())).join(' · ')}${RUN.presc.mode === 'single' ? ' (per lato, squat una volta)' : ''}</div>`}
       <button class="sbtn" data-partial style="margin-top:6px">Gradino a metà…</button></div>`;
   }
+  if (s.kind === 'amrap') return amrapLogger(s, t);
   if (s.kind === 'complex') {
     t.halves ||= 0;
     const single = RUN.presc.mode === 'single';
@@ -408,10 +434,39 @@ function logger(s, t) {
   }
   return '';
 }
+// ---- complex AMRAP (fase 2) ----
+const amOpt = (s, t) => s.options.find((o) => o.k === t.var) || s.options.at(-1);
+const amIt = (s, t) => ({ ex: 'amrap', variant: amOpt(s, t).seqId, load: s.load }); // il carico del complex: suggerito solo dall'ultima volta con la STESSA sequenza
+function amrapPast(s, t) {
+  const o = amOpt(s, t), L = ST.runs.filter((r) => r.id !== RUN.id && r.mode === RUN.presc.mode && r.summary?.main?.seqId === o.seqId && ['done', 'reduced'].includes(r.status)).slice(-3);
+  return L.length ? `<div class="muted small">Con questa stessa variante: ${L.map((r) => `${dIt(r.startedAt)} ${giri(r.summary.main.rounds, r.summary.main.half)}${r.summary.main.kg?.length ? ` (${r.summary.main.kg.join('/')})` : ''}`).join(' · ')}</div>`
+    : `<div class="muted small">Prima volta con questa variante: una sequenza più lunga può dare meno giri, non è un peggioramento.</div>`;
+}
+function amrapSetup(s, t) {
+  t.var ||= s.variant;
+  const o = amOpt(s, t), it = amIt(s, t);
+  return `<div class="card">${s.options.length > 1 ? `<div class="f"><label class="small">Variante che fai oggi</label><select data-amvar>${s.options.map((x) => `<option value="${x.k}" ${x.k === t.var ? 'selected' : ''}>${esc(x.name)}${x.k === s.variant ? ' (prevista)' : ' (regressione)'}</option>`).join('')}</select></div>` : ''}
+    ${amrapInfo(s, o)}${t.var === s.variant && s.tech?.length ? `<div class="muted small">Nuovi: ${esc(s.tech.join(', '))}. Fai qualche ripetizione leggera di prova prima di avviare.</div>` : ''}
+    ${s.single ? `<div class="f"><label class="small">Lato da cui parti (il meno forte)</label><select data-amside><option value="sx" ${t.first !== 'dx' ? 'selected' : ''}>Sinistro</option><option value="dx" ${t.first === 'dx' ? 'selected' : ''}>Destro</option></select></div>` : ''}
+    <div class="f"><label class="small">Peso del complex</label><select data-kg="amrap"><option value="">peso?</option>${weightOpts(it).map((w) => `<option value="${w}" ${Number(t.kg?.amrap ?? defKg(it)) === w ? 'selected' : ''}>${it.load === 2 ? '2 × ' : ''}${w} kg</option>`).join('')}</select></div>
+    <div class="muted small">Scegli un carico con cui completi la sequenza con controllo. Il test del press è solo un riferimento.</div>${amrapPast(s, t)}</div>
+    ${o.items.map((x) => itemHtml(x)).join('')}`;
+}
+function amrapLogger(s, t) {
+  t.halves ||= 0; const o = amOpt(s, t), sideOf = (h) => (h % 2 === 0 ? t.first || 'sx' : (t.first || 'sx') === 'sx' ? 'dx' : 'sx'), SL = { sx: 'sinistro', dx: 'destro' };
+  const full = s.single ? Math.floor(t.halves / 2) : t.halves;
+  return `<div class="card"><div class="muted small"><b>${esc(o.name)}</b>${o.k !== s.variant ? ' (regressione)' : ''} · giri completi: <b>${full}</b>${s.single && t.halves % 2 ? ` + metà giro (lato ${SL[sideOf(0)]})` : ''}</div>
+    <div class="small rb-seq">${o.items.map((i) => `${i.reps} ${esc(i.name.toLowerCase())}${i.perLeg ? ' per gamba' : ''}`).join(' → ')}</div>
+    <div class="rb-lgc" style="margin:8px 0"><select data-kg="amrap"><option value="">peso?</option>${weightOpts(amIt(s, t)).map((w) => `<option value="${w}" ${Number(t.kg?.amrap ?? defKg(amIt(s, t))) === w ? 'selected' : ''}>${s.load === 2 ? '2 × ' : ''}${w} kg</option>`).join('')}</select></div>
+    ${s.single ? `<button class="btn primary block" data-amhalf>Sequenza fatta sul lato ${SL[sideOf(t.halves)]}${t.halves % 2 ? ' · giro completo' : ''}</button>` : '<button class="btn primary block" data-amround>Giro fatto</button>'}
+    ${t.pform ? `<div class="card rb-set" style="margin-top:8px"><b>Giro incompleto</b><div class="rb-row"><span class="small">Ultimo esercizio</span><select data-pex>${o.items.map((i, k) => `<option value="${k}">${k + 1}. ${esc(i.name)}</option>`).join('')}</select></div>
+      <div class="rb-row"><span class="small">Ripetizioni fatte di quello</span><input type="number" min="0" max="20" inputmode="numeric" data-prep value="0"></div><button class="sbtn acc" data-psave>Segna</button> <button class="sbtn" data-pcancel>Annulla</button></div>`
+      : '<button class="sbtn" data-ampart style="margin-top:6px">Giro incompleto…</button>'}</div>`;
+}
 function logList(s) {
   const L = RUN.state.log.filter((e) => e.sec === s.id);
   if (!L.length) return '<div class="muted small">Ancora niente segnato.</div>';
-  const txt = (e) => e.kind === 'rung' ? `Gradino ${e.rung}` : e.kind === 'ladder' ? `${e.reps} swing · ladder ${e.n} completa` : e.kind === 'half' ? (e.half === 1 ? 'Prima metà' : 'Seconda metà · giro completo') : e.kind === 'round' ? `Giro ${e.n}` : e.kind === 'partial' ? `Parziale: ${esc(e.text)}` : `${esc(e.name)} · ${e.reps}${e.perSide ? ' per lato' : ''}`;
+  const txt = (e) => e.kind === 'rung' ? `Gradino ${e.rung}` : e.kind === 'ladder' ? `${e.reps} swing · ladder ${e.n} completa` : e.kind === 'amhalf' ? `Metà giro · lato ${e.side === 'dx' ? 'destro' : 'sinistro'}${e.half === 2 ? ' · giro completo' : ''}` : e.kind === 'amround' ? `Giro ${e.n}` : e.kind === 'ampart' ? `Giro incompleto: ${esc(e.text)}` : e.kind === 'half' ? (e.half === 1 ? 'Prima metà' : 'Seconda metà · giro completo') : e.kind === 'round' ? `Giro ${e.n}` : e.kind === 'partial' ? `Parziale: ${esc(e.text)}` : `${esc(e.name)} · ${e.reps}${e.perSide ? ' per lato' : ''}`;
   return L.slice(-8).reverse().map((e) => `<div class="rb-le"><span>${txt(e)}${e.kg ? ` · ${kgTxt(e.kg, e.n2 || 1)}` : ''}${e.assist ? ` · elastico ${esc(e.assist)}` : ''}${e.extraKg ? ` · +${e.extraKg} kg` : ''}</span><button class="sbtn" data-undo="${e.id}">✕</button></div>`).join('') + `<div class="muted small">${L.length} voci segnate</div>`;
 }
 // finali: 2 serie estese / massimali / per lato. Si scrivono i numeri veri, niente valori presunti
@@ -435,6 +490,17 @@ function secSides(s, t) {
       <div class="rb-row">${it.load ? `<select data-skg="${k}"><option value="">peso?</option>${weightOpts(it).map((w) => `<option ${Number(x.kg ?? defKg(it)) === w ? 'selected' : ''} value="${w}">${w} kg</option>`).join('')}</select>` : '<span class="muted small">senza carico</span>'}
       <input type="number" min="0" max="50" inputmode="numeric" placeholder="destra" data-sr="${k}" value="${esc(x.r ?? '')}"><input type="number" min="0" max="50" inputmode="numeric" placeholder="sinistra" data-sl="${k}" value="${esc(x.l ?? '')}"></div>
       ${x.done ? '<div class="small" style="color:#3ccf7a">✓ Fatta</div>' : `<button class="btn primary block" data-sok="${k}">Serie fatta</button>`}</div>`).join('')}${t.sets.every((x) => x.done) ? endBtn(s, t) : '<button class="sbtn" data-endsec>Chiudi (lavoro ridotto)</button>'}`;
+}
+// carry: carico e durata reali; con 1 kettlebell per lato
+function secCarry(s, t) {
+  t.sets ||= Array.from({ length: s.sets }, () => ({}));
+  const it = s.items[0], one = it.perSide, vs = it.variants.filter((v) => v.ok);
+  return `<div class="muted small">${s.sets} serie da ${esc(s.secs)}"${one ? ' per lato' : ''}, carico moderato. ${esc(it.how)}</div>${t.sets.map((x, k) => `<div class="card rb-set ${x.done ? 'done' : ''}"><b>Serie ${k + 1}</b>
+      <div class="rb-row"><select data-cv="${k}">${vs.map((v) => `<option value="${v.k}" ${(x.variant || it.variant) === v.k ? 'selected' : ''}>${esc(v.name)}</option>`).join('')}</select>
+      <select data-ckg="${k}"><option value="">peso?</option>${weightOpts(it).map((w) => `<option ${Number(x.kg ?? defKg(it)) === w ? 'selected' : ''} value="${w}">${it.load === 2 ? '2 × ' : ''}${w} kg</option>`).join('')}</select></div>
+      <div class="rb-row">${one ? `<input type="number" min="0" max="300" inputmode="numeric" placeholder="secondi dx" data-cr="${k}" value="${esc(x.r ?? '')}"><input type="number" min="0" max="300" inputmode="numeric" placeholder="secondi sx" data-cl="${k}" value="${esc(x.l ?? '')}">`
+        : `<input type="number" min="0" max="300" inputmode="numeric" placeholder="secondi" data-cr="${k}" value="${esc(x.r ?? '')}">`}<button class="sbtn" data-rest="35">⏱ 35"</button></div>
+      ${x.done ? '<div class="small" style="color:#3ccf7a">✓ Fatta</div>' : `<button class="btn primary block" data-cok="${k}">Serie fatta</button>`}</div>`).join('')}<span id="rbrest" class="rb-rest"></span>${t.sets.every((x) => x.done) ? endBtn(s, t) : '<button class="sbtn" data-endsec>Chiudi (lavoro ridotto)</button>'}`;
 }
 function secHolds(s, t) {
   t.ok ||= {};
@@ -490,11 +556,32 @@ function bindSec(s, t, box) {
   }));
   box.querySelectorAll('[data-half]').forEach((b) => (b.onclick = () => { const it = s.items[0]; if (!kgOf(it)) return H.toast('Scegli prima il peso', true); t.halves++; RUN.state.log.push({ id: uid(), sec: s.id, kind: 'half', half: t.halves % 2 ? 1 : 2, kg: kgOf(it), n2: 1, t: Date.now() }); changed(); drawSec(); }));
   box.querySelectorAll('[data-cround]').forEach((b) => (b.onclick = () => { const it = s.items[0]; if (!kgOf(it)) return H.toast('Scegli prima il peso', true); t.halves++; RUN.state.log.push({ id: uid(), sec: s.id, kind: 'round', n: t.halves, kg: kgOf(it), n2: 2, t: Date.now() }); changed(); drawSec(); }));
+  box.querySelectorAll('[data-amvar]').forEach((el) => (el.onchange = () => { t.var = el.value; changed(); drawSec(); }));
+  box.querySelectorAll('[data-amside]').forEach((el) => (el.onchange = () => { t.first = el.value; changed(); }));
+  const amEntry = (extra) => { const o = amOpt(s, t); return { id: uid(), sec: s.id, ex: 'amrap', variant: o.seqId, var: o.k, planned: s.variant, kg: kgOf(amIt(s, t)), n2: s.load, t: Date.now(), ...extra }; };
+  box.querySelectorAll('[data-amround]').forEach((b) => (b.onclick = () => { if (!kgOf(amIt(s, t))) return H.toast('Scegli prima il peso', true); t.halves++; RUN.state.log.push(amEntry({ kind: 'amround', n: t.halves })); changed(); drawSec(); }));
+  box.querySelectorAll('[data-amhalf]').forEach((b) => (b.onclick = () => { if (!kgOf(amIt(s, t))) return H.toast('Scegli prima il peso', true);
+    const side = t.halves % 2 === 0 ? t.first || 'sx' : (t.first || 'sx') === 'sx' ? 'dx' : 'sx'; t.halves++; RUN.state.log.push(amEntry({ kind: 'amhalf', side, half: t.halves % 2 ? 1 : 2, n: Math.ceil(t.halves / 2) })); changed(); drawSec(); }));
+  q('[data-ampart]', () => { t.pform = true; });
+  q('[data-pcancel]', () => { t.pform = false; });
+  box.querySelectorAll('[data-psave]').forEach((b) => (b.onclick = () => { const o = amOpt(s, t), k = +box.querySelector('[data-pex]').value, reps = Math.max(0, Number(box.querySelector('[data-prep]').value) || 0);
+    const side = s.single ? (t.halves % 2 === 0 ? t.first || 'sx' : (t.first || 'sx') === 'sx' ? 'dx' : 'sx') : '';
+    const text = `${k ? o.items.slice(0, k).map((i) => `${i.reps} ${i.name.toLowerCase()}`).join(', ') + ', ' : ''}${reps} ${o.items[k].name.toLowerCase()}${side ? ` (lato ${side === 'dx' ? 'destro' : 'sinistro'})` : ''}`;
+    RUN.state.log.push(amEntry({ kind: 'ampart', upTo: k, reps, side, text })); t.pform = false; changed(); drawSec(); }));
+  box.querySelectorAll('[data-cv]').forEach((el) => (el.onchange = () => { t.sets[+el.dataset.cv].variant = el.value; changed(); }));
+  box.querySelectorAll('[data-ckg]').forEach((el) => (el.onchange = () => { t.sets[+el.dataset.ckg].kg = Number(el.value) || ''; changed(); }));
+  box.querySelectorAll('[data-cr]').forEach((el) => (el.oninput = () => { t.sets[+el.dataset.cr].r = el.value === '' ? '' : Number(el.value); changed(); }));
+  box.querySelectorAll('[data-cl]').forEach((el) => (el.oninput = () => { t.sets[+el.dataset.cl].l = el.value === '' ? '' : Number(el.value); changed(); }));
+  box.querySelectorAll('[data-cok]').forEach((b) => (b.onclick = () => { const k = +b.dataset.cok, x = t.sets[k], it = s.items[0], kg = Number(x.kg ?? defKg(it)) || 0;
+    if (x.r === undefined || x.r === '' || (it.perSide && (x.l === undefined || x.l === ''))) return H.toast('Scrivi i secondi fatti', true);
+    if (!kg) return H.toast('Scegli il peso', true);
+    const v = x.variant || it.variant; x.done = true; x.kg = kg;
+    RUN.state.log.push({ id: uid(), sec: s.id, kind: 'set', ex: it.ex, variant: v, name: it.variants.find((y) => y.k === v)?.name || it.name, set: k + 1, kg, n2: it.load, ...(it.perSide ? { secsR: x.r, secsL: x.l } : { secs: x.r }), t: Date.now() }); changed(); drawSec(); }));
   box.querySelectorAll('[data-partial]').forEach((b) => (b.onclick = () => { const x = prompt('Cosa hai fatto dell\'ultimo pezzo? (es. "3 clean e 3 press")'); if (!x) return; RUN.state.log.push({ id: uid(), sec: s.id, kind: 'partial', text: x.slice(0, 120), t: Date.now() }); changed(); drawSec(); }));
   box.querySelectorAll('[data-undo]').forEach((b) => (b.onclick = () => {
     const e = RUN.state.log.find((x) => x.id === b.dataset.undo); if (!e || !confirm('Togliere questa voce?')) return;
     RUN.state.log = RUN.state.log.filter((x) => x !== e);
-    if (e.kind === 'rung') t.rung = Math.max(1, t.rung - 1); if (e.kind === 'ladder') { t.ladders--; t.rung = s.top + 1; } if (e.kind === 'half' || (e.kind === 'round' && s.kind === 'complex')) t.halves--; if (e.kind === 'round' && s.kind === 'superset') t.rounds--;
+    if (e.kind === 'rung') t.rung = Math.max(1, t.rung - 1); if (e.kind === 'ladder') { t.ladders--; t.rung = s.top + 1; } if (e.kind === 'half' || (e.kind === 'round' && s.kind === 'complex')) t.halves--; if (e.kind === 'round' && s.kind === 'superset') t.rounds--; if (e.kind === 'amround' || e.kind === 'amhalf') t.halves--;
     changed(); drawSec();
   }));
   // fine sezione: confermata dalla persona, anche se il tempo è finito
@@ -545,8 +632,12 @@ function summary(r) {
       Object.assign(x, { ladders: lad, top, extraRungs: rungs.filter((e) => e.ladder > lad).map((e) => e.rung), perExercise: full + cur, swings: lad * s.after.reps }); }
     if (s.kind === 'complex') { const h = E.filter((e) => e.kind === 'half' || e.kind === 'round').length; Object.assign(x, r.mode === 'single' ? { rounds: Math.floor(h / 2), half: h % 2 } : { rounds: h }); }
     if (s.kind === 'superset') x.rounds = E.filter((e) => e.kind === 'round').length;
+    if (s.kind === 'amrap') { const t = r.state.sec?.[s.id] || {}, o = s.options.find((y) => y.k === t.var) || s.options.at(-1), h = E.filter((e) => e.kind === 'amround' || e.kind === 'amhalf').length;
+      Object.assign(x, { block: r.presc.block, planned: s.variant, plannedName: s.variantName, done: o.k, doneName: o.name, seqId: o.seqId, mode: r.mode, rounds: r.mode === 'single' ? Math.floor(h / 2) : h, half: r.mode === 'single' ? h % 2 : 0,
+        first: t.first || '', parts: E.filter((e) => e.kind === 'ampart').map((e) => ({ upTo: e.upTo, reps: e.reps, side: e.side, text: e.text })) }); }
+    if (s.kind === 'carry') x.carry = E.filter((e) => e.kind === 'set').map((e) => ({ variant: e.variant, kg: e.kg, secs: e.secs, secsR: e.secsR, secsL: e.secsL }));
     if (E.some((e) => e.kind === 'partial')) x.partial = E.filter((e) => e.kind === 'partial').map((e) => e.text);
-    x.done = !!r.state.sec?.[s.id]?.done; x.skipped = !!r.state.sec?.[s.id]?.skipped;
+    x.closed = !!r.state.sec?.[s.id]?.done; if (s.kind !== 'amrap') x.done = x.closed; x.skipped = !!r.state.sec?.[s.id]?.skipped;
     if (s.minutes && r.state.sec?.[s.id]?.startAt) x.minutes = Math.round(T.el(r.state.sec[s.id]) / 6) / 10;
     out[s.id] = x;
   }
@@ -557,12 +648,14 @@ const sumLines = (r, sm) => r.presc.sections.map((s) => { const x = sm[s.id]; if
   if (x.ladders != null) bits.push(`${x.ladders} ladder complete fino a ${x.top}${x.extraRungs?.length ? ` + gradini ${x.extraRungs.join(', ')}` : ''} · ${x.perExercise} ripetizioni per esercizio${r.mode === 'single' ? ' (per lato)' : ''}`);
   if (x.rounds != null && s.kind === 'complex') bits.push(`${x.rounds} giri${x.half ? ' + metà giro' : ''} (${r.mode === 'single' ? 'versione singola' : 'versione doppia'})`);
   if (x.rounds != null && s.kind === 'superset') bits.push(`${x.rounds} giri`);
-  if (s.kind !== 'ladder' && s.kind !== 'complex') { const R = Object.entries(x.reps); if (R.length) bits.push(R.map(([k, v]) => { const it = s.items.find((i) => k.startsWith(i.ex)) || s.items.find((i) => k === `row(${i.ex})`); return `${k.startsWith('row(') ? 'rematore' : (it?.name || k)} ${v}${it?.perSide ? ' per lato' : ''}`; }).join(' · ')); }
+  if (s.kind === 'amrap') { bits.push(`${x.doneName}${x.done !== x.planned ? ` (prevista: ${x.plannedName.toLowerCase()})` : ''}`, `${x.rounds === 1 ? '1 giro' : x.rounds + ' giri'}${x.half ? ' + metà giro' : ''} (${r.mode === 'single' ? 'versione singola, a metà per lato' : 'versione doppia'})`); if (x.parts?.length) bits.push(`incompleto: ${x.parts.map((p) => p.text).join('; ')}`); }
+  if (s.kind === 'carry' && x.carry?.length) bits.push(x.carry.map((c) => `${c.secs != null ? c.secs + '"' : `${c.secsR}" dx / ${c.secsL}" sx`}`).join(' · '));
+  if (!['ladder', 'complex', 'amrap', 'carry'].includes(s.kind)) { const R = Object.entries(x.reps); if (R.length) bits.push(R.map(([k, v]) => { const it = s.items.find((i) => k.startsWith(i.ex)) || s.items.find((i) => k === `row(${i.ex})`); return `${k.startsWith('row(') ? 'rematore' : (it?.name || k)} ${v}${it?.perSide ? ' per lato' : ''}`; }).join(' · ')); }
   if (x.kg.length) bits.push(x.kg.join(', '));
   if (x.partial) bits.push(`parziale: ${x.partial.join('; ')}`);
-  return `<div class="rb-sm ${x.done ? '' : 'todo'}"><b>${SEC_LAB[s.id]}</b> ${x.skipped ? '<span class="muted small">saltata</span>' : x.done ? '' : '<span class="muted small">non chiusa</span>'}<div class="small">${esc(bits.join(' · ')) || '<span class="muted">—</span>'}</div></div>`; }).join('');
+  return `<div class="rb-sm ${x.closed ? '' : 'todo'}"><b>${SEC_LAB[s.id]}</b> ${x.skipped ? '<span class="muted small">saltata</span>' : x.closed ? '' : '<span class="muted small">non chiusa</span>'}<div class="small">${esc(bits.join(' · ')) || '<span class="muted">—</span>'}</div></div>`; }).join('');
 function sumView(box) {
-  const sm = summary(RUN), all = RUN.presc.sections.every((s) => sm[s.id]?.done && !sm[s.id]?.skipped);
+  const sm = summary(RUN), all = RUN.presc.sections.every((s) => sm[s.id]?.closed && !sm[s.id]?.skipped);
   box.innerHTML = `<div class="h2" style="margin-top:6px">Riepilogo</div><div class="card">${sumLines(RUN, sm)}</div>
     <div class="card"><b>Com'è andata? (facoltativo)</b><div class="qchips" style="margin:8px 0">${[...Array(10)].map((_, i) => `<button class="qchip ${RUN.rpe === i + 1 ? 'on' : ''}" data-rpe="${i + 1}">${i + 1}</button>`).join('')}</div>
       <div class="muted small">Fatica da 1 (leggerissimo) a 10 (al limite).</div><textarea id="rbnote" rows="2" placeholder="Note" style="width:100%;margin-top:8px">${esc(RUN.note || '')}</textarea></div>
@@ -721,7 +814,7 @@ async function historyView() {
   const cyc = ST.cycles;
   const best = (c, kind) => ST.tests.filter((t) => t.cycleId === c.id && t.kind === kind);
   const mainOf = (c, block, wk) => ST.runs.filter((r) => r.cycleId === c.id && r.key.startsWith(block + ':') && r.wk === wk && r.summary?.main && ['done', 'reduced'].includes(r.status));
-  const mainTxt = (r) => { const m = r.summary.main; return m.ladders != null ? `${m.ladders} ladder fino a ${m.top}${m.extraRungs?.length ? `+${m.extraRungs.join(',')}` : ''} (${m.perExercise} rip/esercizio)` : m.rounds != null ? `${m.rounds} giri${m.half ? ' e ½' : ''}` : `${m.sets} serie`; };
+  const mainTxt = (r) => { const m = r.summary.main; return m.seqId ? `${m.doneName}: ${giri(m.rounds, m.half)}` : m.ladders != null ? `${m.ladders} ladder fino a ${m.top}${m.extraRungs?.length ? `+${m.extraRungs.join(',')}` : ''} (${m.perExercise} rip/esercizio)` : m.rounds != null ? `${m.rounds} giri${m.half ? ' e ½' : ''}` : `${m.sets} serie`; };
   H.page('train', `${back()}<div class="h1">Storico e <em>confronti</em></div>
     ${cyc.map((c) => `<div class="card"><b>Ciclo ${c.n}</b> <span class="muted small">dal ${dIt(c.startedAt)}${c.endedAt ? ` al ${dIt(c.endedAt)}` : ''} · ${c.eq.mode === 'double' ? '2 kettlebell' : '1 kettlebell'} · ${c.done} sedute</span>
       <div class="small" style="margin-top:6px">${['press', 'pull', 'push'].map((k) => { const L = best(c, k); return L.length ? `<div>${{ press: 'Press', pull: 'Trazioni', push: 'Push-up' }[k]}: ${L.map((t) => `${dIt(t.date)} ${esc(testLine(t))} (${srcTxt(t)})`).join(' → ')}</div>` : ''; }).join('')}</div>

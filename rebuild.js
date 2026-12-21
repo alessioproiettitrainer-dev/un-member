@@ -98,13 +98,15 @@ const COMMON = {
   warm2: { kind: 'manual', title: 'Riscaldamento · 2 set', sets: 2, items: [{ ex: 'swing1', reps: 10 }, { ex: 'pushwarm', reps: 10 }] },
   cool: { kind: 'holds', title: 'Defaticamento', items: [{ ex: 'cpec', secs: 35, sides: 2 }, { ex: 'clat', secs: 50 }, { ex: 'chip', secs: 35, sides: 2 }, { ex: 'cbreath', secs: 75 }] },
 };
+// blocco 1, workout A, complementare (21/12): swing (2 kb = 10 totali, 1 kb = 10 per lato) + 5 back lunge per gamba
+const F1A_COMP = { kind: 'superset', title: 'Complementare · superserie', minutes: 10, items: [{ ex: 'kswing', reps: 10, side: 'single', how: 'Spinta delle anche, braccia rilassate. Con due kettlebell 10 totali, con una kettlebell 10 per lato.' }, { ex: 'blunge', reps: 5, perLeg: true, how: '5 per gamba, alternate. Esecuzione controllata.' }], rest: 'Recupero autoregolato' };
 const PHASE1 = {
   id: 'f1', order: 1, title: 'Fase 1', status: 'published', desc: 'Forza di base con clean & press, trazioni e squat, poi ladder e complessi.',
   blocks: [
     { id: 'f1b1', title: 'Blocco 1', weeks: 6, v: 1, status: 'published', scheme: { type: 'reps', bySlot: [5, 6, 4] },
       w: {
         A: { main: { kind: 'pairs', title: 'Principale', minutes: 20, items: [{ ex: 'cp' }, { ex: 'pull' }], rest: 'Recupero autoregolato tra le serie' },
-          comp: { kind: 'sets', title: 'Complementare', minutes: 10, items: [{ ex: 'swing2h', reps: 10 }], rest: 'Recupero autoregolato' },
+          comp: F1A_COMP,
           fin: { kind: 'extended', title: 'Finale · 2 serie estese', sets: 2, rest: '60–90" tra le due serie estese', items: [{ ex: 'dips', reps: 'max' }, { ex: 'push', reps: 'max' }] } },
         B: { main: { kind: 'pairs', title: 'Principale', minutes: 20, items: [{ ex: 'cp' }, { ex: 'squat', plus: 2 }], rest: 'Recupero autoregolato tra le serie' },
           comp: { kind: 'sets', title: 'Complementare', minutes: 10, items: [{ ex: 'snatch', reps: 5 }], rest: 'Recupero autoregolato' },
@@ -159,6 +161,11 @@ module.exports = function (me, admin, D) {
     const r = db.rebuild, f2 = r.phases.find((p) => p.id === 'f2');
     if (f2 && f2.blocks.every((b) => b.empty) && !r.p2) { Object.assign(f2, JSON.parse(JSON.stringify(PHASE2)), { order: f2.order }); r.p2 = 1; }
     if ((r.demoV || 0) < 2) { for (const [k, v] of Object.entries(DEMO_DEFAULT)) if (!(k in r.demos)) r.demos[k] = v; r.demoV = 2; }
+    if (!r.f1aComp) { // aggiorna il blocco 1 già nel db: la versione vecchia resta in archivio
+      const b = r.phases.find((p) => p.id === 'f1')?.blocks.find((x) => x.id === 'f1b1');
+      if (b?.w?.A && JSON.stringify(b.w.A.comp) !== JSON.stringify(F1A_COMP)) { (r.archive ||= {})[`${b.id}@${b.v || 0}`] = JSON.parse(JSON.stringify(b)); b.w.A.comp = JSON.parse(JSON.stringify(F1A_COMP)); b.v = (b.v || 0) + 1; }
+      r.f1aComp = 1;
+    }
     return r;
   };
   const exLib = () => new Map(getDb().exercises.map((e) => [e.id, e]));
@@ -199,10 +206,10 @@ module.exports = function (me, admin, D) {
     let vk = null;
     if (vars) { const pref = cy.prefs?.[ex.ex]; vk = vars.find((x) => x.k === pref && x.ok)?.k || vars.find((x) => x.ok).k; }
     const V = vk ? E.v[vk] : {};
-    const load = V.load || E.load, side = V.side || E.side, perSide = side === 'always' || (side === 'single' && mode === 'single');
+    const load = V.load || E.load, side = V.side || ex.side || E.side, perSide = side === 'always' || (side === 'single' && mode === 'single');
     const name = E.byV ? E.byV[vk][mode] : V.name || (E.byMode ? E.byMode[mode] : E.name);
     const demoKey = E.byV ? `${ex.ex}.${vk}.${mode}` : V.row ? `row.${mode}` : vk ? `${ex.ex}.${vk}` : E.byMode || ['cp', 'clean', 'press', 'squat', 'fsquat', 'rack'].includes(ex.ex) ? `${ex.ex}.${mode}` : ex.ex;
-    return { ex: ex.ex, variant: vk, variants: vars, name, how: V.how || E.how, load: load === 'kb' ? (mode === 'double' ? 2 : 1) : load === 'kb1' ? 1 : 0,
+    return { ex: ex.ex, variant: vk, variants: vars, name, how: ex.how || V.how || E.how, load: load === 'kb' ? (mode === 'double' ? 2 : 1) : load === 'kb1' ? 1 : 0,
       perSide: E.byV ? mode === 'single' : perSide, row: !!V.row, assist: !!V.assist, extra: !!V.extra, reps: ex.reps, perLeg: ex.perLeg, plus: ex.plus, secs: ex.secs, sides: ex.sides, demoKey, demo: demoOf(demoKey, lib), ...extra };
   }
   function resolve(cy, key) {

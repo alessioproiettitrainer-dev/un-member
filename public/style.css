@@ -938,3 +938,19 @@ body.qt-open { overflow: hidden; }
 .rb-up.off { opacity: .4; cursor: default; }
 .rb-hi { outline: 2px solid var(--accent); }
 .rb-tc { border: 1px solid rgba(255,122,0,.35); }
+/* vocali nella chat del coaching */
+.micbtn { font-size: 19px; }
+.recbar { align-items: center; }
+.recbar .recl { flex: 1; display: flex; align-items: center; gap: 10px; min-width: 0; }
+.recbar .recl b { font-variant-numeric: tabular-nums; font-size: 17px; }
+.recdot { width: 12px; height: 12px; border-radius: 50%; background: #ff3b30; flex: none; animation: pulse 1s infinite; }
+.vplay { display: flex; align-items: center; gap: 10px; min-width: 210px; max-width: 100%; padding: 2px 0 4px; }
+.vbtn { flex: none; width: 40px; height: 40px; border-radius: 50%; border: 0; background: var(--accent); color: #fff; font-size: 15px; font-weight: 800; cursor: pointer; }
+.vbar { flex: 1; height: 26px; display: flex; align-items: center; cursor: pointer; position: relative; }
+.vbar::before { content: ''; position: absolute; left: 0; right: 0; height: 4px; border-radius: 2px; background: #ffffff33; }
+.vbar i { position: relative; height: 4px; border-radius: 2px; background: #fff; width: 0; }
+.vt { flex: none; font-size: 13px; font-variant-numeric: tabular-nums; opacity: .8; }
+.chat-in .photobtn { padding: 0 10px; }
+.chat-in:has(.micbtn) .photobtn { padding: 0 8px; font-size: 18px; }
+.msg.mine .vbtn { background: #fff; color: var(--accent); }
+.msg.mine .vbar::before { background: #ffffff66; }

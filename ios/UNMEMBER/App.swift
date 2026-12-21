@@ -90,7 +90,7 @@ final class WebVC: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScrip
         cfg.mediaTypesRequiringUserActionForPlayback = []    // i video partono da soli, come sul sito
         cfg.allowsAirPlayForMediaPlayback = false            // con Duplica schermo il video resta anche sul telefono (non va solo sulla TV)
         cfg.websiteDataStore = .default()                    // login e impostazioni restano salvati
-        cfg.applicationNameForUserAgent = "UNMEMBER-iOS"
+        cfg.applicationNameForUserAgent = "UNMEMBER-iOS/mic" // "/mic": questa versione ha il permesso del microfono (vocali in chat)
         cfg.userContentController.add(self, name: "unmember") // "ponte" per le notifiche (vedi iosAsk in public/app.js)
 
         web = WKWebView(frame: .zero, configuration: cfg)

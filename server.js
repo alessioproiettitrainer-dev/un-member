@@ -905,8 +905,8 @@ function resolveRoom(req, res) {
 const msgOut = (m) => { const u = db.users.find((x) => x.id === m.from);
   // risposta a un messaggio (come WhatsApp): nome e inizio del messaggio citato
   const q = m.replyTo && db.messages.find((x) => x.id === m.replyTo), qu = q && db.users.find((x) => x.id === q.from);
-  const reply = q ? { id: q.id, name: qu?.name || 'Ex membro', text: q.deleted ? 'Messaggio eliminato' : (q.photo ? `📷 ${q.text || 'Foto'}` : q.text).slice(0, 120) } : null;
-  return { id: m.id, ts: m.ts, text: m.deleted ? '' : m.text, deleted: !!m.deleted, photo: m.photo && !m.deleted ? `/api/chatphotos/${m.photo}` : '', video: !!m.video, clip: m.clip ? (m.clipGone ? 'gone' : `/api/coachclips/${m.clip}`) : '', from: m.from, name: u?.name || 'Ex membro', avatar: u?.community?.avatar ? `/api/avatars/${u.community.avatar}` : '', reply, likes: m.likes || [] }; };
+  const reply = q ? { id: q.id, name: qu?.name || 'Ex membro', text: q.deleted ? 'Messaggio eliminato' : (q.photo ? `📷 ${q.text || 'Foto'}` : q.voice ? '🎤 Vocale' : q.clip ? `🎥 ${q.text || 'Video'}` : q.text).slice(0, 120) } : null;
+  return { id: m.id, ts: m.ts, text: m.deleted ? '' : m.text, deleted: !!m.deleted, photo: m.photo && !m.deleted ? `/api/chatphotos/${m.photo}` : '', video: !!m.video, clip: m.clip ? (m.clipGone ? 'gone' : `/api/coachclips/${m.clip}`) : '', voice: m.voice && !m.deleted ? `/api/coachvoice/${m.voice}` : '', dur: m.dur || 0, from: m.from, name: u?.name || 'Ex membro', avatar: u?.community?.avatar ? `/api/avatars/${u.community.avatar}` : '', reply, likes: m.likes || [] }; };
 cm.get('/rooms', (req, res) => {
   const me_ = req.user.id, lr = req.user.lastRead || {};
   const rooms = new Map([['general', { room: 'general', title: 'Generale', emoji: '💬', group: true, last: null, unread: 0 }]]);
@@ -923,7 +923,7 @@ cm.get('/rooms', (req, res) => {
     } else continue;
     const r = rooms.get(key);
     if (r.group && blockedBy(req.user, m.from)) continue;
-    r.last = { text: m.deleted ? 'Messaggio eliminato' : (m.photo ? `📷 ${m.text || 'Foto'}` : m.text).slice(0, 80), ts: m.ts, mine: m.from === me_, name: r.group ? (db.users.find((x) => x.id === m.from)?.name || '').split(' ')[0] : '' };
+    r.last = { text: m.deleted ? 'Messaggio eliminato' : (m.photo ? `📷 ${m.text || 'Foto'}` : m.voice ? '🎤 Vocale' : m.clip ? `🎥 ${m.text || 'Video'}` : m.text).slice(0, 80), ts: m.ts, mine: m.from === me_, name: r.group ? (db.users.find((x) => x.id === m.from)?.name || '').split(' ')[0] : '' };
     if (m.from !== me_ && m.ts > (lr[key] || 0)) r.unread++;
   }
   // generale e argomenti nell'ordine scelto da Alessio; i privati dal più recente
@@ -1013,6 +1013,38 @@ cm.post('/chat/:room/clip', clipUpload.single('file'), (req, res) => {
   res.json(msgOut(m));
   notifyCoach(req.user, r, { ...m, text: `🎥 Video${m.text ? `: ${m.text}` : ''}` });
   chatPush(req.user, r, { ...m, text: `🎥 Video${m.text ? `: ${m.text}` : ''}` });
+});
+// ---- coaching: messaggi vocali nella chat con il coach (registrati dal telefono, restano come i messaggi)
+const VOICE_DIR = path.join(PRIVATE, 'coachvoice');
+const voiceUpload = multer({
+  storage: multer.diskStorage({ destination: (req, file, cb) => { fs.mkdirSync(VOICE_DIR, { recursive: true }); cb(null, VOICE_DIR); },
+    filename: (req, file, cb) => cb(null, crypto.randomBytes(12).toString('hex') + (/webm/.test(file.mimetype) ? '.webm' : /ogg/.test(file.mimetype) ? '.ogg' : '.m4a')) }),
+  limits: { fileSize: 15 * 1024 * 1024 },
+  fileFilter: (req, file, cb) => cb(null, /^audio\//.test(file.mimetype)),
+});
+cm.post('/chat/:room/voice', voiceUpload.single('file'), (req, res) => {
+  const drop = () => req.file && fs.rm(req.file.path, () => {});
+  const r = resolveRoom(req, res);
+  if (!r) return drop();
+  const coach = coachUser();
+  if (!r.other || !coach || ![req.user.id, r.other.id].includes(coach.id)) { drop(); return res.status(403).json({ error: 'I vocali si mandano solo nella chat del coaching' }); }
+  if (!req.file) return res.status(400).json({ error: 'Vocale troppo lungo o formato non valido' });
+  const dur = Math.max(1, Math.min(900, Math.round(Number(req.body?.dur) || 0)));
+  const m = { id: newId(), room: r.key, from: req.user.id, text: '', voice: req.file.filename, dur, ts: Date.now() };
+  db.messages.push(m);
+  (req.user.lastRead ||= {})[req.params.room] = m.ts;
+  save();
+  res.json(msgOut(m));
+  const t = `🎤 Messaggio vocale (${Math.floor(dur / 60)}:${String(dur % 60).padStart(2, '0')})`;
+  notifyCoach(req.user, r, { ...m, text: t });
+  chatPush(req.user, r, { ...m, text: t });
+});
+app.get('/api/coachvoice/:file', (req, res) => {
+  const f = path.basename(req.params.file), m = db.messages.find((x) => x.voice === f && !x.deleted);
+  const u = currentUser(req);
+  if (!m || !(isAdmin(req) || (u && m.room.split(':').includes(u.id)))) return res.status(404).end();
+  res.set('Cache-Control', 'private, max-age=604800');
+  res.sendFile(path.join(VOICE_DIR, f), (err) => err && res.status(404).end());
 });
 // solo chi è nella chat (cliente e coach) e l'admin
 app.get('/api/coachclips/:file', (req, res) => {
@@ -2230,7 +2262,7 @@ admin.get('/coach-replies', (req, res) => {
     seen.add(m.room);
     const u = db.users.find((x) => x.id === m.from);
     const answered = db.messages.some((x) => x.room === m.room && x.from === coach.id && x.ts > m.ts);
-    out.push({ name: u?.name || 'Ex membro', email: u?.email || '', text: m.deleted ? '' : m.text || '📷 Foto', ts: m.ts, room: `dm-${m.from}`, answered });
+    out.push({ name: u?.name || 'Ex membro', email: u?.email || '', text: m.deleted ? '' : m.text || (m.voice ? '🎤 Vocale' : m.clip ? '🎥 Video' : '📷 Foto'), ts: m.ts, room: `dm-${m.from}`, answered });
   }
   res.json({ coach: { name: coach.name, email: coach.email }, from: db.coachMsgsFrom || '', replies: out });
 });

@@ -1823,6 +1823,58 @@ function keepComposerVisible(chat, box) {
   fit();
 }
 
+// ---- vocali nella chat del coaching: si registrano col microfono (MediaRecorder), max 5 minuti
+// nell'app iPhone solo dalla versione che ha il permesso del microfono (UNMEMBER-iOS/mic nello user agent)
+const micOk = () => !!(window.MediaRecorder && navigator.mediaDevices?.getUserMedia) && (!IOSAPP || /UNMEMBER-iOS\/mic/.test(navigator.userAgent));
+const fmtDur = (s) => { s = Math.max(0, Math.round(s || 0)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+async function voiceRecord(form, send) {
+  let stream;
+  try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); }
+  catch { return toast('Non riesco a usare il microfono: controlla i permessi del browser', true); }
+  const type = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus'].find((t) => MediaRecorder.isTypeSupported?.(t)) || '';
+  const rec = new MediaRecorder(stream, type ? { mimeType: type, audioBitsPerSecond: 48000 } : undefined), parts = [];
+  const t0 = Date.now(), MAX = 300;
+  let cancelled = false;
+  const bar = document.createElement('div');
+  bar.className = 'chat-in recbar';
+  bar.innerHTML = '<button type="button" class="btn" data-x aria-label="Annulla">✕</button><div class="recl"><i class="recdot"></i><b data-t>0:00</b><span class="muted small">Sto registrando…</span></div><button type="button" class="btn primary" data-ok aria-label="Invia vocale">➤</button>';
+  form.style.display = 'none'; form.after(bar);
+  const tick = setInterval(() => { const s = (Date.now() - t0) / 1000; bar.querySelector('[data-t]').textContent = fmtDur(s); if (s >= MAX) stop(); }, 250);
+  const end = () => { clearInterval(tick); stream.getTracks().forEach((t) => t.stop()); bar.remove(); form.style.display = ''; };
+  const stop = () => rec.state !== 'inactive' && rec.stop();
+  rec.ondataavailable = (e) => e.data.size && parts.push(e.data);
+  rec.onstop = async () => {
+    const dur = (Date.now() - t0) / 1000;
+    end();
+    if (cancelled) return;
+    if (dur < 1) return toast('Il vocale è troppo corto', true);
+    try { await send(new Blob(parts, { type: rec.mimeType || type || 'audio/mp4' }), dur); toast('Vocale inviato'); }
+    catch (err) { toast(err.message, true); }
+  };
+  bar.querySelector('[data-x]').onclick = () => { cancelled = true; stop(); };
+  bar.querySelector('[data-ok]').onclick = stop;
+  rec.start(1000);
+  if (navigator.vibrate) navigator.vibrate(20);
+}
+let VOICE = null; // un vocale alla volta
+function voicePlay(vp, e) {
+  const btn = vp.querySelector('.vbtn'), fill = vp.querySelector('.vbar i'), vt = vp.querySelector('.vt');
+  if (!vp._a) {
+    const a = vp._a = new Audio(vp.dataset.voice);
+    a.preload = 'auto';
+    a.ontimeupdate = () => { const d = isFinite(a.duration) ? a.duration : 0; if (d) fill.style.width = `${(a.currentTime / d) * 100}%`; vt.textContent = fmtDur(a.currentTime); };
+    a.onended = () => { btn.textContent = '▶'; fill.style.width = '0'; vt.textContent = fmtDur(isFinite(a.duration) ? a.duration : 0); };
+    a.onpause = () => (btn.textContent = '▶');
+    a.onplay = () => (btn.textContent = '❚❚');
+    a.onerror = () => toast('Non riesco a riprodurre questo vocale', true);
+  }
+  const a = vp._a;
+  // tocco sulla barra = salta in quel punto
+  const bar = e.target.closest('.vbar');
+  if (bar && isFinite(a.duration)) { const r = bar.getBoundingClientRect(); a.currentTime = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * a.duration; if (!a.paused) return; }
+  if (a.paused) { if (VOICE && VOICE !== a) VOICE.pause(); VOICE = a; a.play().catch(() => toast('Non riesco a riprodurre questo vocale', true)); } else a.pause();
+}
+
 async function chatView(room) {
   const group = room === 'general' || room.startsWith('topic-');
   let last = 0, replyTo = null;
@@ -1836,8 +1888,8 @@ async function chatView(room) {
     <div class="msgs" id="msgs"></div>
     ${first.blocked ? '<div class="chat-in muted small" style="justify-content:center">Hai bloccato questo membro.</div>'
       : `<div class="replybar" id="replybar" hidden><div style="flex:1;min-width:0"><b id="rbname"></b><div class="muted small ell" id="rbtext"></div></div><button type="button" class="icon" id="rbx" aria-label="Annulla risposta">✕</button></div>
-      ${COACHING() ? '<div class="coachhint muted small">🎥 Mandami il video dell\'esecuzione con il tasto qui sotto (max 1 minuto): ti rispondo con le correzioni. I video restano 30 giorni.</div>' : ''}
-      <form class="chat-in" id="cform"><label class="btn photobtn" aria-label="Manda una foto">📷<input type="file" accept="image/*" id="cphoto" hidden></label>${coachChat ? '<label class="btn photobtn clipbtn" aria-label="Manda un video">🎥<input type="file" accept="video/*" id="cclip" hidden></label>' : ''}<textarea id="ctext" rows="1" maxlength="1000" placeholder="Scrivi un messaggio…"></textarea><button class="btn primary" aria-label="Invia">➤</button></form>`}
+      ${COACHING() ? `<div class="coachhint muted small">🎥 Mandami il video dell'esecuzione con il tasto qui sotto (max 1 minuto): ti rispondo con le correzioni. I video restano 30 giorni.${micOk() ? ' Con 🎤 mi mandi un vocale.' : ''}</div>` : ''}
+      <form class="chat-in" id="cform"><label class="btn photobtn" aria-label="Manda una foto">📷<input type="file" accept="image/*" id="cphoto" hidden></label>${coachChat ? '<label class="btn photobtn clipbtn" aria-label="Manda un video">🎥<input type="file" accept="video/*" id="cclip" hidden></label>' : ''}${coachChat && micOk() ? '<button type="button" class="btn photobtn micbtn" id="cmic" aria-label="Registra un vocale">🎤</button>' : ''}<textarea id="ctext" rows="1" maxlength="1000" placeholder="Scrivi un messaggio…"></textarea><button class="btn primary" aria-label="Invia">➤</button></form>`}
   </div>${tabbar(COACHING() ? 'coach' : 'community')}`;
   refreshBadge();
   const box = document.getElementById('msgs');
@@ -1849,6 +1901,7 @@ async function chatView(room) {
       ${m.reply ? `<button type="button" class="quote" data-goto="${m.reply.id}"><b>${esc(m.reply.name)}</b><span>${esc(m.reply.text)}</span></button>` : ''}
       ${m.photo ? `<img class="cphoto" src="${esc(m.photo)}" alt="Foto" loading="lazy" data-photo="${esc(m.photo)}">` : ''}
       ${m.clip === 'gone' ? '<div class="muted small">🎥 Video scaduto (si tengono 30 giorni)</div>' : m.clip ? `<video class="cclip" src="${esc(m.clip)}#t=0.1" controls playsinline preload="metadata" disableremoteplayback x-webkit-airplay="deny"></video>` : ''}
+      ${m.voice ? `<div class="vplay" data-voice="${esc(m.voice)}"><button type="button" class="vbtn" aria-label="Ascolta">▶</button><div class="vbar"><i></i></div><span class="vt">${fmtDur(m.dur)}</span></div>` : ''}
       ${m.deleted ? '<div class="txt"><i class="muted">Messaggio eliminato</i></div>' : m.text ? `<div class="txt">${esc(m.text)}</div>` : ''}${m.video && welcomeSrc() ? '<button class="btn primary wvid" data-wvideo>▶ Guarda il video</button>' : ''}
       <span class="tm">${when(m.ts)}${m.deleted ? '' : ` · <button data-reply="${m.id}">Rispondi</button>${!mine ? ` · <button data-rep="${m.id}">Segnala</button>` : ''}`}</span></div>
       ${m.deleted ? '' : `<button type="button" class="heart ${liked ? 'on' : ''} ${n ? 'has' : ''}" data-like="${m.id}" aria-label="Mi piace">${liked ? '❤️' : '🤍'}${n ? `<i>${n}</i>` : ''}</button>`}`;
@@ -1885,12 +1938,13 @@ async function chatView(room) {
     replyTo = m?.id || null;
     if (!bar) return;
     bar.hidden = !m;
-    if (m) { document.getElementById('rbname').textContent = `↩️ Rispondi a ${m.from === ME.id ? 'te stesso' : m.name}`; document.getElementById('rbtext').textContent = m.photo && !m.text ? '📷 Foto' : m.text; document.getElementById('ctext').focus(); }
+    if (m) { document.getElementById('rbname').textContent = `↩️ Rispondi a ${m.from === ME.id ? 'te stesso' : m.name}`; document.getElementById('rbtext').textContent = m.voice ? '🎤 Vocale' : m.photo && !m.text ? '📷 Foto' : m.text; document.getElementById('ctext').focus(); }
   };
   document.getElementById('rbx')?.addEventListener('click', () => setReply(null));
   let lastTap = { id: '', t: 0 };
   box.onclick = async (e) => {
     if (e.target.closest('[data-wvideo]')) return welcomePlayer();
+    const vp = e.target.closest('.vplay'); if (vp) return voicePlay(vp, e);
     const lk = e.target.closest('[data-like]'); if (lk) return like(lk.dataset.like);
     const rp = e.target.closest('[data-reply]'); if (rp) return setReply(byId.get(rp.dataset.reply));
     const go = e.target.closest('[data-goto]');
@@ -1946,6 +2000,15 @@ async function chatView(room) {
       } catch (err) { toast(err.message, true); }
       btn.classList.remove('busy'); delete btn.dataset.p;
     };
+    const mic = document.getElementById('cmic');
+    if (mic) mic.onclick = () => voiceRecord(form, async (blob, dur) => {
+      const fd = new FormData();
+      fd.append('file', blob, blob.type.includes('webm') ? 'vocale.webm' : blob.type.includes('ogg') ? 'vocale.ogg' : 'vocale.m4a');
+      fd.append('dur', Math.round(dur));
+      const m = await api(`/api/community/chat/${room}/voice`, 'POST', fd);
+      if (box.querySelector('.empty')) box.innerHTML = '';
+      add([m]);
+    });
     form.onsubmit = async (e) => {
       e.preventDefault();
       const text = ta.value.trim();

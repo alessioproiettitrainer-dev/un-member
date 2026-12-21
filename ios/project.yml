@@ -18,7 +18,7 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: theunconventionalcoach.ymove.app
         PRODUCT_NAME: UNMEMBER
         MARKETING_VERSION: "2.1.0"
-        CURRENT_PROJECT_VERSION: "3"
+        CURRENT_PROJECT_VERSION: "20261221"
         TARGETED_DEVICE_FAMILY: "1,2"   # iPhone + iPad: la vecchia versione supportava l'iPad, l'aggiornamento deve continuare
         INFOPLIST_FILE: UNMEMBER/Info.plist
         CODE_SIGN_ENTITLEMENTS: UNMEMBER/UNMEMBER.entitlements

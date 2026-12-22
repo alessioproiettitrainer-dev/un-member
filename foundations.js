@@ -20,7 +20,7 @@ const EX = {
     v: { kb: { name: 'Affondo indietro con kettlebell' }, sup: { name: 'Affondo indietro con appoggio', kb: false }, bw: { name: 'Affondo indietro a corpo libero', kb: false } } },
   swing2: { name: 'Swing a due mani', unit: 'total', kb: true, how: 'Spinta delle anche, braccia rilassate, kettlebell all\'altezza del petto.' },
   rsq: { name: 'Rack squat', unit: 'side', kb: true, how: 'Kettlebell in rack: tutte le ripetizioni su un lato, poi sull\'altro (8 per lato = 16 per giro).',
-    v: { rack: { name: 'Rack squat' }, goblet: { name: 'Goblet squat (al posto del rack squat)', unit: 'total', reps: 16, how: 'Regressione: 16 goblet squat, registrati a parte dal rack squat.' } } },
+    v: { rack: { name: 'Rack squat' } } },
   srow: { name: 'Split row', unit: 'side', kb: true, how: 'Piedi sfalsati, mano libera sulla coscia davanti: tira verso il fianco. Non è il renegade row.' },
   swing1: { name: 'Swing a una mano', unit: 'side', kb: true, how: '5 per lato: finisci un lato, appoggia, poi l\'altro.',
     v: { one: { name: 'Swing a una mano' }, two: { name: 'Swing a due mani (regressione)', unit: 'total', reps: 10, how: 'Regressione: 10 swing a due mani.' } } },
@@ -56,14 +56,14 @@ const EX = {
   press: { name: 'Strict military press a una mano', test: true },
 };
 // tutte le demo che il programma può chiedere (chiave = esercizio o esercizio.variante)
-const DEMO_KEYS = ['press', 'gsq', 'row', 'dl', 'push.standard', 'push.incline', 'push.knee', 'dlhp', 'fpress', 'rlunge.kb', 'rlunge.sup', 'rlunge.bw', 'swing2', 'rsq.rack', 'rsq.goblet', 'srow',
+const DEMO_KEYS = ['press', 'gsq', 'row', 'dl', 'push.standard', 'push.incline', 'push.knee', 'dlhp', 'fpress', 'rlunge.kb', 'rlunge.sup', 'rlunge.bw', 'swing2', 'rsq.rack', 'srow',
   'swing1.one', 'swing1.two', 'cpp.floor', 'cpp.swing', 'cpp.rack', 'ppress', 'gblunge', 'brow', 'rrlunge', 'thr.thr', 'thr.split', 'hpull1', 'hsnatch', 'snatch',
   'hollow.full', 'hollow.tuck', 'toetouch', 'legraise.full', 'legraise.bent', 'mclimb', 'plank', 'spl.full', 'spl.knee', 'spr.full', 'spr.knee', 'stap.full', 'stap.straight', 'superman', 'rplank',
   'scl.walk', 'scl.march', 'scr.walk', 'scr.march', 'pull.free', 'pull.band'];
 const DEMO_LABEL = { press: 'Test · strict military press a una mano', ppress: 'Push press a una mano (parte del clean + push press)', hpull1: 'High pull a una mano', hsnatch: 'Half snatch', snatch: 'Snatch completo (facoltativo)', 'pull.free': 'Test trazioni · libere', 'pull.band': 'Test trazioni · con elastico' };
 // proposte fatte confrontando i nomi della libreria il 22/12: NESSUNA è confermata finché Alessio non la conferma nel pannello
 const DEMO_PROPOSED = { press: '564bb88647db', gsq: 'goblet', row: '14ebdf1c58d2', dl: '8a9dddc06325', 'push.standard': 'd8c11248ae16', 'push.knee': 'c111106ba3e7', dlhp: 'f1ddfac2c606', 'rlunge.bw': 'd6b48f52f3c6',
-  swing2: '2ab68cd54537', 'rsq.rack': 'cf6b6a9b23ee', 'rsq.goblet': 'goblet', srow: '83ab85a7e3c1', 'swing1.one': '9f55529daca1', 'swing1.two': '2ab68cd54537', ppress: 'cceff9450658', gblunge: 'ea21cb4e2404',
+  swing2: '2ab68cd54537', 'rsq.rack': 'cf6b6a9b23ee', srow: '83ab85a7e3c1', 'swing1.one': '9f55529daca1', 'swing1.two': '2ab68cd54537', ppress: 'cceff9450658', gblunge: 'ea21cb4e2404',
   brow: 'ecdd9cb0fc51', rrlunge: '25e05d8a2b6e', 'thr.thr': 'a019e0cd96f2', hpull1: '8418625be420', snatch: 'a931efd52812', 'hollow.full': 'aca1ed1a643d', 'hollow.tuck': '0dc29bf86c36', toetouch: '6fa6bb84bf9d',
   'legraise.full': 'e2a35d854f14', mclimb: '129fe509fe78', plank: 'dc73c218dcda', 'spl.full': '801b4aad3e84', 'spr.full': 'caec93f88a3e', 'stap.full': 'e4a04ce4c28d', superman: '229510960105', 'pull.free': '16bfc20af1ba' };
 
@@ -311,7 +311,7 @@ module.exports = function (me, admin, D) {
   function missing() {
     const k = K(), lib = exLib();
     return { demos: DEMO_KEYS.filter((d) => !demoOf(d, lib)), unconfirmed: DEMO_KEYS.filter((d) => demoOf(d, lib) && !k.demos[d]?.ok), videos: VIDEO_SLOTS.map(([s]) => s).filter((s) => !k.videos[s]?.url),
-      warm: !k.warm.length, cool: !k.cool.length, cardio: !k.extras.cardio?.ref };
+      warm: !k.warm.length, cool: !k.cool.length };
   }
   const exLabel = (d) => DEMO_LABEL[d] || (() => { const [e, v] = d.split('.'), E = EX[e]; return E ? (v && E.v?.[v] ? E.v[v].name : E.name) : d; })();
   admin.get('/kbf', (req, res) => {

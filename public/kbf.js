@@ -113,8 +113,8 @@ async function homeView() {
 }
 function extrasCard() {
   const E = ST.extras, link = (x) => (!x?.type || !x.ref ? '' : x.type === 'tutorials' ? `#/tutorials/${encodeURIComponent(x.ref)}` : `#/p/${encodeURIComponent(x.ref)}`), recent = ST.extrasLog.slice(-3).reverse();
-  const opt = (k, t, d, href) => `<div class="rb-ex"><div style="flex:1"><b>${t}</b><div class="muted small">${d}</div></div>${href ? `<a class="sbtn" href="${href}">Apri</a>` : '<span class="muted small">in arrivo</span>'}<button class="sbtn" data-x="${k}">✓ Fatto</button></div>`;
-  return `<div class="card">${opt('mobility', 'Mobilità', 'Una sessione dalla playlist dell\'app.', link(E.mobility))}${opt('cardio', 'Cardio leggero o camminata', 'A ritmo di conversazione.', link(E.cardio))}
+  const opt = (k, t, d, href) => `<div class="rb-ex"><div style="flex:1"><b>${t}</b><div class="muted small">${d}</div></div>${href ? `<a class="sbtn" href="${href}">Apri</a>` : ''}<button class="sbtn" data-x="${k}">✓ Fatto</button></div>`;
+  return `<div class="card">${opt('mobility', 'Mobilità', 'Una sessione dalla playlist dell\'app.', link(E.mobility))}${opt('cardio', 'Cardio leggero o camminata', '20–40 minuti a ritmo di conversazione: camminata, bici o simili.', link(E.cardio))}
     <div class="muted small" style="margin-top:6px">Non servono per andare avanti nel programma.</div>${recent.length ? `<div class="muted small">Ultimi: ${recent.map((x) => `${dIt(x.date)} ${x.kind === 'mobility' ? 'mobilità' : 'cardio'}${x.minutes ? ` ${x.minutes}'` : ''}`).join(' · ')}</div>` : ''}</div>`;
 }
 function bindExtras() {

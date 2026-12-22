@@ -4,6 +4,7 @@ import { FOODS } from './foods.js';
 import { scaleRecipe, mealTarget, mealShare, qty, DEF_PLAN } from './ricette.js';
 import { qualityTest, QT_EX, qtPoints } from './qtest.js';
 import { rbSetup, rebuildRoute, rbTrainCard, rbHomeCard } from './rebuild.js';
+import { kbfSetup, kbfRoute, kbfTrainCard, kbfHomeCard } from './kbf.js';
 
 const $app = document.getElementById('app');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -73,6 +74,7 @@ function toast(msg, err) {
 let SETTINGS = { appName: 'UN-MEMBER', logo: '', tagline: '' };
 let ME = null;
 rbSetup({ api: (...a) => api(...a), toast: (...a) => toast(...a), esc, page: (...a) => page(...a), me: () => ME, refreshMe: () => refreshMe() });
+kbfSetup({ api: (...a) => api(...a), toast: (...a) => toast(...a), esc, page: (...a) => page(...a), me: () => ME, refreshMe: () => refreshMe() });
 let meAt = 0; // quando ho chiesto /api/me l'ultima volta
 // accesso valido adesso: oltre a quello che dice il server, la prova scade a fine giornata anche se l'app è rimasta aperta
 const hasAccessNow = () => !!ME?.active && (ME.paid || !!ME.coaching || !ME.trialUntil || ME.trialUntil >= todayIso()); // coaching: mai paywall anche se la vecchia prova è scaduta
@@ -376,6 +378,7 @@ async function route() {
   if (!hasAccessNow()) { progCache.clear(); return paywallView(); } // prova finita o scaduto: solo la schermata per abbonarsi
   try {
     if (parts[0] === 'rebuild' && !COACHING()) return await rebuildRoute(parts.slice(1));
+    if (parts[0] === 'kbf' && !COACHING()) return await kbfRoute(parts.slice(1));
     if (parts[0] === 'train') return await trainView();
     if (parts[0] === 'tutorials') return await tutorialsView(decodeURIComponent(parts[1] || ''));
     if (parts[0] === 'tutorial' && parts[1]) return await tutorialView(parts[1]);
@@ -566,7 +569,7 @@ async function homeView() {
       }).join('')}</div>
       <div class="muted small">Cerchio arancione = giorno di allenamento, pieno = fatto, rosso = saltato. Li cambi dal profilo.</div>
     </div>
-    ${ME.activeProgramId === 'rebuild' && !COACHING() ? '<div id="rbnext"></div>' : nw ? `<div class="card next-wo"><div class="lab">Il tuo prossimo allenamento</div>
+    ${ME.activeProgramId === 'rebuild' && !COACHING() ? '<div id="rbnext"></div>' : ME.activeProgramId === 'kbf' && !COACHING() ? '<div id="kbnext"></div>' : nw ? `<div class="card next-wo"><div class="lab">Il tuo prossimo allenamento</div>
       <div class="t">${esc(nw.title)}</div><div class="muted small">${esc(prog.title)}${cycleWeek(prog) ? ` · settimana ${cycleWeek(prog)} di ${prog.weeks}` : ''} · ~${Math.round(estimateSeconds(nw) / 60)} min</div>
       <a class="btn primary block" style="margin-top:12px" href="#/w/${prog.id}/${nw.id}">▶ Vai all'allenamento</a></div>`
       : '<div class="card muted">Nessun programma disponibile per ora.</div>'}
@@ -581,8 +584,9 @@ async function homeView() {
   androidAsk(document.getElementById('andask'));
   stepsCard(document.getElementById('stepscard'));
   if (document.getElementById('rbnext')) rbHomeCard(document.getElementById('rbnext'));
+  if (document.getElementById('kbnext')) kbfHomeCard(document.getElementById('kbnext'));
   // il server usa il prossimo allenamento per il promemoria del mattino
-  if (nw && ME.activeProgramId !== 'rebuild' && ME.id !== 'admin-preview' && ls.get('nextWo', '') !== nw.title + prog.id) api('/api/me/next', 'PUT', { title: nw.title, program: prog.title }).then(() => ls.set('nextWo', nw.title + prog.id)).catch(() => {});
+  if (nw && !['rebuild', 'kbf'].includes(ME.activeProgramId) && ME.id !== 'admin-preview' && ls.get('nextWo', '') !== nw.title + prog.id) api('/api/me/next', 'PUT', { title: nw.title, program: prog.title }).then(() => ls.set('nextWo', nw.title + prog.id)).catch(() => {});
   coachInfo().then((c) => { const el = document.getElementById('coachcard'); if (el && c.coach) el.innerHTML = `<a class="card coachmsg" href="#/chat/${c.coachRoom}"><span class="cm-ico">💬</span><div style="flex:1"><b>Alessio ti ha scritto</b><div class="muted small">${c.coach === 1 ? 'Hai un messaggio nuovo' : `Hai ${c.coach} messaggi nuovi`}: tocca per leggere</div></div><span class="badge">${c.coach}</span></a>`; });
   const wc = document.getElementById('wclose');
   if (wc) wc.onclick = () => welcomeDone();
@@ -740,7 +744,7 @@ async function trainView() {
       <div class="muted small">${p.workoutCount} allenament${p.workoutCount === 1 ? 'o' : 'i'}${p.weeks ? ` · ${esc(p.weeks)} settimane` : ''}</div>${p.description ? `<div class="muted small" style="margin-top:6px">${esc(shortDesc(p.description))}</div>` : ''}<div class="go">Apri la scheda ›</div></a>`).join('')
       : '<div class="card"><b>Alessio sta preparando la tua scheda 💪</b><div class="muted small" style="margin-top:4px">Appena è pronta la trovi qui. Intanto scrivigli nella chat Coach per qualsiasi cosa.</div></div>'}`);
   const { current, past, base } = sortPrograms(list);
-  const rbCard = await rbTrainCard(); // REBUILD (dal 1° gennaio 2027; prima solo in anteprima per Alessio)
+  const [rbCard, kbCard] = await Promise.all([rbTrainCard(), kbfTrainCard()]); // REBUILD (dal 1° gennaio 2027; prima solo in anteprima per Alessio)
   const mine = (p) => (p.id === (ME.activeProgramId || (current[0] || base[0])?.id) ? '<span class="pill ok">Il tuo programma</span>' : '');
   // programmi fissi raggruppati per attrezzo; quelli che chiedono un attrezzo che il membro non ha finiscono in fondo
   const ok = base.filter((p) => canDo(p)), other = base.filter((p) => !canDo(p));
@@ -752,7 +756,7 @@ async function trainView() {
   const row = (cards) => `<div class="hscroll">${cards.join('')}</div>`;
   const monthCard = (p) => programCard(p, `<span class="pill">Settimana ${cycleWeek(p)} di ${p.weeks}</span>${mine(p)}`);
   page('train', `<div class="h1">Allena<em>menti</em></div>${trainTabs('programs')}
-    ${rbCard}
+    ${rbCard}${kbCard}
     ${curOk.length ? `<div class="h2">Programma del mese</div><div class="muted small" style="margin:-6px 0 10px">Allenamenti nuovi ogni settimana, per intermedi e avanzati</div>${row(curOk.map(monthCard))}` : ''}
     ${cats.map((c) => { const ps = ok.filter((p) => inCat(p, c)); return `<div class="h2 rowhead">${CAT_LABEL[c]}${ps.length > 1 ? `<span class="muted small">${ps.length} programmi · scorri →</span>` : ''}</div>${CAT_SUB[c] ? `<div class="muted small" style="margin:-6px 0 10px">${CAT_SUB[c]}</div>` : ''}${row(ps.map((p) => programCard(p, mine(p))))}`; }).join('')}
     ${!ok.length && !curOk.length && (other.length || curOther.length) ? '<div class="card"><b>Per ora non ci sono programmi con la tua attrezzatura</b><div class="muted small">Stanno arrivando anche i programmi con il TRX. Intanto qui sotto trovi gli altri: per la maggior parte serve almeno un kettlebell.</div></div>' : ''}

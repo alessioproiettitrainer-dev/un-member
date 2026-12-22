@@ -954,3 +954,10 @@ body.qt-open { overflow: hidden; }
 .chat-in:has(.micbtn) .photobtn { padding: 0 8px; font-size: 18px; }
 .msg.mine .vbtn { background: #fff; color: var(--accent); }
 .msg.mine .vbar::before { background: #ffffff66; }
+/* KETTLEBELL FOUNDATIONS: griglia delle 12 settimane */
+.kb-wks { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+.kb-wk { border: 1px solid var(--line, #2a2a2e); border-radius: 10px; padding: 6px 0; text-align: center; font-size: 12px; }
+.kb-wk b { display: block; font-size: 15px; }
+.kb-wk span { color: var(--muted, #9a9aa2); }
+.kb-wk.ok { background: rgba(60,207,122,.12); border-color: rgba(60,207,122,.5); }
+.kb-wk.on { border-color: var(--accent); }

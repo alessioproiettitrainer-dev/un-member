@@ -39,7 +39,8 @@ const EX = {
   fsquat: { name: 'Front squat', load: 'kb', how: 'Petto alto, scendi controllato.', byMode: { double: 'Front squat con due kettlebell', single: 'Goblet squat' } },
   renegade: { name: 'Renegade row', load: 'kb', side: 'always', how: 'In plank sulle kettlebell: tira una kettlebell al fianco senza ruotare il bacino. Senza push-up. Ripetizioni per lato.', v: {
     renegade: { name: 'Renegade row (senza push-up)', need: () => true }, row: { name: 'Rematore classico', need: () => true, row: true } } },
-  blunge: { name: 'Back lunge', load: 'kb', how: 'Kettlebell giù lungo i fianchi (una o due), passo indietro controllato, ginocchio vicino a terra. Alternate.', byMode: { double: 'Back lunge (2 kettlebell giù)', single: 'Back lunge (1 kettlebell giù)' } },
+  blunge: { name: 'Back lunge', load: 'kb', byMode: { double: 'Back lunge (2 kettlebell giù)', single: 'Back lunge (1 kettlebell giù)' }, legs: true,
+    howBy: { double: 'Kettlebell giù lungo i fianchi, passo indietro controllato, ginocchio vicino a terra. Gambe alternate.', single: 'Kettlebell giù in una mano: fai tutte le ripetizioni con una gamba, poi cambia mano e fai l\'altra. Passo indietro controllato, ginocchio vicino a terra.' } },
   deep: { name: 'Deep push-up', load: 'bw', how: 'Mani su due supporti stabili: scendi più in basso delle mani, controllato.', v: {
     supports: { name: 'Deep push-up su supporti', need: (e) => e.deepSupports }, standard: { name: 'Push-up', need: () => true }, knee: { name: 'Push-up sulle ginocchia', need: () => true } } },
   legraise: { name: 'Leg raise', load: 'bw', how: 'Due serie al massimo tecnico, movimento controllato, recupero sufficiente.', v: {
@@ -209,8 +210,10 @@ module.exports = function (me, admin, D) {
     const load = V.load || E.load, side = V.side || ex.side || E.side, perSide = side === 'always' || (side === 'single' && mode === 'single');
     const name = E.byV ? E.byV[vk][mode] : V.name || (E.byMode ? E.byMode[mode] : E.name);
     const demoKey = E.byV ? `${ex.ex}.${vk}.${mode}` : V.row ? `row.${mode}` : vk ? `${ex.ex}.${vk}` : E.byMode || ['cp', 'clean', 'press', 'squat', 'fsquat', 'rack'].includes(ex.ex) ? `${ex.ex}.${mode}` : ex.ex;
-    return { ex: ex.ex, variant: vk, variants: vars, name, how: ex.how || V.how || E.how, load: load === 'kb' ? (mode === 'double' ? 2 : 1) : load === 'kb1' ? 1 : 0,
-      perSide: E.byV ? mode === 'single' : perSide, row: !!V.row, assist: !!V.assist, extra: !!V.extra, reps: ex.reps, perLeg: ex.perLeg, plus: ex.plus, secs: ex.secs, sides: ex.sides, demoKey, demo: demoOf(demoKey, lib), tut: vidOf(`tut:${demoKey}`, ...(vk ? [`tut:${ex.ex}.${vk}`] : []), `tut:${ex.ex}`), ...extra };
+    // legs: con una kettlebell prima una gamba poi l'altra (totale diviso per gamba)
+    const legs = E.legs && mode === 'single' && !ex.perLeg && ex.reps ? { reps: Math.round(ex.reps / 2), perLeg: true } : null;
+    return { ex: ex.ex, variant: vk, variants: vars, name, how: E.howBy ? E.howBy[mode] : ex.how || V.how || E.how, load: load === 'kb' ? (mode === 'double' ? 2 : 1) : load === 'kb1' ? 1 : 0,
+      perSide: E.byV ? mode === 'single' : perSide, row: !!V.row, assist: !!V.assist, extra: !!V.extra, reps: ex.reps, perLeg: ex.perLeg, plus: ex.plus, secs: ex.secs, sides: ex.sides, demoKey, demo: demoOf(demoKey, lib), tut: vidOf(`tut:${demoKey}`, ...(vk ? [`tut:${ex.ex}.${vk}`] : []), `tut:${ex.ex}`), ...legs, ...extra };
   }
   function resolve(cy, key) {
     const q = sequence().find((x) => x.key === key); if (!q) return null;

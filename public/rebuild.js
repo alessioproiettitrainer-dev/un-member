@@ -16,13 +16,15 @@ const kgTxt = (kg, n) => (kg ? `${n > 1 ? '2 × ' : '1 × '}${kg} kg` : '');
 const SEC_LAB = { warm1: 'Mobilità', warm2: '2 set', main: 'Principale', comp: 'Complementare', fin: 'Finale', cool: 'Defaticamento', sum: 'Riepilogo' };
 const back = (href = '#/rebuild', t = 'REBUILD') => `<a class="back" href="${href}">‹ ${t}</a>`;
 
+// sottotitoli in inglese solo per chi ha il telefono in un'altra lingua (chi è in italiano non scarica niente)
+const SUBS_EN = !(navigator.languages?.length ? navigator.languages : [navigator.language || 'it']).some((l) => /^it\b/i.test(l));
 // ---- video: spiegazioni (link YouTube/Vimeo/Drive o mp4 caricato) e demo degli esercizi. Solo un riquadro, nient'altro --------
 function playVideo(v, onClose) {
   const url = v?.url || v?.video; if (!url) return;
   const emb = embedUrl(url), m = document.createElement('div');
   m.className = 'photoview welcomeview rb-vid';
   m.innerHTML = `${emb ? `<iframe src="${esc(emb + (emb.includes('?') ? '&' : '?') + 'autoplay=1')}" allow="autoplay; encrypted-media; fullscreen" allowfullscreen title="Video"></iframe>`
-    : `<video src="${esc(url)}" ${v.poster ? `poster="${esc(v.poster)}"` : ''} controls autoplay playsinline loop>${v.subs ? `<track kind="subtitles" srclang="it" label="Italiano" src="${esc(v.subs)}" default>` : ''}</video>`}
+    : `<video src="${esc(url)}" ${v.poster ? `poster="${esc(v.poster)}"` : ''} controls autoplay playsinline loop>${v.subs && SUBS_EN ? `<track kind="subtitles" srclang="en" label="English" src="${esc(v.subs)}" default>` : ''}</video>`}
     ${v.title || v.name ? `<div class="rb-vt">${esc(v.title || v.name)}</div>` : ''}<button class="icon" aria-label="Chiudi">✕</button>`;
   m.querySelector('.icon').onclick = () => { m.querySelector('video')?.pause(); m.remove(); onClose?.(); };
   document.body.append(m);

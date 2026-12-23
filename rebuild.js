@@ -210,7 +210,7 @@ module.exports = function (me, admin, D) {
     const name = E.byV ? E.byV[vk][mode] : V.name || (E.byMode ? E.byMode[mode] : E.name);
     const demoKey = E.byV ? `${ex.ex}.${vk}.${mode}` : V.row ? `row.${mode}` : vk ? `${ex.ex}.${vk}` : E.byMode || ['cp', 'clean', 'press', 'squat', 'fsquat', 'rack'].includes(ex.ex) ? `${ex.ex}.${mode}` : ex.ex;
     return { ex: ex.ex, variant: vk, variants: vars, name, how: ex.how || V.how || E.how, load: load === 'kb' ? (mode === 'double' ? 2 : 1) : load === 'kb1' ? 1 : 0,
-      perSide: E.byV ? mode === 'single' : perSide, row: !!V.row, assist: !!V.assist, extra: !!V.extra, reps: ex.reps, perLeg: ex.perLeg, plus: ex.plus, secs: ex.secs, sides: ex.sides, demoKey, demo: demoOf(demoKey, lib), ...extra };
+      perSide: E.byV ? mode === 'single' : perSide, row: !!V.row, assist: !!V.assist, extra: !!V.extra, reps: ex.reps, perLeg: ex.perLeg, plus: ex.plus, secs: ex.secs, sides: ex.sides, demoKey, demo: demoOf(demoKey, lib), tut: vidOf(`tut:${demoKey}`, ...(vk ? [`tut:${ex.ex}.${vk}`] : []), `tut:${ex.ex}`), ...extra };
   }
   function resolve(cy, key) {
     const q = sequence().find((x) => x.key === key); if (!q) return null;
@@ -219,8 +219,12 @@ module.exports = function (me, admin, D) {
     const vk = b.scheme.type === 'variants' ? b.scheme.byWeek[q.bw - 1] : null;
     const sv = (sec) => vidOf(...(sec === 'main' && vk ? [`${b.id}:${q.wk}:main:${vk}`] : []), `${b.id}:${q.wk}:${sec}`, `${b.id}:${sec}`, `common:${sec}`);
     const S = [];
-    S.push({ id: 'warm1', ...C.warm1, items: C.warm1.items.map((x) => item(x, cy, lib)), video: sv('warm'), secs: C.warm1.items.length * (C.warm1.work + C.warm1.rest) * C.warm1.rounds });
-    S.push({ id: 'warm2', ...C.warm2, items: C.warm2.items.map((x) => item(x, cy, lib)), video: sv('warm') });
+    const live = vidOf('warm:live'); // riscaldamento guidato: Alessio lo fa in tempo reale, si segue il video (al posto di mobilità + 2 set)
+    if (live) S.push({ id: 'warm1', kind: 'live', title: 'Riscaldamento guidato', live, items: [], video: sv('warm'), secs: 370 });
+    else {
+      S.push({ id: 'warm1', ...C.warm1, items: C.warm1.items.map((x) => item(x, cy, lib)), video: sv('warm'), secs: C.warm1.items.length * (C.warm1.work + C.warm1.rest) * C.warm1.rounds });
+      S.push({ id: 'warm2', ...C.warm2, items: C.warm2.items.map((x) => item(x, cy, lib)), video: sv('warm') });
+    }
     const m = W.main;
     if (m.kind === 'pairs') S.push({ id: 'main', ...m, reps, items: m.items.map((x) => item(x, cy, lib, { reps: reps, alt: x.plus ? reps + x.plus : undefined })), video: sv('main') });
     else if (m.kind === 'ladder') { const rungs = Array.from({ length: top }, (_, i) => i + 1), perLadder = rungs.reduce((a, n) => a + n, 0);
@@ -451,7 +455,7 @@ module.exports = function (me, admin, D) {
       demos: DEMO_KEYS.filter((k) => !demoOf(k, lib)) };
   }
   function videoSlots() {
-    const out = [{ key: 'intro', label: 'Introduzione a REBUILD' }, { key: 'test', label: 'Test iniziali' }, { key: 'common:warm', label: 'Riscaldamento (comune)' }, { key: 'common:cool', label: 'Defaticamento (comune)' },
+    const out = [{ key: 'intro', label: 'Introduzione a REBUILD' }, { key: 'test', label: 'Test iniziali' }, { key: 'common:warm', label: 'Riscaldamento (comune)' }, { key: 'warm:live', label: 'Riscaldamento guidato in tempo reale (si segue nel player)' }, { key: 'common:cool', label: 'Defaticamento (comune)' },
       { key: 'w:A', label: 'Workout A (comune)', optional: true }, { key: 'w:B', label: 'Workout B (comune)', optional: true }];
     for (const p of R().phases) {
       out.push({ key: `phase:${p.id}`, label: `${p.title} · introduzione`, draft: p.status !== 'published' });

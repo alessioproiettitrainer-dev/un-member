@@ -239,7 +239,7 @@ function itemHtml(it, opts = {}) {
   return `<div class="rb-it"><div class="rb-itn"><b>${esc(it.name)}</b>${repsTxt(it) ? ` <span class="rb-reps">${esc(repsTxt(it))}</span>` : ''}</div>
     ${sel}${it.how ? `<div class="muted small">${esc(it.how)}</div>` : ''}
     ${it.load ? `<div class="small rb-load">🏋️ ${it.load === 2 ? 'Due kettlebell' : 'Una kettlebell'}${last ? ` · ultima volta ${kgTxt(last.kg, last.n)}` : ''}${['swing2h', 'swing1', 'snatch', 'curl', 'windmill'].includes(it.ex) ? ' · carico solo per questo esercizio' : ''}</div>` : ''}
-    ${it.demo ? `<button class="sbtn" data-demo="${esc(it.demoKey)}">▶ Guarda la demo</button>` : '<span class="muted small">Demo video in arrivo: segui le istruzioni scritte.</span>'}</div>`;
+    ${it.demo ? `<button class="sbtn" data-demo="${esc(it.demoKey)}">▶ Guarda la demo</button>` : '<span class="muted small">Demo video in arrivo: segui le istruzioni scritte.</span>'}${it.tut ? ` <button class="sbtn" data-tut="${esc(it.demoKey)}">🎓 Tutorial</button>` : ''}</div>`;
 }
 const repsTxt = (it) => {
   if (it.secs) return `${it.secs}"${it.sides ? ' per lato' : ''}`;
@@ -250,7 +250,7 @@ const repsTxt = (it) => {
 function secHtml(s, run) {
   const sum = ({ intervals: `${s.items.length} esercizi · ${s.work}" lavoro + ${s.rest}" cambio · un giro (${Math.floor(s.secs / 60)}'${s.secs % 60 ? (s.secs % 60) + '"' : ''})`, manual: `${s.sets} set, li confermi tu con "Fatto"`,
     pairs: `${s.minutes}' · alterna i due esercizi, ${s.reps} ripetizioni`, sets: `${s.minutes}'`, ladder: s.after ? `${s.minutes}' · gradini 1 → ${s.top}, poi ${s.after.reps} swing e si ricomincia` : '',
-    complex: `${s.minutes}' · ${s.mode === 'double' ? '2 clean · 1 press · 3 front squat' : 'complesso alternato in due metà'}`, superset: `${s.minutes}' in superserie`, amrap: `${s.minutes}' AMRAP · ${s.variantName?.toLowerCase()} · ${s.items.length} esercizi`, carry: `${s.sets} serie da ${s.secs}"${s.mode === 'single' || s.items[0]?.perSide ? ' per lato' : ''}`, extended: `${s.sets} serie estese`, max: `${s.sets} serie al massimo tecnico`, sides: `${s.sets} serie da ${s.reps} per lato`, holds: 'circa 5 minuti' })[s.kind] || '';
+    complex: `${s.minutes}' · ${s.mode === 'double' ? '2 clean · 1 press · 3 front squat' : 'complesso alternato in due metà'}`, superset: `${s.minutes}' in superserie`, amrap: `${s.minutes}' AMRAP · ${s.variantName?.toLowerCase()} · ${s.items.length} esercizi`, carry: `${s.sets} serie da ${s.secs}"${s.mode === 'single' || s.items[0]?.perSide ? ' per lato' : ''}`, extended: `${s.sets} serie estese`, max: `${s.sets} serie al massimo tecnico`, sides: `${s.sets} serie da ${s.reps} per lato`, holds: 'circa 5 minuti', live: 'video da seguire in tempo reale, circa 6 minuti' })[s.kind] || '';
   const items = s.kind === 'ladder' ? [...s.items, s.after] : s.items;
   return `<details class="card rb-sec" ${run ? '' : ''}><summary><b>${esc(s.title)}</b><span class="muted small">${esc(sum)}</span></summary>
     ${typeof s.rest === 'string' ? `<div class="muted small">${esc(s.rest)}</div>` : ''}
@@ -286,6 +286,7 @@ async function previewView(key) {
       : `<div class="card muted small">Questa è un'anteprima: la prossima seduta da fare è un'altra.</div>`}`);
   const allItems = s.sections.flatMap((x) => (x.after ? [...x.items, x.after] : x.items));
   document.querySelectorAll('[data-demo]').forEach((b) => (b.onclick = () => playVideo(allItems.find((i) => i.demoKey === b.dataset.demo)?.demo)));
+  document.querySelectorAll('[data-tut]').forEach((b) => (b.onclick = () => { const it = allItems.find((i) => i.demoKey === b.dataset.tut); playVideo({ ...it?.tut, title: `Tutorial · ${it?.name}` }); }));
   document.querySelectorAll('[data-sv]').forEach((b) => (b.onclick = () => playVideo(s.sections.find((x) => x.id === b.dataset.sv)?.video)));
   const wv = document.querySelector('[data-wv]'); if (wv) wv.onclick = () => playVideo(s.wkVideo);
   const pv = document.querySelector('[data-pv]'); if (pv) pv.onclick = () => playVideo(s.phaseVideo);
@@ -856,7 +857,8 @@ export async function rbHomeCard(el) {
 const GAP = { main: 45, comp: 90, fin: 60, cool: 60 };
 export function sessionWorkout(s, varK) {
   const ex = {}, single = s.mode === 'single';
-  const put = (it, reps, notes) => { const id = it.demoKey || it.ex; ex[id] ||= { id, name: it.name, video: it.demo?.video || '', cues: it.demo?.cues || '' };
+  const tutorials = {};
+  const put = (it, reps, notes) => { const id = it.demoKey || it.ex; ex[id] ||= { id, name: it.name, video: it.demo?.video || '', cues: it.demo?.cues || '' }; if (it.tut?.url) tutorials[id] = { title: `Tutorial · ${it.name}`, videoUrl: it.tut.url };
     return { exerciseId: id, reps: reps == null ? '' : String(reps), notes: notes ?? it.how ?? '' }; };
   const rp = (it, r = it.reps) => (r === 'max' ? 'max' : r == null ? '' : `${r}${it.perLeg ? ' per gamba' : it.perSide ? ' per lato' : ''}`);
   const nSets = (s2, items, reps, rest) => [{ type: 'sets', rounds: s2.sets, rest: 0, restRounds: rest, title: s2.title, notes: typeof s2.rest === 'string' ? s2.rest : '', items: items.map((it) => put(it, reps(it))) }];
@@ -864,6 +866,7 @@ export function sessionWorkout(s, varK) {
   const sec = (x0) => {
     const x = { ...x0, title: x0.id === 'cool' ? 'Allungamenti' : x0.title.replace(/^Riscaldamento · (.)/, (m, c) => c.toUpperCase()) }, note = typeof x.rest === 'string' ? x.rest : '';
     switch (x.kind) {
+      case 'live': return [{ type: 'video', title: x.title, url: x.live.url, minutes: Math.round((x.secs || 0) / 60), notes: 'Segui il video e fai tutto insieme ad Alessio. Alla fine premi Fatto.' }];
       case 'intervals': return [{ type: 'intervals', title: x.title, rounds: x.rounds || 1, work: x.work, rest: x.rest, items: x.items.map((it) => put(it)) }];
       case 'manual': return [{ type: 'sets', title: x.title, rounds: x.sets, items: x.items.map((it) => put(it, rp(it))) }];
       case 'holds': return [{ type: 'intervals', title: x.title, rounds: 1, rest: 5, items: x.items.map((it) => ({ ...put(it, null, it.sides === 2 ? `${it.how || ''} Cambia lato a metà.`.trim() : it.how), time: (it.secs || 30) * (it.sides || 1) })) }];
@@ -886,11 +889,13 @@ export function sessionWorkout(s, varK) {
     if (GAP[x.id]) { const prev = ph === 1 && bl.length ? bl : phases[ph - 1]?.blocks.length ? phases[ph - 1].blocks : bl; prev.at(-1) && (prev.at(-1).restAfter = GAP[x.id]); }
     const out = sec(x); map[x.id] = out.filter((b) => b.type !== 'rest').map((b) => `${ph}.${bl.length + out.indexOf(b)}`); bl.push(...out);
   }
-  return { w: { id: s.key, title: `REBUILD · ${s.title}`, phases }, p: { id: 'rebuild', title: 'REBUILD', exercises: ex, tutorials: {} }, map };
+  return { w: { id: s.key, title: `REBUILD · ${s.title}`, phases }, p: { id: 'rebuild', title: 'REBUILD', exercises: ex, tutorials }, map };
 }
 async function playSession(s, varK) {
   const { w, p, map } = sessionWorkout(s, varK), root = document.getElementById('app');
-  startPlayer(root, p, w, { onExit: () => previewView(s.key), onFinish: (res) => finishView(s, varK, res, map) });
+  // orizzontale a schermo pieno (si può girare in verticale dal tasto nel player). Chiesto qui, dentro il tocco su "Inizia"
+  try { await document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }); await screen.orientation.lock('landscape'); } catch {}
+  startPlayer(root, p, w, { full: true, orient: true, onExit: () => previewView(s.key), onFinish: (res) => finishView(s, varK, res, map) });
 }
 // a fine player: giri dai risultati del player, peso usato (facoltativo), fatica; poi la seduta si salva e avanza
 function finishView(s, varK, res, map) {

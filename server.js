@@ -1561,7 +1561,7 @@ function compressVideo1(src, keepAudio) {
 admin.post('/upload', upload.single('file'), async (req, res) => {
   if (!req.file) return res.status(400).json({ error: 'Carica un video o un\'immagine' });
   // ?raw=1: clip già preparate e compresse (es. i nuovi video degli esercizi), si salvano così come sono
-  if (/^video\//.test(req.file.mimetype) && !(req.query.raw === '1' && req.file.size < 15 * 1024 * 1024)) {
+  if (/^video\//.test(req.file.mimetype) && !(req.query.raw === '1' && (req.file.size < 15 * 1024 * 1024 || req.query.big === '1'))) {
     const before = req.file.size;
     const out = await compressVideo(req.file.path, req.query.audio === '1'); // le demo senza audio, il video di benvenuto con la voce
     if (out) {

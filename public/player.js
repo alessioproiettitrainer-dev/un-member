@@ -119,6 +119,7 @@ export function stopPlayer() {
   document.removeEventListener('keydown', onKey); mediaKeys(false);
   clearInterval(P.timer); clearInterval(P.awake);
   P.wake?.release?.().catch(() => {});
+  if (P.opts?.orient) { try { screen.orientation.unlock(); } catch {} if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {}); }
   if (P.nosleep) { P.nosleep.pause(); P.nosleep.remove(); }
   window.speechSynthesis?.cancel?.();
   try { if (navigator.audioSession) navigator.audioSession.type = 'auto'; } catch {}
@@ -133,7 +134,7 @@ export async function startPlayer(root, program, workout, opts) {
   P = {
     root, p: program, w: workout, steps, opts, idx: 0, running: true, endAt: 0, swStart: 0, swAcc: 0, remaining: 0,
     started: Date.now(), ladderStart: {}, focus: 0, lastBeep: null, amrap: {}, fortime: {}, scores: {}, awaiting: false, g: null, lastTick: performance.now(),
-    subs: store.get('subs', {}), voice: store.get('voice', true), mix: !!store.get('mix', false), full: !!store.get('full', false), tz: Number(store.get('tz', 0)) || 0,
+    subs: store.get('subs', {}), voice: store.get('voice', true), mix: !!store.get('mix', false), full: opts?.full ?? !!store.get('full', false), land: !!opts?.orient, tz: Number(store.get('tz', 0)) || 0,
   };
   // iPhone (iOS 17+): voce e bip si sentono anche col tasto silenzioso attivo
   try { if (navigator.audioSession) navigator.audioSession.type = P.mix ? 'ambient' : 'playback'; } catch {}
@@ -388,27 +389,46 @@ function videoEl(e) {
 }
 const nextLabel = (n) => (n.video ? `▶ Video · ${n.block}` : `${n.items[0].reps || ''} ${exOf(n.items[0].exerciseId).name}`);
 
+const FILE_RE = /^\/uploads\/|\.(mp4|webm|mov)(\?|$)/i;
 // Blocco video lungo (YouTube / Drive / Vimeo): si guarda e si segue, poi "Fatto".
 function renderVideo(s) {
+  // video caricato sul server con lo schermo intero attivo (riscaldamento guidato di REBUILD): a tutto schermo, coi comandi del video
+  if (P.full && FILE_RE.test(s.video)) {
+    const old = P.root.querySelector('.fsvid video');
+    if (old && old.dataset.src === s.video) return;
+    P.root.innerHTML = `<div class="player fs fsvid"><video src="${esc(s.video)}" data-src="${esc(s.video)}" controls autoplay playsinline preload="auto"></video>
+      <div class="fs-top"><button class="icon" data-act="close" aria-label="Chiudi">✕</button><span>${orientBtn()}<button class="icon" data-act="full" aria-label="Vista normale">⤡</button></span></div>
+      <div class="fsvid-bar"><span><small>${esc(s.phase)}</small>${esc(s.block)}</span><button class="btn primary" data-act="next">✓ Fatto</button></div></div>`;
+    return;
+  }
   const emb = embedUrl(s.video);
   const next = P.steps[P.idx + 1];
   P.root.innerHTML = `<div class="player">
     <div class="p-top">
       <button class="icon" data-act="close" aria-label="Chiudi">✕</button>
       <div class="ttl">${s.pause && s.nextBlock && s.nextBlock !== s.block ? `<small>Recupero · poi ${esc(s.nextPhase || s.phase)}</small>${esc(s.nextBlock)}` : `<small>${esc(s.phase)}</small>${esc(s.block)}`}</div>
-      <span class="icon" style="visibility:hidden"></span>
+      ${orientBtn() || '<span class="icon" style="visibility:hidden"></span>'}
     </div>
     <div class="p-scroll">
       <div class="now"><div class="lab">Video${s.minutes ? ` · circa ${s.minutes} min` : ''}</div>${s.notes ? `<div class="note">${esc(s.notes)}</div>` : ''}</div>
       ${emb ? `<div class="video wide"><iframe src="${esc(emb)}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen title="${esc(s.block)}"></iframe></div>`
+        : FILE_RE.test(s.video) ? `<div class="video wide"><video src="${esc(s.video)}" controls autoplay playsinline preload="auto"></video></div>`
         : `<div class="now" style="margin-top:12px">Questo link non si può mostrare dentro l'app.</div>`}
-      <a class="btn block" style="margin-top:12px" href="${esc(s.video)}" target="_blank" rel="noopener">Apri il video a schermo intero ↗</a>
+      ${FILE_RE.test(s.video) ? '' : `<a class="btn block" style="margin-top:12px" href="${esc(s.video)}" target="_blank" rel="noopener">Apri il video a schermo intero ↗</a>`}
       ${next ? `<div class="next"><div class="ph"></div><div><div class="k">DOPO${next.ready ? ` · ${esc(next.block)}` : ''}</div><div class="v">${esc(nextLabel(next))}</div></div></div>` : ''}
     </div>
     <div class="p-ctrl">${controls()}</div>
   </div>`;
 }
 
+// orizzontale ⇄ verticale (REBUILD): su Android gira lo schermo, su iPhone basta girare il telefono
+const orientBtn = () => (P.opts?.orient ? `<button class="icon" data-act="orient" aria-label="${P.land ? 'Metti in verticale' : 'Metti in orizzontale'}">↻</button>` : '');
+async function toggleOrient() {
+  P.land = !P.land;
+  try { if (!document.fullscreenElement) await document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }); await screen.orientation.lock(P.land ? 'landscape' : 'portrait'); }
+  catch { toast(P.land ? 'Gira il telefono in orizzontale' : 'Gira il telefono in verticale'); }
+  render();
+}
 function controls() {
   const s = P.steps[P.idx];
   const pause = (wide) => `<button class="btn ${wide ? 'primary' : 'sq'}" data-act="pause" aria-label="Pausa">${P.running ? (wide ? '❚❚ Pausa' : '❚❚') : wide ? '▶ Riprendi' : '▶'}</button>`;
@@ -535,7 +555,7 @@ function render() {
     <div class="p-top">
       <button class="icon" data-act="close" aria-label="Chiudi">✕</button>
       <div class="ttl">${s.pause && s.nextBlock && s.nextBlock !== s.block ? `<small>Recupero · poi ${esc(s.nextPhase || s.phase)}</small>${esc(s.nextBlock)}` : `<small>${esc(s.phase)}</small>${esc(s.block)}`}</div>
-      <span class="row" style="gap:6px"><button class="icon" data-act="full" aria-label="Schermo intero">⛶</button><button class="icon" data-act="tv" aria-label="Guarda sulla TV">📺</button><button class="icon tz" data-act="tz" aria-label="Grandezza del testo">A<small>${['', '+', '++'][P.tz]}</small></button>
+      <span class="row" style="gap:6px">${orientBtn()}<button class="icon" data-act="full" aria-label="Schermo intero">⛶</button><button class="icon" data-act="tv" aria-label="Guarda sulla TV">📺</button><button class="icon tz" data-act="tz" aria-label="Grandezza del testo">A<small>${['', '+', '++'][P.tz]}</small></button>
       ${navigator.audioSession ? `<button class="icon ${P.mix ? 'on' : ''}" data-act="mix" aria-label="Musica in sottofondo">🎵</button>` : ''}<button class="icon ${P.voice ? 'on' : ''}" data-act="voice" aria-label="Voce">${P.voice ? '🔊' : '🔈'}</button></span>
     </div>
     <div class="p-scroll">
@@ -584,7 +604,7 @@ function renderFull({ s, g, items, fe, focusItem, mode, bs, pos }, oldVideos) {
   const done = s.kind === 'manual' ? 'next' : g && !g.finished && !s.emom ? 'gnext' : '';
   P.root.innerHTML = `<div class="player fs ${rest ? 'resting' : ''} ${P.ui ? 'ui' : ''}">
     ${media}
-    <div class="fs-top"><button class="icon" data-act="close" aria-label="Chiudi">✕</button><button class="icon" data-act="full" aria-label="Vista normale">⤡</button></div>
+    <div class="fs-top"><button class="icon" data-act="close" aria-label="Chiudi">✕</button><span>${orientBtn()}<button class="icon" data-act="full" aria-label="Vista normale">⤡</button></span></div>
     <div class="fs-hud">
       ${rest ? `<div class="fs-lab">${s.pause ? 'Pausa' : 'Recupero'} · poi</div>` : s.ready ? '<div class="fs-lab">Preparati</div>' : ''}
       <div class="fs-row"><div><div class="fs-clock" id="clock">${clockText()}</div>
@@ -670,6 +690,7 @@ function onClick(ev) {
   switch (t.dataset.act) {
     case 'close': if (confirm('Vuoi uscire dall\'allenamento?')) { const o = P.opts; stopPlayer(); o.onExit?.(); } break;
     case 'tv': tvHelp(); break;
+    case 'orient': toggleOrient(); break;
     case 'full': P.full = !P.full; P.ui = false; store.set('full', P.full); render(); break;
     case 'tz': P.tz = (P.tz + 1) % 3; store.set('tz', P.tz); render(); break;
     case 'skipph': {
@@ -691,8 +712,8 @@ function onClick(ev) {
       const m = document.createElement('div');
       m.className = 'tutmodal';
       m.innerHTML = `<div class="tm-top"><b>${esc(t.title)}</b><button class="icon" data-act="tutclose" aria-label="Chiudi">✕</button></div>
-        ${emb ? `<div class="video wide"><iframe src="${esc(emb)}" allow="autoplay; encrypted-media; fullscreen" allowfullscreen></iframe></div>` : ''}
-        <a class="btn block" href="${esc(t.videoUrl)}" target="_blank" rel="noopener" style="margin-top:12px">Apri a schermo intero ↗</a>
+        ${emb ? `<div class="video wide"><iframe src="${esc(emb)}" allow="autoplay; encrypted-media; fullscreen" allowfullscreen></iframe></div>` : FILE_RE.test(t.videoUrl) ? `<div class="video wide"><video src="${esc(t.videoUrl)}" controls autoplay playsinline></video></div>` : ''}
+        ${FILE_RE.test(t.videoUrl) ? '' : `<a class="btn block" href="${esc(t.videoUrl)}" target="_blank" rel="noopener" style="margin-top:12px">Apri a schermo intero ↗</a>`}
         <div class="muted small" style="margin-top:10px;text-align:center">L'allenamento è in pausa: chiudi e premi ▶ per riprendere.</div>`;
       P.root.querySelector('.player').append(m);
       break;

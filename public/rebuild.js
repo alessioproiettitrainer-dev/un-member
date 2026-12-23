@@ -278,7 +278,7 @@ async function previewView(key) {
   const eq = cy?.eq;
   H.page('train', `${back()}${banner()}<div class="lab rb-lab">${where(s)}</div><div class="h1">${esc(s.title.split(' · ')[1] || s.title)}</div>
     <div class="muted small" style="margin:-6px 0 10px">${esc(s.title.split(' · ')[0])}${s.sub ? ` · ${esc(s.sub)}` : ''} · circa ${s.estMin} minuti in tutto</div>
-    <div class="row" style="gap:6px;flex-wrap:wrap">${vidBtn(s.phaseVideo, `Introduzione: ${s.phaseTitle}`, 'data-pv')}${vidBtn(s.blockVideo, `Spiegazione: ${s.blockTitle}`, 'data-bv')}${vidBtn(s.wkVideo, `Guarda la spiegazione del Workout ${s.wk}`, 'data-wv')}</div>
+    <div class="row" style="gap:6px;flex-wrap:wrap">${vidBtn(s.wkVideo, `Guarda la spiegazione del Workout ${s.wk}`, 'data-wv')}</div>
     ${eq ? `<div class="card small rb-eq">🏋️ ${eq.mode === 'double' ? 'Versione con 2 kettlebell' : 'Versione con 1 kettlebell'} · ${eq.weights.map((w) => `${w.qty} × ${w.kg} kg`).join(', ')}${eq.bar ? ' · sbarra' : ''}${eq.parallels ? ' · parallele' : ''} <a href="#/rebuild/setup">cambia</a></div>` : ''}
     ${s.sections.map((x) => secHtml(x)).join('')}
     ${isNext ? `${amSel(s)}<button class="btn primary block" id="rbplay">▶ Inizia allenamento</button><div class="muted small" style="text-align:center;margin-top:6px">Parte il player con le demo, dal riscaldamento al defaticamento. Recuperi tra le parti: 45" prima del principale, 90" prima del complementare, 60" prima del finisher e del defaticamento.</div>
@@ -858,7 +858,7 @@ const GAP = { main: 45, comp: 90, fin: 60, cool: 60 };
 export function sessionWorkout(s, varK) {
   const ex = {}, single = s.mode === 'single';
   const tutorials = {};
-  const put = (it, reps, notes) => { const id = it.demoKey || it.ex; ex[id] ||= { id, name: it.name, video: it.demo?.video || '', cues: it.demo?.cues || '' }; if (it.tut?.url) tutorials[id] = { title: `Tutorial · ${it.name}`, videoUrl: it.tut.url };
+  const put = (it, reps, notes) => { const id = it.demoKey || it.ex; ex[id] ||= { id, name: it.name, video: it.demo?.video || '', cues: it.demo?.cues || '', fsX: it.demo?.fsX ?? null }; if (it.tut?.url) tutorials[id] = { title: `Tutorial · ${it.name}`, videoUrl: it.tut.url };
     return { exerciseId: id, reps: reps == null ? '' : String(reps), notes: notes ?? it.how ?? '' }; };
   const rp = (it, r = it.reps) => (r === 'max' ? 'max' : r == null ? '' : `${r}${it.perLeg ? ' per gamba' : it.perSide ? ' per lato' : ''}`);
   const nSets = (s2, items, reps, rest) => [{ type: 'sets', rounds: s2.sets, rest: 0, restRounds: rest, title: s2.title, notes: typeof s2.rest === 'string' ? s2.rest : '', items: items.map((it) => put(it, reps(it))) }];

@@ -39,7 +39,7 @@ const EX = {
   fsquat: { name: 'Front squat', load: 'kb', how: 'Petto alto, scendi controllato.', byMode: { double: 'Front squat con due kettlebell', single: 'Goblet squat' } },
   renegade: { name: 'Renegade row', load: 'kb', side: 'always', how: 'In plank sulle kettlebell: tira una kettlebell al fianco senza ruotare il bacino. Senza push-up. Ripetizioni per lato.', v: {
     renegade: { name: 'Renegade row (senza push-up)', need: () => true }, row: { name: 'Rematore classico', need: () => true, row: true } } },
-  blunge: { name: 'Back lunge', load: 'bw', how: '12 totali, 6 per gamba, alternate. Esecuzione controllata.' },
+  blunge: { name: 'Back lunge', load: 'kb', how: 'Kettlebell giù lungo i fianchi (una o due), passo indietro controllato, ginocchio vicino a terra. Alternate.', byMode: { double: 'Back lunge (2 kettlebell giù)', single: 'Back lunge (1 kettlebell giù)' } },
   deep: { name: 'Deep push-up', load: 'bw', how: 'Mani su due supporti stabili: scendi più in basso delle mani, controllato.', v: {
     supports: { name: 'Deep push-up su supporti', need: (e) => e.deepSupports }, standard: { name: 'Push-up', need: () => true }, knee: { name: 'Push-up sulle ginocchia', need: () => true } } },
   legraise: { name: 'Leg raise', load: 'bw', how: 'Due serie al massimo tecnico, movimento controllato, recupero sufficiente.', v: {
@@ -77,7 +77,7 @@ const DEMO_DEFAULT = {
   'dips.par': '3a617fe1e3c0', 'dips.pushalt': 'dde15c92803a', 'push.standard': 'd8c11248ae16', 'push.knee': 'c111106ba3e7',
   'pushwarm.standard': 'd8c11248ae16', 'pushwarm.knee': 'c111106ba3e7', 'aus.rings': '7c9f30b9c567',
   'clean.double': '57395115742f', 'clean.single': 'df1881b5e2fb', 'press.double': '364180516cc2', 'press.single': '564bb88647db',
-  'fsquat.double': 'e5f621789630', 'fsquat.single': 'goblet', 'renegade.renegade': 'ac1b41e4dc12', 'blunge': 'd6b48f52f3c6',
+  'fsquat.double': 'e5f621789630', 'fsquat.single': 'goblet', 'renegade.renegade': 'ac1b41e4dc12', 'blunge.double': 'd6b48f52f3c6', 'blunge.single': 'd6b48f52f3c6',
   'deep.supports': '1b1d73bff1bc', 'deep.standard': 'd8c11248ae16', 'deep.knee': 'c111106ba3e7', 'legraise.bar': 'd81692f814db', 'legraise.floor': 'e2a35d854f14',
   'windmill.kb': '3a9486ef3780',
   'krow.double': '03b6162e3afa', 'krow.single': '14ebdf1c58d2', 'rfsq.double': 'e5f621789630', 'rfsq.single': '91555c31d36d', 'kclean.double': '57395115742f', 'kclean.single': 'df1881b5e2fb',
@@ -88,7 +88,7 @@ const DEMO_DEFAULT = {
 // tutte le demo che il programma può chiedere (per il pannello: cosa manca)
 const DEMO_KEYS = ['cp.double', 'cp.single', 'pull.free', 'pull.band', 'pull.weighted', 'row.single', 'row.double', 'squat.double', 'squat.single', 'swing2h', 'swing1', 'snatch',
   'dips.par', 'dips.parband', 'dips.chairs', 'dips.pushalt', 'push.standard', 'push.knee', 'push.incline', 'pushwarm.knee', 'pushwarm.incline', 'pushwarm.standard', 'aus.lowbar', 'aus.rings',
-  'curl.one', 'curl.two', 'clean.double', 'clean.single', 'press.double', 'press.single', 'fsquat.double', 'fsquat.single', 'rack.single', 'renegade.renegade', 'blunge',
+  'curl.one', 'curl.two', 'clean.double', 'clean.single', 'press.double', 'press.single', 'fsquat.double', 'fsquat.single', 'rack.single', 'renegade.renegade', 'blunge.double', 'blunge.single',
   'deep.supports', 'deep.standard', 'deep.knee', 'legraise.bar', 'legraise.floor', 'windmill.kb', 'windmill.bw', 'child', 'pump', 'hipL', 'hipR', 'crawl', 'cpec', 'clat', 'chip', 'cbreath',
   ...['krow', 'rfsq', 'kclean', 'kpress', 'ppress', 'kswing', 'ksnatch', 'hpull', 'klunge'].flatMap((k) => [`${k}.double`, `${k}.single`]), 'carry.walk.double', 'carry.walk.single', 'carry.march.double', 'carry.march.single'];
 
@@ -197,7 +197,7 @@ module.exports = function (me, admin, D) {
   function demoOf(key, lib) {
     const d = R().demos[key];
     if (!d) return null;
-    if (/^(https?:|\/uploads\/)/.test(d)) return { name: '', video: d };
+    if (/^(https?:|\/uploads\/)/.test(d)) { const m = /#x=(\d{1,3})$/.exec(d); return { name: '', video: d.replace(/#.*$/, ''), fsX: m ? Number(m[1]) : null }; }
     const e = lib.get(d); return e?.video ? { name: e.name, video: e.videoBox || e.video, cues: e.cues || '' } : null;
   }
   function item(spec, cy, lib, extra = {}) {

@@ -1,6 +1,7 @@
 // REBUILD nell'app: home del percorso, attrezzatura, anteprima della seduta, allenamento guidato, test, foto, storico.
 // I dati stanno sul server (/api/me/rebuild…): qui solo la schermata. Guardare video non tocca mai timer né avanzamento.
 import { embedUrl } from './engine.js';
+import { startPlayer } from './player.js';
 import { qualityTest } from './qtest.js';
 
 let H = null; // { api, toast, esc, page, me, refreshMe }
@@ -267,6 +268,9 @@ function amrapInfo(s, opt) {
     ${!opt && s.options.length > 1 ? `<div class="muted small">Se questa variante non ti viene ancora bene, nella seduta puoi scegliere ${s.options.slice(0, -1).map((x) => esc(x.name.toLowerCase())).join(' o ')}: si registra quella che fai davvero.</div>` : ''}
     ${!opt && s.tech?.length ? `<div class="muted small">Esercizi nuovi in questa variante: ${esc(s.tech.join(', '))}. Prima di avviare il timer fai qualche ripetizione leggera di prova (non conta).</div>` : ''}`;
 }
+// complex della fase 2: la variante si sceglie prima di premere play (le precedenti come regressione)
+const amSel = (s) => { const m = s.sections.find((x) => x.kind === 'amrap'); if (!m || m.options.length < 2) return '';
+  return `<div class="card f"><label class="small">Variante del complex che fai oggi</label><select id="rbamvar">${m.options.map((o) => `<option value="${o.k}" ${o.k === m.variant ? 'selected' : ''}>${esc(o.name)}${o.k === m.variant ? ' (prevista)' : ' (regressione)'}</option>`).join('')}</select></div>`; };
 async function previewView(key) {
   const cy = ST.cycle;
   const s = cy?.next?.key === key ? cy.next : await H.api('/api/me/rebuild/session/' + encodeURIComponent(key));
@@ -277,7 +281,8 @@ async function previewView(key) {
     <div class="row" style="gap:6px;flex-wrap:wrap">${vidBtn(s.phaseVideo, `Introduzione: ${s.phaseTitle}`, 'data-pv')}${vidBtn(s.blockVideo, `Spiegazione: ${s.blockTitle}`, 'data-bv')}${vidBtn(s.wkVideo, `Guarda la spiegazione del Workout ${s.wk}`, 'data-wv')}</div>
     ${eq ? `<div class="card small rb-eq">🏋️ ${eq.mode === 'double' ? 'Versione con 2 kettlebell' : 'Versione con 1 kettlebell'} · ${eq.weights.map((w) => `${w.qty} × ${w.kg} kg`).join(', ')}${eq.bar ? ' · sbarra' : ''}${eq.parallels ? ' · parallele' : ''} <a href="#/rebuild/setup">cambia</a></div>` : ''}
     ${s.sections.map((x) => secHtml(x)).join('')}
-    ${isNext ? `<button class="btn primary block" id="rbgo">${inProg ? 'Riprendi l\'allenamento' : 'Inizia allenamento'}</button><div class="muted small" style="text-align:center;margin-top:6px">Il timer parte solo quando lo avvii tu, sezione per sezione.</div>`
+    ${isNext ? `${amSel(s)}<button class="btn primary block" id="rbplay">▶ Inizia allenamento</button><div class="muted small" style="text-align:center;margin-top:6px">Parte il player con le demo, dal riscaldamento al defaticamento. Recuperi tra le parti: 45" prima del principale, 90" prima del complementare, 60" prima del finisher e del defaticamento.</div>
+      ${inProg ? '<button class="sbtn" id="rbgo" style="margin-top:10px">Riprendi la seduta lasciata a metà (versione a sezioni)</button>' : ''}`
       : `<div class="card muted small">Questa è un'anteprima: la prossima seduta da fare è un'altra.</div>`}`);
   const allItems = s.sections.flatMap((x) => (x.after ? [...x.items, x.after] : x.items));
   document.querySelectorAll('[data-demo]').forEach((b) => (b.onclick = () => playVideo(allItems.find((i) => i.demoKey === b.dataset.demo)?.demo)));
@@ -286,6 +291,7 @@ async function previewView(key) {
   const pv = document.querySelector('[data-pv]'); if (pv) pv.onclick = () => playVideo(s.phaseVideo);
   const bv = document.querySelector('[data-bv]'); if (bv) bv.onclick = () => playVideo(s.blockVideo);
   document.querySelectorAll('.rb-var').forEach((el) => (el.onchange = async () => { ST = await H.api('/api/me/rebuild/cycle', 'PUT', { prefs: { [el.dataset.ex]: el.value } }); H.toast('Variante salvata per questo ciclo'); previewView(key); }));
+  const pl = document.getElementById('rbplay'); if (pl) pl.onclick = () => playSession(s, document.getElementById('rbamvar')?.value || '');
   const go = document.getElementById('rbgo');
   if (go) go.onclick = async () => {
     go.disabled = true;
@@ -843,4 +849,93 @@ export async function rbHomeCard(el) {
     : n ? `<div class="card next-wo"><div class="lab">Il tuo prossimo allenamento · REBUILD</div><div class="t">${esc(n.title)}</div><div class="muted small">${where(n)} · circa ${n.estMin} min</div>
       <a class="btn primary block" style="margin-top:12px" href="#/rebuild/s/${encodeURIComponent(n.key)}">▶ Apri la scheda</a></div>`
     : `<a class="card next-wo" href="#/rebuild"><div class="lab">REBUILD</div><div class="t">Fase completata 💪</div></a>`;
+}
+
+// ---- seduta nel player normale (come gli altri programmi): play e via, dal riscaldamento al defaticamento ----------------
+// Recuperi tra le parti (scelta di Alessio): riscaldamento → principale 45", principale → complementare 90", complementare → finisher 60", finisher → defaticamento 60".
+const GAP = { main: 45, comp: 90, fin: 60, cool: 60 };
+export function sessionWorkout(s, varK) {
+  const ex = {}, single = s.mode === 'single';
+  const put = (it, reps, notes) => { const id = it.demoKey || it.ex; ex[id] ||= { id, name: it.name, video: it.demo?.video || '', cues: it.demo?.cues || '' };
+    return { exerciseId: id, reps: reps == null ? '' : String(reps), notes: notes ?? it.how ?? '' }; };
+  const rp = (it, r = it.reps) => (r === 'max' ? 'max' : r == null ? '' : `${r}${it.perLeg ? ' per gamba' : it.perSide ? ' per lato' : ''}`);
+  const nSets = (s2, items, reps, rest) => [{ type: 'sets', rounds: s2.sets, rest: 0, restRounds: rest, title: s2.title, notes: typeof s2.rest === 'string' ? s2.rest : '', items: items.map((it) => put(it, reps(it))) }];
+  const map = {}; // sezione → indice del blocco nel player (per leggere i risultati)
+  const sec = (x0) => {
+    const x = { ...x0, title: x0.id === 'cool' ? 'Allungamenti' : x0.title.replace(/^Riscaldamento · (.)/, (m, c) => c.toUpperCase()) }, note = typeof x.rest === 'string' ? x.rest : '';
+    switch (x.kind) {
+      case 'intervals': return [{ type: 'intervals', title: x.title, rounds: x.rounds || 1, work: x.work, rest: x.rest, items: x.items.map((it) => put(it)) }];
+      case 'manual': return [{ type: 'sets', title: x.title, rounds: x.sets, items: x.items.map((it) => put(it, rp(it))) }];
+      case 'holds': return [{ type: 'intervals', title: x.title, rounds: 1, rest: 5, items: x.items.map((it) => ({ ...put(it, null, it.sides === 2 ? `${it.how || ''} Cambia lato a metà.`.trim() : it.how), time: (it.secs || 30) * (it.sides || 1) })) }];
+      case 'pairs': case 'superset': case 'sets': return [{ type: 'amrap', title: x.title, cap: x.minutes, notes: note, items: x.items.map((it) => put(it, rp(it))) }];
+      case 'ladder': return [{ type: 'amrap', title: x.title, cap: x.minutes, notes: `Ladder: gradino 1, 2… fino a ${x.top} (gradino N = N ripetizioni di ogni esercizio), poi ${x.after.reps} swing e ricominci da 1. Un giro = una ladder completa.`,
+        items: [...x.items.map((it) => put(it, `1→${x.top}`)), put(x.after, rp(x.after))] }];
+      case 'complex': return [{ type: 'amrap', title: x.title, cap: x.minutes, notes: single ? `Prima metà: ${x.halves[0]}. Seconda metà: ${x.halves[1]}. Le due metà = 1 giro.` : 'Complex: non posare le kettlebell finché la sequenza non è finita.', items: x.items.map((it) => put(it, rp(it))) }];
+      case 'amrap': { const o = x.options.find((y) => y.k === varK) || x.options.at(-1);
+        return [{ type: 'amrap', title: `${x.title} · ${o.name.toLowerCase()}`, cap: x.minutes, notes: single ? 'Con una kettlebell: tutta la sequenza su un lato, poi sull\'altro. Le due metà = 1 giro.' : 'Complex: non posare le kettlebell finché la sequenza non è finita.', items: o.items.map((it) => put(it, rp(it))) }]; }
+      case 'extended': return nSets(x, x.items, () => 'max', 75);
+      case 'max': return nSets(x, x.items, () => 'max lento', 60);
+      case 'sides': return nSets(x, x.items, () => `${x.reps} per lato`, 45);
+      case 'carry': return nSets(x, x.items, (it) => `${x.secs}"${single || it.perSide ? ' per lato' : ''}`, 60);
+      default: return [];
+    }
+  };
+  const phases = [{ title: 'Riscaldamento', type: 'warmup', blocks: [] }, { title: 'Workout', type: 'workout', blocks: [] }, { title: 'Defaticamento', type: 'cooldown', blocks: [] }];
+  for (const x of s.sections) {
+    const ph = x.id.startsWith('warm') ? 0 : x.id === 'cool' ? 2 : 1, bl = phases[ph].blocks;
+    if (GAP[x.id]) { const prev = ph === 1 && bl.length ? bl : phases[ph - 1]?.blocks.length ? phases[ph - 1].blocks : bl; prev.at(-1) && (prev.at(-1).restAfter = GAP[x.id]); }
+    const out = sec(x); map[x.id] = out.filter((b) => b.type !== 'rest').map((b) => `${ph}.${bl.length + out.indexOf(b)}`); bl.push(...out);
+  }
+  return { w: { id: s.key, title: `REBUILD · ${s.title}`, phases }, p: { id: 'rebuild', title: 'REBUILD', exercises: ex, tutorials: {} }, map };
+}
+async function playSession(s, varK) {
+  const { w, p, map } = sessionWorkout(s, varK), root = document.getElementById('app');
+  startPlayer(root, p, w, { onExit: () => previewView(s.key), onFinish: (res) => finishView(s, varK, res, map) });
+}
+// a fine player: giri dai risultati del player, peso usato (facoltativo), fatica; poi la seduta si salva e avanza
+function finishView(s, varK, res, map) {
+  const sc = (id) => res.scores.find((x) => map[id]?.includes(x.key));
+  const eq = ST.cycle?.eq || {}, loaded = [];
+  for (const x of s.sections) if (['main', 'comp'].includes(x.id)) {
+    const its = x.kind === 'amrap' ? [{ ex: 'amrap', variant: (x.options.find((o) => o.k === varK) || x.options.at(-1)).seqId, load: x.load, name: 'Complex' }] : x.kind === 'ladder' ? [x.items[0], x.after] : x.kind === 'complex' ? [x.items[0]] : x.items;
+    for (const it of its) if (it.load && !loaded.some((y) => y.ex === it.ex)) loaded.push({ ...it, sec: x.id });
+  }
+  const opts = (it) => [...new Set((eq.weights || []).filter((w) => it.load === 2 ? w.qty >= 2 : true).map((w) => w.kg))].sort((a, b) => a - b);
+  const last = (it) => ST.lastLoads[`${it.ex}.${it.variant || ''}.${s.mode}`]?.kg || '';
+  const line = (id) => { const x = s.sections.find((y) => y.id === id), r = sc(id); if (!x) return '';
+    return `<div class="stat"><span>${esc(x.title)}</span><b>${r ? `${r.rounds} ${x.kind === 'ladder' ? (r.rounds === 1 ? 'ladder' : 'ladder') : r.rounds === 1 ? 'giro' : 'giri'}${r.reps ? ` + ${r.reps} rip` : ''}` : '✓'}</b></div>`; };
+  H.page('train', `<div class="wrap finish"><div class="big">✓</div><div class="h1">Fatto!</div><div class="muted">${esc(s.title)} · ${esc(s.blockTitle)}</div>
+    <div class="card" style="text-align:left;margin-top:16px">${['warm1', 'main', 'comp', 'fin', 'cool'].map(line).join('')}<div class="stat"><span>Durata</span><b>${mmss(res.seconds)}</b></div></div>
+    ${loaded.length ? `<div class="card" style="text-align:left"><b>Che peso hai usato?</b><div class="muted small" style="margin:2px 0 8px">La prossima volta lo ritrovi già scelto.</div>
+      ${loaded.map((it, k) => `<div class="rb-row"><span>${esc(it.name)}</span><select data-lk="${k}"><option value="">—</option>${opts(it).map((kg) => `<option value="${kg}" ${Number(last(it)) === kg ? 'selected' : ''}>${it.load === 2 ? '2 × ' : ''}${kg} kg</option>`).join('')}</select></div>`).join('')}</div>` : ''}
+    <div class="card" style="text-align:left"><b>Com'è andata? (facoltativo)</b><div class="qchips" style="margin:8px 0">${[...Array(10)].map((_, i) => `<button class="qchip" data-rpe="${i + 1}">${i + 1}</button>`).join('')}</div>
+      <div class="muted small">Fatica da 1 (leggerissimo) a 10 (al limite).</div><textarea id="rbnote" rows="2" placeholder="Note" style="width:100%;margin-top:8px"></textarea></div>
+    <button class="btn primary block" data-fin="done">✓ Salva la seduta</button><button class="btn block" data-fin="reduced" style="margin-top:8px">Ho fatto meno del previsto: lavoro ridotto</button>
+    <button class="sbtn" id="rbdrop" style="margin-top:10px">Non salvare: la rifaccio un'altra volta</button></div>`);
+  let rpe = '';
+  document.querySelectorAll('[data-rpe]').forEach((b) => (b.onclick = () => { rpe = +b.dataset.rpe; document.querySelectorAll('[data-rpe]').forEach((x) => x.classList.toggle('on', x === b)); }));
+  document.getElementById('rbdrop').onclick = () => { if (confirm('La seduta non viene salvata e resta da fare. Ok?')) location.hash = '#/rebuild'; };
+  document.querySelectorAll('[data-fin]').forEach((b) => (b.onclick = async () => {
+    document.querySelectorAll('[data-fin]').forEach((x) => (x.disabled = true));
+    const kg = {}; document.querySelectorAll('[data-lk]').forEach((el) => { if (el.value) kg[loaded[+el.dataset.lk].ex] = Number(el.value); });
+    const log = [], now = Date.now(), L = (e) => log.push({ id: uid(), t: now, ...e });
+    for (const x of s.sections) {
+      const r = sc(x.id), R = r?.rounds || 0;
+      if (x.kind === 'amrap') { const o = x.options.find((y) => y.k === varK) || x.options.at(-1);
+        for (let i = 0; i < R * (s.mode === 'single' ? 2 : 1); i++) L({ sec: x.id, kind: s.mode === 'single' ? 'amhalf' : 'amround', ex: 'amrap', variant: o.seqId, var: o.k, planned: x.variant, kg: kg.amrap || 0, n2: x.load });
+        if (r?.reps) L({ sec: x.id, kind: 'ampart', ex: 'amrap', variant: o.seqId, reps: r.reps, text: `${r.reps} ripetizioni in più` });
+        if (kg.amrap && !R) L({ sec: x.id, kind: 'load', ex: 'amrap', variant: o.seqId, kg: kg.amrap, n2: x.load }); }
+      else if (x.kind === 'ladder') { for (let i = 0; i < R; i++) L({ sec: x.id, kind: 'ladder' }); for (const it of [x.items[0], x.after]) if (kg[it.ex]) L({ sec: x.id, kind: 'load', ex: it.ex, variant: it.variant, kg: kg[it.ex], n2: it.load }); }
+      else if (x.kind === 'complex') { for (let i = 0; i < R * (s.mode === 'single' ? 2 : 1); i++) L({ sec: x.id, kind: s.mode === 'single' ? 'half' : 'round' }); if (kg[x.items[0].ex]) L({ sec: x.id, kind: 'load', ex: x.items[0].ex, variant: x.items[0].variant, kg: kg[x.items[0].ex], n2: x.items[0].load }); }
+      else if (['pairs', 'sets', 'superset'].includes(x.kind)) { if (x.kind === 'superset') for (let i = 0; i < R; i++) L({ sec: x.id, kind: 'round' });
+        for (const it of x.items) L({ sec: x.id, kind: 'set', ex: it.ex, variant: it.variant, row: it.row, reps: R * (Number(it.reps) || 0), kg: kg[it.ex] || 0, n2: it.load }); }
+    }
+    const state = { player: true, var: varK, log, sec: Object.fromEntries(s.sections.map((x) => [x.id, { done: true, ...(x.kind === 'amrap' ? { var: varK || x.variant } : {}) }])) };
+    try {
+      const id = uid(); await H.api('/api/me/rebuild/runs', 'POST', { id, key: s.key, fresh: true });
+      const tmp = { presc: s, mode: s.mode, state };
+      const r = await H.api(`/api/me/rebuild/runs/${id}/finish`, 'POST', { status: b.dataset.fin, state, pauses: [], summary: summary(tmp), rpe, note: document.getElementById('rbnote').value });
+      RUN = r.run; ST = r.state; H.refreshMe(); H.toast('Seduta salvata 💪'); doneView();
+    } catch (err) { H.toast(err.message, true); document.querySelectorAll('[data-fin]').forEach((x) => (x.disabled = false)); }
+  }));
 }

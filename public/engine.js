@@ -135,8 +135,8 @@ export function buildSteps(workout) {
         for (let k = 0; k < r; k++) {
           items.forEach((it, i) => {
             blockSteps.push({ ...base, kind: 'manual', items: [it], label: `SERIE ${k + 1}`, counter: `${k + 1}/${r}`, counterLabel: 'SERIE' });
-            const last = k === r - 1 && i === items.length - 1;
-            if ((Number(b.rest) || 0) > 0 && !last) blockSteps.push({ ...base, kind: 'timed', dur: Number(b.rest), items: [items[(i + 1) % items.length]], label: 'RECUPERO', rest: true, counter: `${k + 1}/${r}`, counterLabel: 'SERIE' });
+            const last = k === r - 1 && i === items.length - 1, rs = i === items.length - 1 && b.restRounds != null ? Number(b.restRounds) || 0 : Number(b.rest) || 0; // restRounds: recupero solo tra un giro e l'altro
+            if (rs > 0 && !last) blockSteps.push({ ...base, kind: 'timed', dur: rs, items: [items[(i + 1) % items.length]], label: 'RECUPERO', rest: true, counter: `${k + 1}/${r}`, counterLabel: 'SERIE' });
           });
         }
       }

@@ -1216,7 +1216,8 @@ root.addEventListener('change', async (e) => {
   const bar = document.getElementById('upbar');
   try {
     const welcome = t.dataset.upload === 'welcome' || t.dataset.upload.startsWith('rbv:'); // le spiegazioni di REBUILD hanno la voce
-    const url = await uploadFile(t.files[0], (f) => { const b = welcome ? document.getElementById('wbar') : bar; if (b) b.style.width = `${f * 100}%`; }, welcome ? '?audio=1' : '');
+    const url = await uploadFile(t.files[0], (f) => { const b = welcome ? document.getElementById('wbar') : bar; if (b) b.style.width = `${f * 100}%`; },
+      t.dataset.upload.startsWith('rbv:') ? '?audio=1&raw=1' : welcome ? '?audio=1' : ''); // REBUILD resta in Full HD com'è (sotto i 15 MB; oltre, il server lo porta a 720p)
     if (t.dataset.upload === 'ex-video' || t.dataset.upload === 'ex-videobox') {
       const ex = S.exercises.find((x) => x.id === S.exId);
       ex[t.dataset.upload === 'ex-video' ? 'video' : 'videoBox'] = url.url || url;

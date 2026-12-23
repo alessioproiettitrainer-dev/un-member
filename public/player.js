@@ -134,7 +134,7 @@ export async function startPlayer(root, program, workout, opts) {
   P = {
     root, p: program, w: workout, steps, opts, idx: 0, running: true, endAt: 0, swStart: 0, swAcc: 0, remaining: 0,
     started: Date.now(), ladderStart: {}, focus: 0, lastBeep: null, amrap: {}, fortime: {}, scores: {}, awaiting: false, g: null, lastTick: performance.now(),
-    subs: store.get('subs', {}), voice: store.get('voice', true), mix: !!store.get('mix', false), full: opts?.full ?? !!store.get('full', false), land: !!opts?.orient, tz: Number(store.get('tz', 0)) || 0,
+    subs: store.get('subs', {}), voice: store.get('voice', true), mix: !!store.get('mix', false), full: opts?.full ?? !!store.get('full', false), land: false, tz: Number(store.get('tz', 0)) || 0,
   };
   // iPhone (iOS 17+): voce e bip si sentono anche col tasto silenzioso attivo
   try { if (navigator.audioSession) navigator.audioSession.type = P.mix ? 'ambient' : 'playback'; } catch {}
@@ -397,7 +397,7 @@ function renderVideo(s) {
     const old = P.root.querySelector('.fsvid video');
     if (old && old.dataset.src === s.video) return;
     P.root.innerHTML = `<div class="player fs fsvid"><video src="${esc(s.video)}" data-src="${esc(s.video)}" controls autoplay playsinline preload="auto"></video>
-      <div class="fs-top"><button class="icon" data-act="close" aria-label="Chiudi">✕</button><span>${orientBtn()}<button class="icon" data-act="full" aria-label="Vista normale">⤡</button></span></div>
+      <div class="fs-top"><button class="icon" data-act="close" aria-label="Chiudi">✕</button><span><button class="icon" data-act="tv" aria-label="Guarda sulla TV o sul computer">📺</button>${orientBtn()}<button class="icon" data-act="full" aria-label="Vista normale">⤡</button></span></div>
       <div class="fsvid-bar"><span><small>${esc(s.phase)}</small>${esc(s.block)}</span><button class="btn primary" data-act="next">✓ Fatto</button></div></div>`;
     return;
   }
@@ -407,7 +407,7 @@ function renderVideo(s) {
     <div class="p-top">
       <button class="icon" data-act="close" aria-label="Chiudi">✕</button>
       <div class="ttl">${s.pause && s.nextBlock && s.nextBlock !== s.block ? `<small>Recupero · poi ${esc(s.nextPhase || s.phase)}</small>${esc(s.nextBlock)}` : `<small>${esc(s.phase)}</small>${esc(s.block)}`}</div>
-      ${orientBtn() || '<span class="icon" style="visibility:hidden"></span>'}
+      <span class="row" style="gap:6px"><button class="icon" data-act="tv" aria-label="Guarda sulla TV o sul computer">📺</button>${orientBtn()}</span>
     </div>
     <div class="p-scroll">
       <div class="now"><div class="lab">Video${s.minutes ? ` · circa ${s.minutes} min` : ''}</div>${s.notes ? `<div class="note">${esc(s.notes)}</div>` : ''}</div>
@@ -422,9 +422,11 @@ function renderVideo(s) {
 }
 
 // orizzontale ⇄ verticale (REBUILD): su Android gira lo schermo, su iPhone basta girare il telefono
-const orientBtn = () => (P.opts?.orient ? `<button class="icon" data-act="orient" aria-label="${P.land ? 'Metti in verticale' : 'Metti in orizzontale'}">↻</button>` : '');
+const ROT_SVG = '<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><path d="M16.48 2.52c3.27 1.55 5.61 4.72 5.97 8.48h1.5C23.44 4.84 18.29 0 12 0l-.66.03 3.81 3.81 1.33-1.32zm-6.25-.77c-.59-.59-1.54-.59-2.12 0L1.75 8.11c-.59.59-.59 1.54 0 2.12l12.02 12.02c.59.59 1.54.59 2.12 0l6.36-6.36c.59-.59.59-1.54 0-2.12L10.23 1.75zm4.6 19.44L2.81 9.17l6.36-6.36 12.02 12.02-6.36 6.36zm-7.31.29C4.25 19.94 1.91 16.76 1.55 13H.05C.56 19.16 5.71 24 12 24l.66-.03-3.81-3.81-1.33 1.32z"/></svg>';
+const orientBtn = (cls = '') => (P.opts?.orient ? `<button class="rotbtn ${cls}" data-act="orient" aria-label="${P.land ? 'Metti in verticale' : 'Metti in orizzontale'}">${ROT_SVG}</button>` : '');
 async function toggleOrient() {
-  P.land = !P.land;
+  P.land = !P.land; P.full = P.land; P.ui = false;
+  if (!P.land) { try { screen.orientation.lock('portrait'); } catch {} if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {}); return render(); }
   try { if (!document.fullscreenElement) await document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }); await screen.orientation.lock(P.land ? 'landscape' : 'portrait'); }
   catch { toast(P.land ? 'Gira il telefono in orizzontale' : 'Gira il telefono in verticale'); }
   render();
@@ -555,7 +557,7 @@ function render() {
     <div class="p-top">
       <button class="icon" data-act="close" aria-label="Chiudi">✕</button>
       <div class="ttl">${s.pause && s.nextBlock && s.nextBlock !== s.block ? `<small>Recupero · poi ${esc(s.nextPhase || s.phase)}</small>${esc(s.nextBlock)}` : `<small>${esc(s.phase)}</small>${esc(s.block)}`}</div>
-      <span class="row" style="gap:6px">${orientBtn()}<button class="icon" data-act="full" aria-label="Schermo intero">⛶</button><button class="icon" data-act="tv" aria-label="Guarda sulla TV">📺</button><button class="icon tz" data-act="tz" aria-label="Grandezza del testo">A<small>${['', '+', '++'][P.tz]}</small></button>
+      <span class="row" style="gap:6px"><button class="icon" data-act="full" aria-label="Schermo intero">⛶</button><button class="icon" data-act="tv" aria-label="Guarda sulla TV">📺</button><button class="icon tz" data-act="tz" aria-label="Grandezza del testo">A<small>${['', '+', '++'][P.tz]}</small></button>
       ${navigator.audioSession ? `<button class="icon ${P.mix ? 'on' : ''}" data-act="mix" aria-label="Musica in sottofondo">🎵</button>` : ''}<button class="icon ${P.voice ? 'on' : ''}" data-act="voice" aria-label="Voce">${P.voice ? '🔊' : '🔈'}</button></span>
     </div>
     <div class="p-scroll">
@@ -574,7 +576,7 @@ function render() {
         ${!g?.finished && P.p.tutorials?.[focusItem.exerciseId] ? `<button class="tutbtn" data-act="tut" data-ex="${esc(focusItem.exerciseId)}">▶ Guarda il tutorial</button>` : ''}
       </div>
       ${g && !g.finished && splitOf(s) ? `<div class="video sq split n${items.length}">${items.map((it) => { const e = exOf(it.exerciseId), src = e.videoBox || e.video; return src ? `<video src="${esc(src)}" autoplay muted loop playsinline disableremoteplayback x-webkit-airplay="deny" preload="auto"></video>` : '<div></div>'; }).join('')}</div>`
-        : `<div class="video sq">${fe.videoBox ? `<video src="${esc(fe.videoBox)}" autoplay muted loop playsinline disableremoteplayback x-webkit-airplay="deny" preload="auto"></video>` : videoEl(fe)}${badge}</div>`}
+        : `<div class="video sq">${fe.videoBox ? `<video src="${esc(fe.videoBox)}" autoplay muted loop playsinline disableremoteplayback x-webkit-airplay="deny" preload="auto"></video>` : videoEl(fe)}${badge}${orientBtn('onvid')}</div>`}
       ${afterPill ? `<div class="nexthead">Dopo</div>${afterPill}` : '<div class="nexthead" style="visibility:hidden">Dopo</div><div class="nextcard" style="visibility:hidden"><div class="athumb"></div></div>'}
       ${upList()}
     </div>
@@ -604,7 +606,7 @@ function renderFull({ s, g, items, fe, focusItem, mode, bs, pos }, oldVideos) {
   const done = s.kind === 'manual' ? 'next' : g && !g.finished && !s.emom ? 'gnext' : '';
   P.root.innerHTML = `<div class="player fs ${rest ? 'resting' : ''} ${P.ui ? 'ui' : ''}">
     ${media}
-    <div class="fs-top"><button class="icon" data-act="close" aria-label="Chiudi">✕</button><span>${orientBtn()}<button class="icon" data-act="full" aria-label="Vista normale">⤡</button></span></div>
+    <div class="fs-top"><button class="icon" data-act="close" aria-label="Chiudi">✕</button><span><button class="icon" data-act="tv" aria-label="Guarda sulla TV o sul computer">📺</button>${orientBtn()}<button class="icon" data-act="full" aria-label="Vista normale">⤡</button></span></div>
     <div class="fs-hud">
       ${rest ? `<div class="fs-lab">${s.pause ? 'Pausa' : 'Recupero'} · poi</div>` : s.ready ? '<div class="fs-lab">Preparati</div>' : ''}
       <div class="fs-row"><div><div class="fs-clock" id="clock">${clockText()}</div>

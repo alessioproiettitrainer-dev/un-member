@@ -220,7 +220,7 @@ module.exports = function (me, admin, D) {
     const sv = (sec) => vidOf(...(sec === 'main' && vk ? [`${b.id}:${q.wk}:main:${vk}`] : []), `${b.id}:${q.wk}:${sec}`, `${b.id}:${sec}`, `common:${sec}`);
     const S = [];
     const live = vidOf('warm:live'); // riscaldamento guidato: Alessio lo fa in tempo reale, si segue il video (al posto di mobilità + 2 set)
-    if (live) S.push({ id: 'warm1', kind: 'live', title: 'Riscaldamento guidato', live, items: [], video: sv('warm'), secs: 370 });
+    if (live) S.push({ id: 'warm1', kind: 'live', title: 'Riscaldamento guidato', live, items: [], video: live, secs: 370 });
     else {
       S.push({ id: 'warm1', ...C.warm1, items: C.warm1.items.map((x) => item(x, cy, lib)), video: sv('warm'), secs: C.warm1.items.length * (C.warm1.work + C.warm1.rest) * C.warm1.rounds });
       S.push({ id: 'warm2', ...C.warm2, items: C.warm2.items.map((x) => item(x, cy, lib)), video: sv('warm') });

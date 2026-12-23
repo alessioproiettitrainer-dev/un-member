@@ -257,7 +257,7 @@ function secHtml(s, run) {
     ${s.kind === 'ladder' ? `<div class="small" style="margin:6px 0">Gradino N = N ${s.items.map((x) => esc(x.name.toLowerCase())).join(', ')}${s.mode === 'single' ? ' (clean, press e row per lato, squat una volta)' : ''}. Una ladder completa = ${s.perLadder} ripetizioni per esercizio.</div>` : ''}
     ${s.kind === 'amrap' ? amrapInfo(s) : ''}
     ${s.halves ? `<div class="small" style="margin:6px 0"><b>Prima metà:</b> ${esc(s.halves[0])}<br><b>Seconda metà:</b> ${esc(s.halves[1])}<br>Le due metà = 1 giro completo (4 clean, 4 press, 4 squat).</div>` : ''}
-    ${vidBtn(s.video, 'Guarda la spiegazione', `data-sv="${s.id}"`)}
+    ${vidBtn(s.video, s.kind === 'live' ? 'Guarda il riscaldamento guidato' : 'Guarda la spiegazione', `data-sv="${s.id}"`)}
     ${items.map((it) => itemHtml(it, { choose: !run })).join('')}</details>`;
 }
 // complex della fase 2: sequenza, versione singola in due metà, regressione, prova tecnica
@@ -893,9 +893,8 @@ export function sessionWorkout(s, varK) {
 }
 async function playSession(s, varK) {
   const { w, p, map } = sessionWorkout(s, varK), root = document.getElementById('app');
-  // orizzontale a schermo pieno (si può girare in verticale dal tasto nel player). Chiesto qui, dentro il tocco su "Inizia"
-  try { await document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }); await screen.orientation.lock('landscape'); } catch {}
-  startPlayer(root, p, w, { full: true, orient: true, onExit: () => previewView(s.key), onFinish: (res) => finishView(s, varK, res, map) });
+  // parte in verticale; il tasto tondo nel player lo gira in orizzontale a schermo pieno
+  startPlayer(root, p, w, { full: false, orient: true, onExit: () => previewView(s.key), onFinish: (res) => finishView(s, varK, res, map) });
 }
 // a fine player: giri dai risultati del player, peso usato (facoltativo), fatica; poi la seduta si salva e avanza
 function finishView(s, varK, res, map) {

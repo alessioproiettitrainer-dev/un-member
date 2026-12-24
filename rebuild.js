@@ -296,8 +296,9 @@ module.exports = function (me, admin, D) {
   function lastAssist(rb) { const out = {}; for (const r of rb.runs) for (const e of r.state?.log || []) if (e?.assist) out[`${e.ex}.${e.variant}`] = e.assist; return out; }
   function state(u) {
     const rb = RB(u), cy = active(u), seq = sequence(), lib = exLib();
-    const phases = R().phases.slice().sort((a, b) => a.order - b.order).map((p) => ({ id: p.id, title: p.title, status: p.status, desc: p.desc || '', video: vidOf(`phase:${p.id}`),
-      blocks: p.blocks.map((b) => ({ id: b.id, title: b.title, weeks: b.weeks, status: b.empty ? 'draft' : b.status, video: vidOf(`block:${b.id}`), sessions: p.status === 'published' ? seq.filter((x) => x.block === b.id).length : 0 })) }));
+    const ri = reachIdx(u), first = (pred) => { const i = seq.findIndex(pred); return i < 0 ? Infinity : i; };
+    const phases = R().phases.slice().sort((a, b) => a.order - b.order).map((p) => ({ id: p.id, title: p.title, status: p.status, desc: p.desc || '', locked: first((x) => x.phase === p.id) > ri, video: first((x) => x.phase === p.id) > ri ? null : vidOf(`phase:${p.id}`),
+      blocks: p.blocks.map((b) => ({ id: b.id, title: b.title, weeks: b.weeks, status: b.empty ? 'draft' : b.status, locked: first((x) => x.block === b.id) > ri, video: first((x) => x.block === b.id) > ri ? null : vidOf(`block:${b.id}`), sessions: p.status === 'published' ? seq.filter((x) => x.block === b.id).length : 0 })) }));
     const out = { open: open(u), preview: preview(u), publishAt: R().publishAt, today: romeDate(), phases, total: seq.length, intro: vidOf('intro'), testVideo: vidOf('test'),
       extras: R().extras, cycles: rb.cycles.map((c) => ({ id: c.id, n: c.n, status: c.status, startedAt: c.startedAt, endedAt: c.endedAt || '', eq: c.eq, done: rb.runs.filter((r) => r.cycleId === c.id && ['done', 'reduced'].includes(r.status)).length })),
       tests: rb.tests, extrasLog: rb.extras.slice(-60), runs: rb.runs.map(runLite), protocol: TEST_PROTOCOL,
@@ -317,11 +318,22 @@ module.exports = function (me, admin, D) {
     for (let k = 0; out.length < 6 && k < 60; k++, d.setUTCDate(d.getUTCDate() + 1)) if (cy.days.includes(d.getUTCDay()) && seq[i + out.length]) out.push({ key: seq[i + out.length].key, wk: seq[i + out.length].wk, date: d.toISOString().slice(0, 10) });
     return out;
   }
+  function seen(u) { // chiavi visibili: fatte (o in corso) in qualunque ciclo + la prossima del ciclo attivo
+    const rb = RB(u), cy = active(u), k = new Set(rb.runs.filter((r) => ['done', 'reduced', 'in_progress'].includes(r.status)).map((r) => r.key));
+    const nk = cy && nextKey(cy); if (nk) k.add(nk); return k;
+  }
+  const canSee = (u, key) => isStaff(u) || seen(u).has(String(key));
+  function reachIdx(u) { // fin dove è arrivata la persona nella sequenza (per le spiegazioni di fasi e blocchi)
+    if (isStaff(u)) return Infinity; const seq = sequence(), k = seen(u); let m = 0;
+    seq.forEach((x, i) => { if (k.has(x.key)) m = Math.max(m, i); }); return m;
+  }
   const guard = (req, res, next) => (open(req.user) ? next() : res.status(403).json({ error: `REBUILD è disponibile dal ${new Date(R().publishAt + 'T12:00:00Z').toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' })}` }));
 
   me.get('/rebuild', (req, res) => res.json(open(req.user) ? state(req.user) : { open: false, publishAt: R().publishAt }));
   me.get('/rebuild/session/:key', guard, (req, res) => {
     const cy = active(req.user) || { eq: cleanEq({}), prefs: {} };
+    // il programma si sblocca man mano: solo sedute già fatte, la prossima o quella in corso (lo staff vede tutto)
+    if (!canSee(req.user, req.params.key)) return res.status(403).json({ error: 'Questa seduta si sblocca quando ci arrivi' });
     const s = resolve(cy, req.params.key); if (!s) return res.status(404).json({ error: 'Seduta non disponibile' });
     res.json(s);
   });

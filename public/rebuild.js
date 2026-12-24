@@ -55,7 +55,7 @@ const banner = () => (ST.preview ? `<div class="card rb-prev">👀 <b>Anteprima<
 const where = (n) => (n ? `${esc(n.phaseTitle)} · ${esc(n.blockTitle)} · Settimana ${n.week} · Seduta ${n.slot} di 3` : '');
 const structure = () => `<div class="rb-struct">${ST.phases.map((p) => `<div class="rb-ph ${p.status !== 'published' ? 'draft' : ''}"><b>${esc(p.title)}</b>${p.status !== 'published' ? ' <span class="pill">In preparazione</span>' : ''}
   ${p.desc ? `<div class="muted small">${esc(p.desc)}</div>` : ''}${vidBtn(p.video, 'Guarda la spiegazione della fase', `data-v="phase:${p.id}"`)}
-  ${p.status === 'published' ? p.blocks.map((b) => `<div class="rb-bl"><span>${esc(b.title)} · ${b.weeks} settimane · ${b.sessions} sedute</span>${vidBtn(b.video, 'Spiegazione', `data-v="block:${b.id}"`)}</div>`).join('') : ''}</div>`).join('')}</div>`;
+  ${p.status === 'published' ? p.blocks.map((b) => `<div class="rb-bl"><span>${esc(b.title)} · ${b.weeks} settimane · ${b.sessions} sedute</span>${b.locked ? '<span class="pill">🔒 Si sblocca quando ci arrivi</span>' : vidBtn(b.video, 'Spiegazione', `data-v="block:${b.id}"`)}</div>`).join('') : ''}</div>`).join('')}</div>`;
 function bindVideos(root = document) {
   root.querySelectorAll('[data-v]').forEach((b) => (b.onclick = () => {
     const k = b.dataset.v, P = ST.phases;

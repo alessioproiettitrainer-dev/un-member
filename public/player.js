@@ -24,7 +24,7 @@ function beep(freq = 880, ms = 150, vol = 0.6) {
 // I nomi degli esercizi (tra « ») si leggono con una voce inglese, il resto in italiano.
 let VOICE = null, VOICE_EN = null;
 function pickVoice() {
-  const rank = (v) => (/natural|neural|premium|enhanced|online/i.test(v.name) ? 4 : 0) + (/google/i.test(v.name) ? 2 : 0) + (v.localService ? 0 : 1);
+  const rank = (v) => (/natural|neural|premium|enhanced|online/i.test(v.name + ' ' + v.voiceURI) ? 4 : 0) + (/premium/i.test(v.voiceURI) ? 1 : 0) + (/google/i.test(v.name) ? 2 : 0) + (v.localService ? 0 : 1);
   const all = window.speechSynthesis?.getVoices() || [];
   VOICE = all.filter((v) => /^it/i.test(v.lang)).sort((a, b) => rank(b) - rank(a))[0] || null;
   VOICE_EN = all.filter((v) => /^en/i.test(v.lang)).sort((a, b) => rank(b) - rank(a) + (/^en-us/i.test(b.lang) ? 0.5 : 0) - (/^en-us/i.test(a.lang) ? 0.5 : 0))[0] || null;
@@ -51,11 +51,29 @@ export function spoken(text) {
     .replace(/\b1 (minuti|secondi|ripetizioni)\b/g, (m, w) => `1 ${{ minuti: 'minuto', secondi: 'secondo', ripetizioni: 'ripetizione' }[w]}`)
     .replace(/→/g, ' a ').replace(/\s*[·|]\s*/g, ', ').replace(/\s*&\s*/g, ' e ').replace(/\s+([,.!?])/g, '$1').replace(/\s+/g, ' ').trim();
 }
+// parole che nei nomi degli esercizi sono inglesi (il resto del nome si legge in italiano: "Swing a una mano", "Trazioni libere")
+const EN_W = new Set(('clean press push pull up ups swing swings snatch squat squats front goblet back lunge lunges row rows renegade high windmill carry farmer march suitcase '
+  + 'deadlift curl leg legs raise raises australian deep dip dips kettlebell kettlebells double strict hollow plank burpee burpees rack bent floor hanging child pose '
+  + 'two one arm arms hand hands bodyweight overhead halo around the world jump jumps bear crawl mountain climber climbers thruster thrusters clubbell mill flag dragon '
+  + 'body sit tuck hip bridge split bulgarian pistol get turkish good morning bottom bottoms single side cross over under wall walk walks ring rings knee knees regular '
+  + 'diamond tempo hold holds swap step steps box toes to bar chin muscle crunch crunches russian twist twists sumo lateral reverse drop switch quod gecko ape kong cat '
+  + 'straddle pullover negative skin the cat archer typewriter pike handstand frog table tripod thru rocking rotary jack jacks shuffle sprint skater skaters high-pull push-up push-ups pull-up pull-ups').split(' '));
+function langRuns(name) { // [{en, t}] a gruppi di parole consecutive nella stessa lingua; i numeri seguono la parola dopo
+  const ws = String(name).replace(/[()]/g, ' ').split(/\s+/).filter(Boolean), out = [];
+  ws.forEach((w, i) => {
+    if (/^[&+\-/]$/.test(w) && out.length) { out.at(-1).t += ' ' + w; return; } // "Clean & press" resta tutto in inglese
+    let en = EN_W.has(w.toLowerCase().replace(/[^a-z-]/g, '')) || /^(KT|2KT|1H|2H|BW|DX|SX|ATW|TRX|KB)$/i.test(w);
+    if (/^\d+$/.test(w)) { const nx = ws[i + 1]; en = !!nx && EN_W.has(nx.toLowerCase().replace(/[^a-z-]/g, '')); }
+    if (out.length && out.at(-1).en === en) out.at(-1).t += ' ' + w; else out.push({ en, t: w });
+  });
+  return out;
+}
 function say(text) {
   if (!P?.voice || !window.speechSynthesis) return;
   speechSynthesis.cancel();
-  String(text).split(/«([^»]*)»/).forEach((part, i) => {
-    const en = i % 2 === 1, t = en ? spokenEn(part) : spoken(part);
+  const parts = []; String(text).split(/«([^»]*)»/).forEach((part, i) => { if (i % 2) parts.push(...langRuns(part)); else parts.push({ en: false, t: part }); });
+  parts.forEach(({ en, t: part }) => {
+    const t = en ? spokenEn(part) : spoken(part);
     if (!t || !/[a-z0-9àèéìòù]/i.test(t)) return;
     const u = new SpeechSynthesisUtterance(t);
     const v = en ? VOICE_EN : VOICE;
@@ -119,6 +137,7 @@ export function stopPlayer() {
   document.removeEventListener('keydown', onKey); mediaKeys(false);
   clearInterval(P.timer); clearInterval(P.awake);
   P.wake?.release?.().catch(() => {});
+  P.mq?.removeEventListener?.('change', P.onOr);
   if (P.opts?.orient) { try { screen.orientation.unlock(); } catch {} if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {}); }
   if (P.nosleep) { P.nosleep.pause(); P.nosleep.remove(); }
   window.speechSynthesis?.cancel?.();
@@ -141,6 +160,12 @@ export async function startPlayer(root, program, workout, opts) {
   keepAwake();
   document.addEventListener('visibilitychange', onVisible);
   document.addEventListener('keydown', onKey); mediaKeys(true);
+  // REBUILD: telefono girato a mano → schermo pieno subito (niente riquadro piccolo di lato); di nuovo in verticale → vista normale
+  if (opts?.orient && window.matchMedia) {
+    P.mq = matchMedia('(orientation: landscape)');
+    P.onOr = () => { if (!P) return; const l = P.mq.matches && Math.min(innerWidth, innerHeight) < 600; if (l === P.full && l === P.land) return; P.land = P.full = l; P.ui = false; render(); };
+    P.mq.addEventListener?.('change', P.onOr); setTimeout(() => P?.onOr?.(), 0);
+  }
   root.addEventListener('click', onClick);
   enterStep(0);
   P.timer = setInterval(tick, 100);
@@ -398,7 +423,7 @@ function renderVideo(s) {
     if (old && old.dataset.src === s.video) return;
     P.root.innerHTML = `<div class="player fs fsvid"><video src="${esc(s.video)}" data-src="${esc(s.video)}" controls autoplay playsinline preload="auto"></video>
       <div class="fs-top"><button class="icon" data-act="close" aria-label="Chiudi">✕</button><span><button class="icon" data-act="tv" aria-label="Guarda sulla TV o sul computer">📺</button>${orientBtn()}<button class="icon" data-act="full" aria-label="Vista normale">⤡</button></span></div>
-      <div class="fsvid-bar"><span><small>${esc(s.phase)}</small>${esc(s.block)}</span><button class="btn primary" data-act="next">✓ Fatto</button></div></div>`;
+      <div class="fsvid-bar"><span><small>${esc(s.phase)}</small>${esc(s.block)}</span><button class="btn primary" data-act="next">${P.steps[P.idx + 1] ? 'Vai al workout ›' : '✓ Fatto'}</button></div></div>`;
     return;
   }
   const emb = embedUrl(s.video);

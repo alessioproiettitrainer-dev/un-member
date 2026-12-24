@@ -1824,6 +1824,7 @@ admin.post('/funnel/test', async (req, res) => {
 async function runCampaigns() {
   for (const c of Object.values(db.campaigns || {})) {
     if (c.done) continue;
+    if (c.from && Date.now() < Date.parse(c.from)) continue; // campagna programmata
     for (const r of c.recipients) {
       if (r.sent || r.error) continue;
       if (isUnsub(r.email)) { r.error = 'cancellato dalle email'; continue; }
@@ -1835,6 +1836,7 @@ async function runCampaigns() {
         const t = String(x || '').replace(/,?[ \t]*\{nome\}[ \t]*,?[ \t]*/gi, ' ').replace(/ +([!?.,])/g, '$1').replace(/^ +| +$/gm, '');
         return t.charAt(0).toUpperCase() + t.slice(1);
       };
+      await new Promise((ok) => setTimeout(ok, 2500)); // piano: Gmail blocca gli invii troppo veloci
       try { await sendOne({ to: r.email, subject: fill(c.subject), body: fill(c.body), htmlBody: fill(c.htmlBody) }); r.sent = new Date().toISOString(); const cu = db.users.find((x) => x.email === r.email); if (cu) markContact(cu); } catch (e) { r.error = e.message; }
       save();
     }
@@ -2288,7 +2290,8 @@ admin.post('/campaign', (req, res) => {
     .filter((r) => /^\S+@\S+\.\S+$/.test(r.email) && !already.has(r.email) && !seen.has(r.email) && seen.add(r.email));
   if (!recipients.length) return res.status(400).json({ error: 'Nessun destinatario nuovo' });
   const id = newId();
-  db.campaigns[id] = { label, subject: String(b.subject), body: String(b.body || ''), htmlBody: String(b.htmlBody || ''), created: new Date().toISOString(), recipients };
+  const from = b.from && !isNaN(Date.parse(b.from)) ? new Date(b.from).toISOString() : '';
+  db.campaigns[id] = { label, subject: String(b.subject), body: String(b.body || ''), htmlBody: String(b.htmlBody || ''), created: new Date().toISOString(), from, recipients };
   save();
   mailTick().catch(() => {});
   res.json({ id, total: recipients.length, skipped: (b.recipients || []).length - recipients.length });

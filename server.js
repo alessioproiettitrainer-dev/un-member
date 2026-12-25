@@ -1111,6 +1111,29 @@ cm.get('/unread', (req, res) => {
 });
 app.use('/api/community', cm);
 
+// Voce del player = Giuseppe (Azure, it-IT-GiuseppeMultilingualNeural: italiano con i nomi inglesi pronunciati bene).
+// Ogni frase si genera una volta sola e resta in data/tts; senza chiave Azure risponde 404 e il player usa la voce del telefono.
+const TTS_DIR = path.join(DATA_DIR, 'tts'), ttsDay = { d: '', n: {} };
+me.get('/tts', async (req, res) => {
+  const key = process.env.AZURE_SPEECH_KEY, region = process.env.AZURE_SPEECH_REGION || 'westeurope';
+  if (!key) return res.status(404).end();
+  const t = String(req.query.t || '').replace(/\s+/g, ' ').trim().slice(0, 400);
+  if (!/[a-zà-ù0-9]/i.test(t)) return res.status(400).end();
+  const f = path.join(TTS_DIR, crypto.createHash('sha1').update('giuseppe1|' + t).digest('hex') + '.mp3');
+  res.set('Cache-Control', 'private, max-age=2592000');
+  if (fs.existsSync(f)) return res.type('audio/mpeg').sendFile(f);
+  const d = romeToday(); if (ttsDay.d !== d) { ttsDay.d = d; ttsDay.n = {}; }
+  if ((ttsDay.n[req.user.id] = (ttsDay.n[req.user.id] || 0) + 1) > 400) return res.status(429).end(); // frasi nuove al giorno per persona
+  const x = (v) => v.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  try {
+    const r = await fetch(`https://${region}.tts.speech.microsoft.com/cognitiveservices/v1`, { method: 'POST', headers: { 'Ocp-Apim-Subscription-Key': key, 'Content-Type': 'application/ssml+xml', 'X-Microsoft-OutputFormat': 'audio-24khz-48kbitrate-mono-mp3', 'User-Agent': 'un-member' },
+      body: `<speak version="1.0" xml:lang="it-IT"><voice name="it-IT-GiuseppeMultilingualNeural"><lang xml:lang="it-IT"><prosody rate="+6%">${x(t)}</prosody></lang></voice></speak>` });
+    if (!r.ok) return res.status(502).end();
+    const buf = Buffer.from(await r.arrayBuffer());
+    fs.mkdirSync(TTS_DIR, { recursive: true }); fs.writeFileSync(f, buf);
+    res.type('audio/mpeg').send(buf);
+  } catch { res.status(502).end(); }
+});
 app.use('/api/me', me);
 
 // ---- API admin -------------------------------------------------------------

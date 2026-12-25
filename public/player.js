@@ -10,6 +10,7 @@ let P = null; // stato del player
 
 // avviso breve in basso (il player non ha i toast dell'app)
 function toast(t) { const d = document.createElement('div'); d.textContent = t; d.style.cssText = 'position:fixed;left:16px;right:16px;bottom:calc(24px + env(safe-area-inset-bottom));z-index:9999;background:#202026;color:#f4f4f5;border:1px solid #3a3a42;border-radius:14px;padding:12px 14px;font:700 14px Montserrat,system-ui,sans-serif;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.5)'; document.body.appendChild(d); setTimeout(() => d.remove(), 3500); }
+const landNow = () => (window.matchMedia?.('(orientation: landscape)').matches ?? innerWidth > innerHeight) && Math.min(innerWidth, innerHeight) < 600;
 const ac = () => (window._ac ||= new (window.AudioContext || window.webkitAudioContext)());
 function beep(freq = 880, ms = 150, vol = 0.6) {
   try {
@@ -68,7 +69,28 @@ function langRuns(name) { // [{en, t}] a gruppi di parole consecutive nella stes
   });
   return out;
 }
+// voce di Giuseppe dal server (mp3 suonato con lo stesso audio dei bip); se non c'è o non risponde, voce del telefono
+let TTS_OK = true, ttsSeq = 0, ttsSrc = null;
+const ttsText = (text) => String(text).split(/«([^»]*)»/).map((p, i) => (i % 2 ? spokenEn(p) : spoken(p))).join(' ').replace(/\s+([,.!?])/g, '$1').replace(/\s+/g, ' ').trim();
+async function sayTts(text) {
+  const my = ++ttsSeq; try { ttsSrc?.stop(); } catch {} window.speechSynthesis?.cancel?.();
+  const t = ttsText(text); if (!t) return true;
+  const r = await fetch('/api/me/tts?t=' + encodeURIComponent(t), { credentials: 'same-origin' });
+  if (r.status === 404) { TTS_OK = false; return false; }
+  if (!r.ok) return false;
+  if (ac().state === 'suspended') ac().resume?.();
+  const a = await ac().decodeAudioData(await r.arrayBuffer());
+  if (my !== ttsSeq || !P?.voice) return true; // nel frattempo è partita un'altra frase
+  const src = ac().createBufferSource(), g = ac().createGain(); g.gain.value = 1;
+  src.buffer = a; src.connect(g).connect(ac().destination); src.start(); ttsSrc = src;
+  return true;
+}
 function say(text) {
+  if (!P?.voice) return;
+  if (TTS_OK) { const my = ttsSeq + 1; sayTts(text).then((ok) => { if (!ok && my === ttsSeq) sayPhone(text); }).catch(() => { if (my === ttsSeq) sayPhone(text); }); return; }
+  sayPhone(text);
+}
+function sayPhone(text) {
   if (!P?.voice || !window.speechSynthesis) return;
   speechSynthesis.cancel();
   const parts = []; String(text).split(/«([^»]*)»/).forEach((part, i) => { if (i % 2) parts.push(...langRuns(part)); else parts.push({ en: false, t: part }); });
@@ -137,10 +159,10 @@ export function stopPlayer() {
   document.removeEventListener('keydown', onKey); mediaKeys(false);
   clearInterval(P.timer); clearInterval(P.awake);
   P.wake?.release?.().catch(() => {});
-  P.mq?.removeEventListener?.('change', P.onOr);
+  if (P.onOrLate) { window.removeEventListener('resize', P.onOrLate); window.removeEventListener('orientationchange', P.onOrLate); }
   if (P.opts?.orient) { try { screen.orientation.unlock(); } catch {} if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {}); }
   if (P.nosleep) { P.nosleep.pause(); P.nosleep.remove(); }
-  window.speechSynthesis?.cancel?.();
+  window.speechSynthesis?.cancel?.(); try { ttsSrc?.stop(); } catch {} ttsSeq++;
   try { if (navigator.audioSession) navigator.audioSession.type = 'auto'; } catch {}
   for (const v of [...(P.vcache || []), ...P.root.querySelectorAll('video')]) { v.pause(); v.removeAttribute('src'); v.load(); } // libera i video
   P = null;
@@ -153,18 +175,18 @@ export async function startPlayer(root, program, workout, opts) {
   P = {
     root, p: program, w: workout, steps, opts, idx: 0, running: true, endAt: 0, swStart: 0, swAcc: 0, remaining: 0,
     started: Date.now(), ladderStart: {}, focus: 0, lastBeep: null, amrap: {}, fortime: {}, scores: {}, awaiting: false, g: null, lastTick: performance.now(),
-    subs: store.get('subs', {}), voice: store.get('voice', true), mix: !!store.get('mix', false), full: opts?.full ?? !!store.get('full', false), land: false, tz: Number(store.get('tz', 0)) || 0,
+    subs: store.get('subs', {}), voice: store.get('voice', true), mix: !!store.get('mix', false), full: opts?.orient ? landNow() : opts?.full ?? !!store.get('full', false), land: !!opts?.orient && landNow(), tz: Number(store.get('tz', 0)) || 0,
   };
   // iPhone (iOS 17+): voce e bip si sentono anche col tasto silenzioso attivo
   try { if (navigator.audioSession) navigator.audioSession.type = P.mix ? 'ambient' : 'playback'; } catch {}
   keepAwake();
   document.addEventListener('visibilitychange', onVisible);
   document.addEventListener('keydown', onKey); mediaKeys(true);
-  // REBUILD: telefono girato a mano → schermo pieno subito (niente riquadro piccolo di lato); di nuovo in verticale → vista normale
-  if (opts?.orient && window.matchMedia) {
-    P.mq = matchMedia('(orientation: landscape)');
-    P.onOr = () => { if (!P) return; const l = P.mq.matches && Math.min(innerWidth, innerHeight) < 600; if (l === P.full && l === P.land) return; P.land = P.full = l; P.ui = false; render(); };
-    P.mq.addEventListener?.('change', P.onOr); setTimeout(() => P?.onOr?.(), 0);
+  // REBUILD: col telefono in orizzontale il player è SEMPRE a schermo pieno (deciso a ogni disegno, non da un evento che su iPhone può arrivare tardi)
+  if (opts?.orient) {
+    P.onOr = () => { if (!P) return; const l = landNow(); if (l !== P.land) { P.land = P.full = l; P.ui = false; render(); } };
+    P.onOrLate = () => { P?.onOr(); setTimeout(() => P?.onOr(), 250); setTimeout(() => P?.onOr(), 700); };
+    window.addEventListener('resize', P.onOrLate); window.addEventListener('orientationchange', P.onOrLate);
   }
   root.addEventListener('click', onClick);
   enterStep(0);
@@ -422,8 +444,8 @@ function renderVideo(s) {
     const old = P.root.querySelector('.fsvid video');
     if (old && old.dataset.src === s.video) return;
     P.root.innerHTML = `<div class="player fs fsvid"><video src="${esc(s.video)}" data-src="${esc(s.video)}" controls autoplay playsinline preload="auto"></video>
-      <div class="fs-top"><button class="icon" data-act="close" aria-label="Chiudi">✕</button><span><button class="icon" data-act="tv" aria-label="Guarda sulla TV o sul computer">📺</button>${orientBtn()}<button class="icon" data-act="full" aria-label="Vista normale">⤡</button></span></div>
-      <div class="fsvid-bar"><span><small>${esc(s.phase)}</small>${esc(s.block)}</span><button class="btn primary" data-act="next">${P.steps[P.idx + 1] ? 'Vai al workout ›' : '✓ Fatto'}</button></div></div>`;
+      <div class="fs-top"><button class="icon" data-act="close" aria-label="Chiudi">✕</button><span>${P.steps[P.idx + 1] ? '<button class="btn primary fsvid-skip" data-act="next">Vai al workout ›</button>' : ''}<button class="icon" data-act="tv" aria-label="Guarda sulla TV o sul computer">📺</button>${orientBtn()}${P.opts?.orient ? '' : '<button class="icon" data-act="full" aria-label="Vista normale">⤡</button>'}</span></div>
+      <div class="fsvid-bar"><span><small>${esc(s.phase)}</small>${esc(s.block)}</span>${P.steps[P.idx + 1] ? '' : '<button class="btn primary" data-act="next">✓ Fatto</button>'}</div></div>`;
     return;
   }
   const emb = embedUrl(s.video);
@@ -450,11 +472,12 @@ function renderVideo(s) {
 const ROT_SVG = '<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><path d="M16.48 2.52c3.27 1.55 5.61 4.72 5.97 8.48h1.5C23.44 4.84 18.29 0 12 0l-.66.03 3.81 3.81 1.33-1.32zm-6.25-.77c-.59-.59-1.54-.59-2.12 0L1.75 8.11c-.59.59-.59 1.54 0 2.12l12.02 12.02c.59.59 1.54.59 2.12 0l6.36-6.36c.59-.59.59-1.54 0-2.12L10.23 1.75zm4.6 19.44L2.81 9.17l6.36-6.36 12.02 12.02-6.36 6.36zm-7.31.29C4.25 19.94 1.91 16.76 1.55 13H.05C.56 19.16 5.71 24 12 24l.66-.03-3.81-3.81-1.33 1.32z"/></svg>';
 const orientBtn = (cls = '') => (P.opts?.orient ? `<button class="rotbtn ${cls}" data-act="orient" aria-label="${P.land ? 'Metti in verticale' : 'Metti in orizzontale'}">${ROT_SVG}</button>` : '');
 async function toggleOrient() {
-  P.land = !P.land; P.full = P.land; P.ui = false;
-  if (!P.land) { try { screen.orientation.lock('portrait'); } catch {} if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {}); return render(); }
-  try { if (!document.fullscreenElement) await document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }); await screen.orientation.lock(P.land ? 'landscape' : 'portrait'); }
-  catch { toast(P.land ? 'Gira il telefono in orizzontale' : 'Gira il telefono in verticale'); }
-  render();
+  const want = !P.land;
+  try {
+    if (want) { if (!document.fullscreenElement) await document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }); await screen.orientation.lock('landscape'); }
+    else { await screen.orientation.lock('portrait'); if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {}); }
+  } catch { toast(want ? 'Gira il telefono in orizzontale' : 'Gira il telefono in verticale'); }
+  P.onOrLate?.();
 }
 function controls() {
   const s = P.steps[P.idx];
@@ -512,6 +535,7 @@ function renderControls() {
 }
 
 function render() {
+  if (P.opts?.orient) { const l = landNow(); P.land = l; P.full = l; }
   const s = P.steps[P.idx];
   if (s.video) return renderVideo(s);
   const items = s.items;
@@ -718,7 +742,7 @@ function onClick(ev) {
     case 'close': if (confirm('Vuoi uscire dall\'allenamento?')) { const o = P.opts; stopPlayer(); o.onExit?.(); } break;
     case 'tv': tvHelp(); break;
     case 'orient': toggleOrient(); break;
-    case 'full': P.full = !P.full; P.ui = false; store.set('full', P.full); render(); break;
+    case 'full': if (P.opts?.orient) { toggleOrient(); break; } P.full = !P.full; P.ui = false; store.set('full', P.full); render(); break;
     case 'tz': P.tz = (P.tz + 1) % 3; store.set('tz', P.tz); render(); break;
     case 'skipph': {
       // salta tutto il riscaldamento (o il defaticamento): si va al primo passo della parte dopo

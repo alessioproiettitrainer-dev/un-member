@@ -41,7 +41,7 @@ const bindVideos = () => document.querySelectorAll('[data-v]').forEach((b) => (b
 function homeView() {
   const mine = S.products.filter((p) => p.owned), other = S.products.filter((p) => !p.owned);
   const card = (p) => `<a class="card pg-card" href="#/p/${esc(p.id)}">${p.owned ? '<span class="tag on">Tuo</span>' : p.draft ? '<span class="tag">Bozza: lo vedi solo tu</span>' : ''}
-    <h3>${esc(p.title)}</h3><div class="sm mut">${esc(p.sub)}</div>${!p.owned && p.price ? `<div class="price" style="font-size:28px">${esc(p.price)} €</div>` : ''}
+    <h3>${esc(p.title)}</h3><div class="sm mut">${esc(p.sub)}</div>${!p.owned && p.price ? `<div class="price" style="font-size:28px">${p.was ? `<s class="was">${esc(p.was)} €</s> ` : ''}${esc(p.price)} €</div>` : ''}
     <span class="lnk">${p.owned ? 'Apri il programma →' : 'Scopri di più →'}</span></a>`;
   $.innerHTML = shell(`<div class="pg-hero"><div class="k">The Unconventional Coach</div><h1>${S.me ? `Ciao ${esc(S.me.name.split(' ')[0])}` : 'I programmi di Alessio'}</h1>
       <div class="mut">Programmi completi con kettlebell e corpo libero: ogni seduta scritta per intero, con le spiegazioni e i tutorial. Li compri una volta e restano tuoi.</div></div>
@@ -61,7 +61,7 @@ function homeView() {
 function salesView(p) {
   $.innerHTML = shell(`<a class="lnk sm" href="#/">‹ Tutti i programmi</a>
     <div class="pg-hero" style="margin-top:12px"><div class="k">Programma</div><h1>${esc(p.title)}</h1><div class="mut">${esc(p.sub)}</div>
-      ${p.price ? `<div class="price">${esc(p.price)} € <small>una volta sola</small></div>` : ''}</div>
+      ${p.price ? `<div class="price">${p.was ? `<s class="was">${esc(p.was)} €</s> ` : ''}${esc(p.price)} € <small>una volta sola${p.was ? ' · prezzo di lancio' : ''}</small></div>` : ''}</div>
     ${p.video ? `<div style="margin-top:14px">${vbtn({ url: p.video }, 'Guarda la presentazione')}</div>` : ''}
     <div class="card" style="margin-top:14px"><div class="txt">${esc(p.desc)}</div>
       <ul class="ck" style="margin-top:14px"><li>Tutte le sedute scritte settimana per settimana</li><li>Versione con 1 o 2 kettlebell e varianti per l'attrezzatura che hai</li><li>Video di spiegazione dei workout e riscaldamento guidato</li><li>Tutorial degli esercizi</li><li>I tuoi risultati salvati seduta per seduta</li></ul></div>

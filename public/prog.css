@@ -49,3 +49,4 @@ header nav.sitenav a { font-size: 12px !important; padding: 8px 10px !important;
 @media (min-width: 760px) { .how3 { grid-template-columns: repeat(3, 1fr); } }
 .how3 .card b { display: block; font-size: 15px; text-transform: uppercase; margin-bottom: 4px; }
 .how3 .card .k { width: 34px; height: 34px; border-radius: 10px; background: var(--acc); color: #111; font-weight: 900; display: grid; place-items: center; margin-bottom: 10px; }
+.price s.was { color: var(--mut); font-size: .55em; font-weight: 700; margin-right: 4px; }

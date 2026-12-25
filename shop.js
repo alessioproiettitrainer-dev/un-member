@@ -36,7 +36,7 @@ module.exports = function shop(app, admin, { getDb, save, newId, currentUser, is
     delete s.pending[u.email]; save();
   };
   const user = (req) => { const u = currentUser(req); if (u) applyPending(u); return u; };
-  const pubProd = (p, u) => ({ id: p.id, title: p.title, sub: p.sub || '', desc: p.desc || '', price: p.price || '', cover: p.cover || '', video: p.video || '',
+  const pubProd = (p, u) => ({ id: p.id, title: p.title, sub: p.sub || '', desc: p.desc || '', price: p.price || '', was: p.was || '', cover: p.cover || '', video: p.video || '',
     buyable: p.status === 'published' && !!p.link, draft: p.status !== 'published', owned: owns(u, p.id) });
   const meOf = (u) => u && { id: u.id, name: u.name, email: u.email, coach: staff(u), since: u.shop?.since || '' };
 
@@ -163,7 +163,7 @@ module.exports = function shop(app, admin, { getDb, save, newId, currentUser, is
   admin.put('/shop/products/:id', (req, res) => {
     const p = prodOf(req.params.id), b = req.body || {};
     if (!p) return res.status(404).json({ error: 'Programma non trovato' });
-    for (const k of ['title', 'sub', 'price', 'cover', 'video']) if (b[k] !== undefined) p[k] = clip(b[k], k === 'title' ? 80 : 300);
+    for (const k of ['title', 'sub', 'price', 'was', 'cover', 'video']) if (b[k] !== undefined) p[k] = clip(b[k], k === 'title' ? 80 : 300);
     if (b.desc !== undefined) p.desc = clip(b.desc, 4000);
     if (b.link !== undefined) { const l = clip(b.link, 300); if (l && !/^https:\/\/(buy\.stripe\.com|checkout\.stripe\.com)\//.test(l)) return res.status(400).json({ error: 'Il link deve essere un Payment Link di Stripe (https://buy.stripe.com/…)' }); p.link = l; }
     if (b.linkId !== undefined) p.linkId = clip(b.linkId, 80);

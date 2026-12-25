@@ -745,7 +745,8 @@ function shopView() {
     <div class="card small" style="margin-top:10px;${D.webhook ? '' : 'border-color:var(--accent)'}">${D.webhook ? '✅ Collegamento con Stripe attivo' : `⚠️ Collegamento con Stripe da fare: in Stripe → Sviluppatori → Webhook aggiungi l'indirizzo <code>${esc(D.webhookUrl)}</code> con l'evento <code>checkout.session.completed</code>, poi la chiave di firma (whsec_…) va su Render come STRIPE_WEBHOOK_SECRET.`}</div>
     ${D.products.map((p) => `<div class="card" style="margin-top:14px"><div class="ptitle"><div class="h2" style="margin:0">${esc(p.title)}</div><span class="pill ${p.status === 'published' ? 'ok' : ''}">${p.status === 'published' ? 'In vendita' : 'Bozza'}</span></div>
       <div class="grid2"><div class="f"><label>Titolo</label>${inp(p, 'title')}</div><div class="f"><label>Sottotitolo</label>${inp(p, 'sub')}</div>
-        <div class="f"><label>Prezzo (€, solo da mostrare: quello vero è nel link di Stripe)</label>${inp(p, 'price', 'es. 59')}</div>
+        <div class="f"><label>Prezzo (€, solo da mostrare: quello vero è nel link di Stripe)</label>${inp(p, 'price', 'es. 50')}</div>
+        <div class="f"><label>Prezzo pieno barrato (facoltativo, per gli sconti)</label>${inp(p, 'was', 'es. 80')}</div>
         <div class="f"><label>Payment Link di Stripe</label>${inp(p, 'link', 'https://buy.stripe.com/…')}</div>
         <div class="f"><label>ID del Payment Link (plink_…, facoltativo)</label>${inp(p, 'linkId', 'plink_…')}</div>
         <div class="f"><label>Video di presentazione (facoltativo)</label>${inp(p, 'video', 'link YouTube o mp4')}</div></div>
@@ -1420,7 +1421,7 @@ root.addEventListener('click', async (e) => {
       case 'ac-save': { const r = await call('PUT', '/api/admin/academy', { courses: S.acad.courses, lives: S.acad.lives, plans: S.acad.plans }); S.acad.courses = r.courses; S.acad.lives = r.lives; S.acDirty = false; toast('Salvato'); break; }
       case 'sh-save': {
         const id = t.dataset.id, v = (k) => document.querySelector(`[data-sh="${id}.${k}"]`);
-        const body = Object.fromEntries(['title', 'sub', 'price', 'link', 'linkId', 'video', 'desc'].map((k) => [k, v(k).value.trim()]));
+        const body = Object.fromEntries(['title', 'sub', 'price', 'was', 'link', 'linkId', 'video', 'desc'].map((k) => [k, v(k).value.trim()]));
         body.status = v('status').checked ? 'published' : 'draft';
         if (body.status === 'published' && !body.link) return toast('Per metterlo in vendita serve il Payment Link di Stripe', true);
         await call('PUT', `/api/admin/shop/products/${id}`, body); S.shop = await call('GET', '/api/admin/shop'); toast('Salvato'); break;

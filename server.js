@@ -1115,7 +1115,7 @@ app.use('/api/community', cm);
 // Ogni frase si genera una volta sola e resta in data/tts; senza chiave Azure risponde 404 e il player usa la voce del telefono.
 const TTS_DIR = path.join(DATA_DIR, 'tts'), ttsDay = { d: '', n: {} };
 me.get('/tts', async (req, res) => {
-  const key = process.env.AZURE_SPEECH_KEY, region = process.env.AZURE_SPEECH_REGION || 'westeurope';
+  const key = process.env.AZURE_SPEECH_KEY || db.tts?.key, region = process.env.AZURE_SPEECH_REGION || db.tts?.region || 'westeurope';
   if (!key) return res.status(404).end();
   const t = String(req.query.t || '').replace(/\s+/g, ' ').trim().slice(0, 400);
   if (!/[a-zà-ù0-9]/i.test(t)) return res.status(400).end();
@@ -1486,6 +1486,12 @@ admin.put('/applications/:id', (req, res) => {
 });
 admin.delete('/applications/:id', (req, res) => { db.applications = (db.applications || []).filter((a) => a.id !== req.params.id); save(); res.json({ ok: true }); });
 // legge subito le email tornate indietro (di solito lo fa da solo ogni mattina)
+// chiave della voce (Azure) salvata dal pannello/API: si scrive soltanto, non viene mai restituita
+admin.put('/tts-key', (req, res) => {
+  const key = String(req.body?.key || '').trim(), region = String(req.body?.region || '').trim();
+  if (!/^[A-Za-z0-9]{20,120}$/.test(key) || !/^[a-z0-9]{3,30}$/.test(region)) return res.status(400).json({ error: 'chiave o regione non valide' });
+  db.tts = { key, region, at: new Date().toISOString() }; save(); res.json({ ok: true, region });
+});
 admin.post('/bounces/run', async (req, res) => { db.lastBounces = ''; await runBounces(); res.json({ bounced: Object.keys(db.bounced || {}) }); });
 admin.get('/kalos', (req, res) => {
   const k = db.kalos || { clients: {} };

@@ -83,6 +83,8 @@ const DEMO_KEYS = ['cp.double', 'cp.single', 'pull.free', 'pull.band', 'pull.wei
   ...['krow', 'rfsq', 'kclean', 'kpress', 'ppress', 'kswing', 'ksnatch', 'hpull', 'klunge'].flatMap((k) => [`${k}.double`, `${k}.single`]), 'carry.walk.double', 'carry.walk.single', 'carry.march.double', 'carry.march.single'];
 
 // ---- contenuti della fase 1 (versione 1). Le fasi successive si aggiungono dal pannello, in bozza ------------------
+// varianti con elastico/zavorra/sedie: la tecnica è la stessa, si mostra il tutorial della versione base (scelta di Alessio, 25/12)
+const TUT_BASE = { pull: 'pull.free', dips: 'dips.par' };
 const COMMON = {}; // riscaldamento e defaticamento sono i video guidati (warm:live, cool:live)
 // blocco 1, workout A, complementare (21/12): swing (2 kb = 10 totali, 1 kb = 10 per lato) + 5 back lunge per gamba
 const F1A_COMP = { kind: 'superset', title: 'Complementare · superserie', minutes: 10, items: [{ ex: 'kswing', reps: 10, side: 'single', how: 'Spinta delle anche, braccia rilassate. Con due kettlebell 10 totali, con una kettlebell 10 per lato.' }, { ex: 'blunge', reps: 5, perLeg: true, how: '5 per gamba, alternate. Esecuzione controllata.' }], rest: 'Recupero autoregolato' };
@@ -198,7 +200,7 @@ module.exports = function (me, admin, D) {
     // legs: con una kettlebell prima una gamba poi l'altra (totale diviso per gamba)
     const legs = E.legs && mode === 'single' && !ex.perLeg && ex.reps ? { reps: Math.round(ex.reps / 2), perLeg: true } : null;
     return { ex: ex.ex, variant: vk, variants: vars, name, how: E.howBy ? E.howBy[mode] : ex.how || V.how || E.how, load: load === 'kb' ? (mode === 'double' ? 2 : 1) : load === 'kb1' ? 1 : 0,
-      perSide: E.byV ? mode === 'single' : perSide, row: !!V.row, assist: !!V.assist, extra: !!V.extra, reps: ex.reps, perLeg: ex.perLeg, plus: ex.plus, secs: ex.secs, sides: ex.sides, demoKey, demo: demoOf(demoKey, lib), tut: vidOf(`tut:${demoKey}`, ...(vk ? [`tut:${ex.ex}.${vk}`] : []), `tut:${ex.ex}`), ...legs, ...extra };
+      perSide: E.byV ? mode === 'single' : perSide, row: !!V.row, assist: !!V.assist, extra: !!V.extra, reps: ex.reps, perLeg: ex.perLeg, plus: ex.plus, secs: ex.secs, sides: ex.sides, demoKey, demo: demoOf(demoKey, lib), tut: vidOf(`tut:${demoKey}`, ...(vk ? [`tut:${ex.ex}.${vk}`] : []), `tut:${ex.ex}`, ...(TUT_BASE[ex.ex] ? [`tut:${TUT_BASE[ex.ex]}`] : [])), ...legs, ...extra };
   }
   function resolve(cy, key) {
     const q = sequence().find((x) => x.key === key); if (!q) return null;

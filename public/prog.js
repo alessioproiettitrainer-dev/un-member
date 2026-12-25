@@ -17,7 +17,7 @@ const route = () => { const [h, q = ''] = location.hash.slice(2).split('?'); ret
 
 function shell(body) {
   const me = S.me;
-  return `<header><nav class="sitenav" style="display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;padding:6px 14px;background:#111114;border-bottom:1px solid #2c2c34;font:800 12px Montserrat,sans-serif;text-transform:uppercase"><a href="https://www.un-member.com/" style="flex:none;padding:8px 10px;border-radius:9px;color:#b4b4bc">Home</a><a href="https://www.un-member.com/app" style="flex:none;padding:8px 10px;border-radius:9px;color:#b4b4bc">App</a><a href="https://app.un-member.com/programmi" style="flex:none;padding:8px 10px;border-radius:9px;color:#f4f4f5;background:#202026">Programmi</a><a href="https://www.un-member.com/coaching" style="flex:none;padding:8px 10px;border-radius:9px;color:#b4b4bc">Coaching online</a></nav><div class="in"><div class="top"><img src="/img/uncoach.webp" alt="UN-COACH"><a class="brand" href="#/">I MIEI <b>PROGRAMMI</b></a>
+  return `<header><nav class="sitenav" style="display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;padding:6px 14px;background:#111114;border-bottom:1px solid #2c2c34;font:800 12px Montserrat,sans-serif;text-transform:uppercase"><a href="https://www.un-member.com/" style="flex:none;padding:8px 10px;border-radius:9px;color:#b4b4bc">Home</a><a href="https://www.un-member.com/app" style="flex:none;padding:8px 10px;border-radius:9px;color:#b4b4bc">App</a><a href="https://app.un-member.com/programmi" style="flex:none;padding:8px 10px;border-radius:9px;color:#f4f4f5;background:#202026">Programmi</a><a href="https://www.un-member.com/coaching" style="flex:none;padding:8px 10px;border-radius:9px;color:#b4b4bc">Coaching online</a></nav><div class="in"><div class="top"><img src="/img/uncoach.webp" alt="UN-COACH"><a class="brand" href="#/">${me ? 'I MIEI ' : ''}<b>PROGRAMMI</b></a>
     ${me ? `<a class="av ${me.coach ? 'c' : ''}" href="#/profilo" title="${esc(me.name)}">${esc(ini(me.name))}</a>` : '<a class="btn" href="#/entra">Entra</a>'}</div></div></header>
     <main class="in">${body}</main>`;
 }
@@ -47,7 +47,14 @@ function homeView() {
       <div class="mut">Programmi completi con kettlebell e corpo libero: ogni seduta scritta per intero, con le spiegazioni e i tutorial. Li compri una volta e restano tuoi.</div></div>
     ${mine.length ? `<h2 class="sec">I tuoi programmi</h2><div class="pg-list">${mine.map(card).join('')}</div>` : ''}
     ${other.length ? `<h2 class="sec">${mine.length ? 'Altri programmi' : 'Programmi'}</h2><div class="pg-list">${other.map(card).join('')}</div>` : ''}
-    ${!S.products.length ? '<div class="empty">I programmi arrivano a breve.</div>' : ''}`);
+    ${!S.products.length ? '<div class="empty">I programmi arrivano a breve.</div>' : ''}
+    ${mine.length ? '' : `<h2 class="sec">Come funziona</h2>
+    <div class="how3"><div class="card"><div class="k">1</div><b>Scegli il programma</b><div class="sm mut">Ogni programma ha la sua pagina: cosa allena, quante settimane, che attrezzatura serve.</div></div>
+      <div class="card"><div class="k">2</div><b>Paghi una volta</b><div class="sm mut">Niente abbonamento. Subito dopo il pagamento ti arriva l'email per entrare nella tua area.</div></div>
+      <div class="card"><div class="k">3</div><b>Ti alleni e segni i risultati</b><div class="sm mut">Tutte le sedute scritte settimana per settimana, con video di spiegazione e tutorial. Il programma resta tuo.</div></div></div>
+    <h2 class="sec">Cosa c'è dentro</h2>
+    <div class="card"><ul class="ck"><li>Tutte le sedute del programma, scritte per intero e già sbloccate</li><li>Le varianti giuste per la tua attrezzatura: 1 o 2 kettlebell, sbarra, parallele…</li><li>Video di spiegazione dei workout, riscaldamento guidato e tutorial degli esercizi</li><li>I tuoi risultati salvati seduta per seduta</li><li>Accesso senza scadenza, nella tua area riservata</li><li class="no">Niente community, contacalorie e contapassi: quelli sono nell'app</li></ul>
+      <div class="sm mut" style="margin-top:12px">Vuoi tutti i programmi, la community e il contacalorie? <a class="lnk" href="https://www.un-member.com/app">Guarda l'app UN-MEMBER</a></div></div>`}`);
 }
 
 // ---- pagina di vendita: il consenso va spuntato, altrimenti non si compra ------------------------------------------------

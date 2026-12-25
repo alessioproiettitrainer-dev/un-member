@@ -42,3 +42,10 @@ details.ss > summary::-webkit-details-marker { display: none; }
 .vmodal .x { position: absolute; top: calc(12px + env(safe-area-inset-top)); right: 12px; width: 44px; height: 44px; border-radius: 50%; background: rgba(0, 0, 0, .6); color: #fff; font-size: 20px; z-index: 2; }
 .vmodal .t { position: absolute; top: calc(18px + env(safe-area-inset-top)); left: 16px; right: 70px; color: #fff; font-weight: 800; text-transform: uppercase; font-size: 14px; z-index: 2; text-shadow: 0 1px 4px #000; }
 .vmodal .wm { position: absolute; bottom: calc(70px + env(safe-area-inset-bottom)); right: 14px; color: #fff6; font-size: 11px; pointer-events: none; z-index: 2; text-shadow: 0 1px 2px #000; }
+@media (max-width: 380px) { .brand { font-size: 15px; } .top { gap: 8px; } }
+/* menu del sito: acad.css ha regole su "nav a" più grandi */
+header nav.sitenav a { font-size: 12px !important; padding: 8px 10px !important; border: 0 !important; }
+.how3 { display: grid; gap: 12px; }
+@media (min-width: 760px) { .how3 { grid-template-columns: repeat(3, 1fr); } }
+.how3 .card b { display: block; font-size: 15px; text-transform: uppercase; margin-bottom: 4px; }
+.how3 .card .k { width: 34px; height: 34px; border-radius: 10px; background: var(--acc); color: #111; font-weight: 900; display: grid; place-items: center; margin-bottom: 10px; }

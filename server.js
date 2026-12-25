@@ -152,7 +152,7 @@ app.get('/thumbs/:name', (req, res) => {
   thumbNext();
 });
 // dominio: www.un-member.com e un-member.com aprono la landing; app.un-member.com (e il vecchio indirizzo onrender) l'app
-app.get('/', (req, res, next) => (/^(www\.)?un-member\.com$/i.test(req.hostname) ? res.sendFile(path.join(__dirname, 'public', 'scopri.html')) : next()));
+app.get('/', (req, res, next) => (/^(www\.)?un-member\.com$/i.test(req.hostname) ? res.sendFile(path.join(__dirname, 'public', 'sito.html')) : next()));
 app.get('/', (req, res, next) => (/^academy\./i.test(req.hostname) ? res.sendFile(path.join(__dirname, 'public', 'academy.html')) : next())); // UN-ACADEMY (academy.js)
 // pannello admin servito da www.un-member.com: può chiamare le API admin dell'app (auth con header, niente cookie)
 const ADMIN_ORIGINS = ['https://www.un-member.com', 'https://un-member.com'];
@@ -401,7 +401,7 @@ app.get('/v/:k', (req, res) => {
   res.set('Cache-Control', 'no-store').redirect(302, to);
 });
 // ---- personal coaching: candidature dalla landing (www.un-member.com/coaching) -------------------------------------
-const COACH_PATHS = { transform: { title: 'TRANSFORM', weeks: 12 }, evolution: { title: 'EVOLUTION', weeks: 24 } };
+const COACH_PATHS = { m3: { title: '3 MESI', weeks: 13 }, m6: { title: '6 MESI', weeks: 26 }, m12: { title: '12 MESI', weeks: 52 }, transform: { title: 'TRANSFORM', weeks: 12 }, evolution: { title: 'EVOLUTION', weeks: 24 } }; // transform/evolution: candidature vecchie
 const premiumActive = () => db.users.filter((u) => u.coaching?.on && u.coaching.premium && (!u.coaching.end || u.coaching.end >= today())).length;
 // posti: clienti nell'app + quelli che Alessio segue fuori (coachingOutside); se imposta "posti liberi da mostrare" vale quello
 const coachingTaken = () => premiumActive() + Math.max(0, Number(db.settings.coachingOutside) || 0);
@@ -1963,7 +1963,7 @@ const contact = () => escHtml(db.settings.supportEmail || process.env.GMAIL_USER
 // landing della app (link per Instagram, pubblicità, bio): public/scopri.html
 // ora la landing è un sito a parte su www.un-member.com: i vecchi link /scopri e /app ci portano lì (con gli utm)
 app.get('/coaching', (req, res) => (/^(localhost|127\.0\.0\.1)$/.test(req.hostname) ? res.sendFile(path.join(__dirname, 'public', 'coaching.html')) : res.redirect(301, 'https://www.un-member.com/coaching' + (req.originalUrl.includes('?') ? req.originalUrl.slice(req.originalUrl.indexOf('?')) : ''))));
-app.get(['/scopri', '/app'], (req, res) => res.redirect(301, 'https://www.un-member.com/' + (req.originalUrl.includes('?') ? req.originalUrl.slice(req.originalUrl.indexOf('?')) : '')));
+app.get(['/scopri', '/app'], (req, res) => res.redirect(301, 'https://www.un-member.com/app' + (req.originalUrl.includes('?') ? req.originalUrl.slice(req.originalUrl.indexOf('?')) : '')));
 app.get('/privacy', (req, res) => res.send(infoPage('Privacy', `<h1>Informativa privacy di UN-MEMBER</h1>
 <p>UN-MEMBER è l'app di allenamento di Alessio Proietti (UN-COACH). Qui trovi quali dati usiamo, perché e come cancellarli. Per qualsiasi domanda: <a href="mailto:${contact()}">${contact()}</a>.</p>
 <h2>Quali dati raccogliamo</h2><ul>

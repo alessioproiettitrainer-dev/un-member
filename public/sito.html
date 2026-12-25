@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="it" translate="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="google" content="notranslate">
+<title>Alessio Proietti · The Unconventional Coach · Kettlebell e corpo libero</title>
+<meta name="description" content="Allenati con me: l'app UN-MEMBER con tutti i programmi e la community, i programmi singoli da tenere per sempre, oppure il coaching personalizzato online.">
+<link rel="canonical" href="https://www.un-member.com/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://www.un-member.com/">
+<meta property="og:title" content="Alessio Proietti · The Unconventional Coach">
+<meta property="og:description" content="App, programmi o coaching personalizzato: scegli come allenarti con me.">
+<meta property="og:image" content="https://www.un-member.com/media/hero.jpg">
+<meta name="theme-color" content="#0c0c0e">
+<link rel="icon" href="/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;700;800;900&display=swap">
+<style>
+/* Sito di Alessio (www.un-member.com, statico): home con i 3 servizi. App → /app, Programmi → app.un-member.com/programmi, Coaching → /coaching */
+:root{--bg:#0c0c0e;--card:#16161a;--card2:#202026;--line:#2c2c34;--text:#f4f4f5;--muted:#b4b4bc;--accent:#ff7a00}
+[hidden]{display:none!important}*{box-sizing:border-box}html{scroll-behavior:smooth}
+html,body{margin:0;overflow-x:hidden;background:var(--bg);color:var(--text);font-family:Montserrat,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}img,video{max-width:100%;display:block}
+a:focus-visible,button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.wrap{max-width:1100px;margin:0 auto;padding:0 18px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:54px;padding:0 24px;border-radius:14px;font-weight:900;text-transform:uppercase;letter-spacing:.4px;font-size:14px;background:var(--accent);color:#1a0c00;border:0;cursor:pointer;text-align:center}
+.btn.gh{background:transparent;color:var(--text);border:2px solid var(--line)}
+.pill{display:inline-block;font-size:12px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;color:var(--accent);margin-bottom:12px}
+.h{font-weight:900;text-transform:uppercase;line-height:1.02;margin:0;letter-spacing:-.5px}.h em{font-style:normal;color:var(--accent)}
+.h2{font-size:clamp(28px,6vw,46px);margin-bottom:14px}
+.lead{color:var(--muted);font-size:17px;line-height:1.6;max-width:720px}
+section{padding:64px 0}
+/* menu */
+header{position:sticky;top:0;z-index:20;background:rgba(12,12,14,.92);backdrop-filter:blur(12px);border-bottom:1px solid var(--line);padding-top:env(safe-area-inset-top)}
+.top{display:flex;align-items:center;gap:14px;height:62px}
+.top img{height:30px}
+.menu{display:flex;gap:2px;margin-left:auto;overflow-x:auto;scrollbar-width:none}.menu::-webkit-scrollbar{display:none}
+.menu a{flex:none;padding:10px 11px;font-weight:800;font-size:13px;color:var(--muted);text-transform:uppercase;border-radius:10px}
+.menu a.on,.menu a:hover{color:var(--text)}.menu a.on{background:var(--card2)}
+@media(max-width:560px){.top{height:auto;flex-wrap:wrap;padding:10px 18px 4px;gap:6px}.menu{margin-left:0;width:100%}.menu a{padding:9px 10px;font-size:12px}}
+/* hero */
+.hero{padding:40px 0 30px;background:radial-gradient(80% 70% at 85% 0%,rgba(255,122,0,.2),transparent 65%)}
+.hero .wrap{display:grid;gap:26px;align-items:center}
+@media(min-width:860px){.hero .wrap{grid-template-columns:1.15fr .85fr}}
+.hero h1{font-size:clamp(36px,8.5vw,66px)}
+.hero .ph{position:relative;border-radius:24px;overflow:hidden;aspect-ratio:4/5;max-height:560px;background:#111}
+.hero .ph img{width:100%;height:100%;object-fit:cover}
+.hero .ph .badge{position:absolute;left:14px;bottom:14px;right:14px;background:rgba(0,0,0,.6);backdrop-filter:blur(6px);border-radius:14px;padding:12px 14px;font-weight:900;text-transform:uppercase;font-size:15px}
+.hero .ph .badge span{display:block;font-size:12px;color:var(--accent);margin-top:2px}
+.ctas{display:flex;gap:10px;flex-wrap:wrap;margin-top:24px}
+.stats{display:flex;gap:22px;margin-top:26px;flex-wrap:wrap}.stats b{display:block;font-size:30px;font-weight:900;color:var(--accent)}.stats span{font-size:13px;color:var(--muted);font-weight:700}
+/* servizi */
+.svc{display:grid;gap:16px;margin-top:26px}
+@media(min-width:900px){.svc{grid-template-columns:repeat(3,1fr)}}
+.sv{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:22px;display:flex;flex-direction:column;gap:12px}
+.sv.hi{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
+.sv .ic{font-size:30px}.sv h3{margin:0;font-size:22px;font-weight:900;text-transform:uppercase}
+.sv .for{color:var(--muted);font-size:14px;line-height:1.5;margin:0}
+.sv .pr{font-size:30px;font-weight:900}.sv .pr small{font-size:13px;color:var(--muted);font-weight:700;display:block;margin-top:2px}
+.sv ul{list-style:none;padding:0;margin:0;display:grid;gap:8px;flex:1}
+.sv li{padding-left:24px;position:relative;font-size:14px;line-height:1.45}
+.sv li::before{content:"";position:absolute;left:2px;top:4px;width:11px;height:6px;border-left:3px solid var(--accent);border-bottom:3px solid var(--accent);transform:rotate(-45deg)}
+.sv li.no{color:#8a8a94}.sv li.no::before{border:0;width:11px;height:3px;top:8px;background:#55555e;transform:none}
+.sv .tg{align-self:flex-start;font-size:11px;font-weight:900;background:var(--accent);color:#1a0c00;padding:4px 10px;border-radius:99px;text-transform:uppercase}
+/* tabella confronto */
+.cmp{margin-top:30px;border:1px solid var(--line);border-radius:18px;overflow:hidden}
+.cmp table{width:100%;border-collapse:collapse;font-size:13px;table-layout:fixed}
+.cmp col.a{width:34%}
+@media(max-width:560px){.cmp table{font-size:11.5px}.cmp th{font-size:10px;letter-spacing:0}.cmp th,.cmp td{padding:10px 4px}.cmp td:first-child,.cmp th:first-child{padding-left:10px}}
+.cmp th,.cmp td{padding:11px 8px;border-bottom:1px solid var(--line);text-align:center}
+.cmp th{background:var(--card2);font-weight:900;text-transform:uppercase;font-size:11px;letter-spacing:.3px}
+.cmp td:first-child,.cmp th:first-child{text-align:left;padding-left:14px;font-weight:700}
+.cmp tr:last-child td{border-bottom:0}
+.y{color:var(--accent);font-weight:900}.n{color:#55555e}
+/* chi sono */
+.about{display:grid;gap:26px;align-items:start}
+@media(min-width:860px){.about{grid-template-columns:.8fr 1.2fr}}
+.about .photo{border-radius:22px;overflow:hidden;aspect-ratio:4/5;background:#111}.about .photo img{width:100%;height:100%;object-fit:cover}
+.about p{color:#d4d4d8;line-height:1.7;font-size:16px}.about b{color:var(--text)}
+.creds{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:18px 0}
+@media(min-width:600px){.creds{grid-template-columns:repeat(4,1fr)}}
+.creds div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;font-size:12px;color:var(--muted);font-weight:700}.creds b{display:block;font-size:19px;color:var(--text);font-weight:900}
+.isnot{display:grid;gap:14px;margin-top:22px}
+@media(min-width:760px){.isnot{grid-template-columns:1fr 1fr}}
+.isnot .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px}
+.isnot h3{margin:0 0 10px;text-transform:uppercase;font-size:16px;font-weight:900}
+.isnot ul{margin:0;padding-left:18px;color:#d4d4d8;line-height:1.6;font-size:15px}
+/* recensioni */
+.revs{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));margin-top:20px}
+.rev{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;font-size:15px;line-height:1.55;color:#d4d4d8}
+.rev b{display:block;color:var(--text);margin-top:10px;font-size:13px}
+.end{text-align:center;background:radial-gradient(60% 80% at 50% 100%,rgba(255,122,0,.18),transparent 70%)}
+footer{border-top:1px solid var(--line);padding:26px 0 40px;color:var(--muted);font-size:13px}
+footer .wrap{display:flex;gap:16px;flex-wrap:wrap;justify-content:space-between}
+footer a{color:var(--muted);margin-right:14px}
+</style>
+</head>
+<body>
+<header><div class="wrap top"><a href="/"><img src="/img/uncoach.webp" alt="UN-COACH"></a>
+  <nav class="menu"><a href="/" class="on">Home</a><a href="/app">App</a><a href="https://app.un-member.com/programmi">Programmi</a><a href="/coaching">Coaching online</a></nav></div></header>
+
+<!-- hero -->
+<section class="hero"><div class="wrap">
+  <div>
+    <span class="pill">The Unconventional Coach</span>
+    <h1 class="h">Allenati <em>con me</em>. Forte, mobile, resistente.</h1>
+    <p class="lead" style="margin-top:16px">Sono Alessio. Da oltre 14 anni alleno con kettlebell, corpo libero e attrezzi non convenzionali. Puoi allenarti con me in tre modi: con l'app, con un programma singolo o con il coaching personalizzato.</p>
+    <div class="ctas"><a class="btn" href="#servizi">Scegli come allenarti ↓</a><a class="btn gh" href="#chi">Chi sono</a></div>
+    <div class="stats"><div><b>14+</b><span>anni da coach</span></div><div><b>100K+</b><span>follower sui social</span></div><div><b>3</b><span>modi di allenarti con me</span></div></div>
+  </div>
+  <div class="ph"><img src="/img/coach.webp" alt="Alessio Proietti"><div class="badge">Alessio Proietti<span>Founder UN METHOD · TACFIT Team Leader</span></div></div>
+</div></section>
+
+<!-- i 3 servizi -->
+<section id="servizi"><div class="wrap">
+  <span class="pill">I servizi</span>
+  <h2 class="h h2">Tre modi di <em>allenarti con me</em></h2>
+  <p class="lead">Dall'abbonamento all'app con tutto dentro, al programma che compri una volta e resta tuo, fino al percorso scritto solo per te.</p>
+  <div class="svc">
+    <div class="sv hi"><span class="tg">Il più scelto</span><div class="ic">📱</div><h3>App UN-MEMBER</h3>
+      <p class="for">Per chi vuole tutti i programmi, la community e gli strumenti per seguire i progressi.</p>
+      <div class="pr" id="appPrice">30 € al mese<small>oppure 250 € all'anno · prova gratis 7 giorni</small></div>
+      <ul><li>Tutti i programmi dell'app, con video, timer e voce guida</li><li>Community: chat di gruppo, condividi i tuoi risultati</li><li>Contacalorie con i pasti e calcolo dei macro</li><li>Contapassi e progressi (peso, foto, record, test)</li><li>Chat con me dentro l'app</li><li>I membri più attivi possono diventare partner: link personale e una percentuale su ogni vendita</li></ul>
+      <a class="btn" href="/app">Scopri l'app</a></div>
+    <div class="sv"><div class="ic">📘</div><h3>Programmi singoli</h3>
+      <p class="for">Per chi vuole un programma preciso, da comprare una volta e tenere.</p>
+      <div class="pr">Prezzo per programma<small>paghi una volta sola</small></div>
+      <ul><li>Area riservata sul sito con tutti i tuoi programmi</li><li>Il programma resta tuo: accesso senza scadenza</li><li>Tutte le sedute scritte, video di spiegazione e tutorial</li><li>Segni i tuoi risultati seduta per seduta</li><li class="no">Niente community</li><li class="no">Niente contacalorie e contapassi</li></ul>
+      <a class="btn gh" href="https://app.un-member.com/programmi">Vedi i programmi</a></div>
+    <div class="sv"><div class="ic">🤝</div><h3>Coaching online</h3>
+      <p class="for">Per chi vuole un percorso scritto su di sé e me al suo fianco.</p>
+      <div class="pr">Da 83 € al mese<small>percorsi da 3, 6 o 12 mesi (minimo 3)</small></div>
+      <ul><li>Programma personalizzato sui tuoi test e sul tuo tempo</li><li>Chat diretta con me, assistenza H24</li><li>Correzione dei tuoi video e tutorial personalizzati se servono</li><li>Call di check ogni 2 settimane</li><li>Una call in più al mese con il coach, se serve</li><li>Lezioni private online, a parte</li></ul>
+      <a class="btn gh" href="/coaching">Candidati al coaching</a></div>
+  </div>
+
+  <div class="cmp"><table>
+    <colgroup><col class="a"><col><col><col></colgroup>
+    <tr><th>Cosa trovi</th><th>App</th><th>Pro&shy;grammi</th><th>Coa&shy;ching</th></tr>
+    <tr><td>Programmi di allenamento</td><td class="y">Tutti</td><td class="y">Quelli comprati</td><td class="y">Su misura</td></tr>
+    <tr><td>Video, spiegazioni e tutorial</td><td class="y">✓</td><td class="y">✓</td><td class="y">✓</td></tr>
+    <tr><td>Accesso</td><td>Abbona&shy;mento</td><td>Senza scadenza</td><td>Durata del percorso</td></tr>
+    <tr><td>Community</td><td class="y">✓</td><td class="n">—</td><td class="y">✓</td></tr>
+    <tr><td>Contacalorie e contapassi</td><td class="y">✓</td><td class="n">—</td><td class="y">✓</td></tr>
+    <tr><td>Chat con me</td><td class="y">✓</td><td class="n">—</td><td class="y">H24</td></tr>
+    <tr><td>Correzione video e call</td><td class="n">—</td><td class="n">—</td><td class="y">✓</td></tr>
+  </table></div>
+</div></section>
+
+<!-- chi sono / chi non sono -->
+<section id="chi"><div class="wrap about">
+  <div class="photo"><img src="/img/coach.webp" alt="Alessio Proietti" loading="lazy"></div>
+  <div>
+    <span class="pill">Chi sono</span>
+    <h2 class="h h2">Ciao, sono <em>Alessio</em></h2>
+    <p>Alleno da oltre <b>14 anni</b>. Sono nato come atleta di <b>calisthenics</b>: ho gareggiato anche all'estero, ho fatto il <b>giudice</b> e faccio parte del <b>Team Busters</b>.</p>
+    <p>Con gli anni ho capito che la calisthenics da sola non bastava. Ho studiato l'allenamento funzionale (kettlebell, TRX, clave, mace, movement), ho aperto e gestito la mia palestra, ho formato altri allenatori e sono diventato <b>TACFIT Team Leader</b>.</p>
+    <p>Da tutto questo è nato <b>UN METHOD</b>: kettlebell e corpo libero al centro, con TRX e attrezzi non convenzionali, per costruire corpi forti, mobili e resistenti che durano nel tempo.</p>
+    <div class="creds"><div><b>14+</b>anni nel fitness</div><div><b>TACFIT</b>Team Leader</div><div><b>Giudice</b>di calisthenics</div><div><b>100K+</b>follower sui social</div></div>
+  </div>
+</div>
+<div class="wrap"><div class="isnot">
+  <div class="card"><h3>✅ Chi sono</h3><ul><li>Un coach che si allena ancora ogni giorno con quello che insegna</li><li>Uno che ti spiega il perché di ogni esercizio, non solo il cosa</li><li>Per chi si allena a casa o al parco, con pochi attrezzi</li><li>Per chi vuole stare bene e allenarsi a lungo, anche dopo i 30 e i 40 anni</li></ul></div>
+  <div class="card"><h3>❌ Chi non sono</h3><ul><li>Non vendo risultati miracolosi in 30 giorni</li><li>Non faccio diete estreme né piani alimentari "magici"</li><li>Non ti do una scheda uguale per tutti e poi spariscono</li><li>Non è bodybuilding da palestra: niente macchine, conta come ti muovi</li></ul></div>
+</div></div></section>
+
+<!-- recensioni vere (dal pannello, reviewsText) -->
+<section id="recensioni" hidden><div class="wrap">
+  <span class="pill">Dicono di noi</span>
+  <h2 class="h h2">Chi si allena <em>con me</em></h2>
+  <div class="revs" id="revs"></div>
+</div></section>
+
+<section class="end"><div class="wrap">
+  <h2 class="h h2">Da dove <em>vuoi partire?</em></h2>
+  <p class="lead" style="margin:0 auto 22px">Se non sai cosa scegliere, inizia dalla prova gratuita dell'app: 7 giorni, senza carta.</p>
+  <div class="ctas" style="justify-content:center"><a class="btn" href="/app">Prova l'app gratis</a><a class="btn gh" href="https://app.un-member.com/programmi">Programmi</a><a class="btn gh" href="/coaching">Coaching</a></div>
+</div></section>
+
+<footer><div class="wrap"><span>© Alessio Proietti · The Unconventional Coach</span><span><a href="https://app.un-member.com/privacy">Privacy</a><a href="https://www.instagram.com/theunconventionalcoach/" target="_blank" rel="noopener">Instagram</a></span></div></footer>
+
+<script>
+// piani e recensioni dall'app (stessi della landing dell'app)
+fetch('https://app.un-member.com/api/settings').then(function (r) { return r.json(); }).then(function (s) {
+  var P = s.plansNow || s.plans || [];
+  var m = P.find(function (p) { return /^solo allenamenti$/i.test(p.name || ''); }), y = P.find(function (p) { return /solo allenamenti.*annual/i.test(p.name || ''); });
+  if (m && y) document.getElementById('appPrice').innerHTML = esc(m.price) + ' al mese<small>oppure ' + esc(y.price) + ' all\'anno · prova gratis 7 giorni</small>';
+  var rv = String(s.reviewsText || '').split('\n').map(function (l) { var i = l.indexOf('|'); return i > 0 ? { n: l.slice(0, i).trim(), t: l.slice(i + 1).trim() } : null; }).filter(function (x) { return x && x.t; }).slice(0, 6);
+  if (rv.length) { document.getElementById('revs').innerHTML = rv.map(function (r) { return '<div class="rev">“' + esc(r.t) + '”<b>' + esc(r.n) + '</b></div>'; }).join(''); document.getElementById('recensioni').hidden = false; }
+}).catch(function () {});
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+</script>
+</body>
+</html>

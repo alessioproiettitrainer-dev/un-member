@@ -2,8 +2,10 @@
 # landing come sito statico a parte (Render Static Site → www.un-member.com): copia i file da public/
 set -e
 rm -rf landing-dist && mkdir -p landing-dist/img landing-dist/media
-cp public/scopri.html landing-dist/index.html
-cp public/img/coach.webp public/img/prova-*.webp landing-dist/img/
+# home del sito (chi sono + i 3 servizi) e landing dell'app su /app
+cp public/sito.html landing-dist/index.html
+mkdir -p landing-dist/app && cp public/scopri.html landing-dist/app/index.html
+cp public/img/coach.webp public/img/uncoach.webp public/img/prova-*.webp landing-dist/img/
 cp public/media/trailer.mp4 public/media/trailer.jpg public/media/hero.mp4 public/media/hero.jpg landing-dist/media/
 cp public/icon-192.png landing-dist/
 # pagina "link in bio" → www.un-member.com/link

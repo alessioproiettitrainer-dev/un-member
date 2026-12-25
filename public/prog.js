@@ -17,7 +17,7 @@ const route = () => { const [h, q = ''] = location.hash.slice(2).split('?'); ret
 
 function shell(body) {
   const me = S.me;
-  return `<header><div class="in"><div class="top"><img src="/img/uncoach.webp" alt="UN-COACH"><a class="brand" href="#/">I MIEI <b>PROGRAMMI</b></a>
+  return `<header><nav class="sitenav" style="display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;padding:6px 14px;background:#111114;border-bottom:1px solid #2c2c34;font:800 12px Montserrat,sans-serif;text-transform:uppercase"><a href="https://www.un-member.com/" style="flex:none;padding:8px 10px;border-radius:9px;color:#b4b4bc">Home</a><a href="https://www.un-member.com/app" style="flex:none;padding:8px 10px;border-radius:9px;color:#b4b4bc">App</a><a href="https://app.un-member.com/programmi" style="flex:none;padding:8px 10px;border-radius:9px;color:#f4f4f5;background:#202026">Programmi</a><a href="https://www.un-member.com/coaching" style="flex:none;padding:8px 10px;border-radius:9px;color:#b4b4bc">Coaching online</a></nav><div class="in"><div class="top"><img src="/img/uncoach.webp" alt="UN-COACH"><a class="brand" href="#/">I MIEI <b>PROGRAMMI</b></a>
     ${me ? `<a class="av ${me.coach ? 'c' : ''}" href="#/profilo" title="${esc(me.name)}">${esc(ini(me.name))}</a>` : '<a class="btn" href="#/entra">Entra</a>'}</div></div></header>
     <main class="in">${body}</main>`;
 }

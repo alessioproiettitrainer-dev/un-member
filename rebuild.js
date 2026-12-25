@@ -84,7 +84,7 @@ const DEMO_KEYS = ['cp.double', 'cp.single', 'pull.free', 'pull.band', 'pull.wei
 
 // ---- contenuti della fase 1 (versione 1). Le fasi successive si aggiungono dal pannello, in bozza ------------------
 // varianti con elastico/zavorra/sedie: la tecnica è la stessa, si mostra il tutorial della versione base (scelta di Alessio, 25/12)
-const TUT_BASE = { pull: 'pull.free', dips: 'dips.par' };
+const TUT_BASE = { pull: 'pull.free', dips: 'dips.par', aus: 'aus.rings', rack: 'fsquat.single', windmill: 'windmill.kb' };
 const COMMON = {}; // riscaldamento e defaticamento sono i video guidati (warm:live, cool:live)
 // blocco 1, workout A, complementare (21/12): swing (2 kb = 10 totali, 1 kb = 10 per lato) + 5 back lunge per gamba
 const F1A_COMP = { kind: 'superset', title: 'Complementare · superserie', minutes: 10, items: [{ ex: 'kswing', reps: 10, side: 'single', how: 'Spinta delle anche, braccia rilassate. Con due kettlebell 10 totali, con una kettlebell 10 per lato.' }, { ex: 'blunge', reps: 5, perLeg: true, how: '5 per gamba, alternate. Esecuzione controllata.' }], rest: 'Recupero autoregolato' };

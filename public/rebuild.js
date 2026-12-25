@@ -14,7 +14,7 @@ const WD = ['Dom', 'Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab'];
 const dIt = (d, o = { weekday: 'short', day: 'numeric', month: 'short' }) => new Date(String(d).slice(0, 10) + 'T12:00:00').toLocaleDateString('it-IT', o);
 const giri = (n, half) => `${n} ${n === 1 ? 'giro' : 'giri'}${half ? ' e ½' : ''}`;
 const kgTxt = (kg, n) => (kg ? `${n > 1 ? '2 × ' : '1 × '}${kg} kg` : '');
-const SEC_LAB = { warm1: 'Mobilità', warm2: '2 set', main: 'Principale', comp: 'Complementare', fin: 'Finale', cool: 'Defaticamento', sum: 'Riepilogo' };
+const SEC_LAB = { warm1: 'Riscaldamento', warm2: '2 set', main: 'Principale', comp: 'Complementare', fin: 'Finale', cool: 'Defaticamento', sum: 'Riepilogo' };
 const back = (href = '#/rebuild', t = 'REBUILD') => `<a class="back" href="${href}">‹ ${t}</a>`;
 
 // sottotitoli in inglese solo per chi ha il telefono in un'altra lingua (chi è in italiano non scarica niente)
@@ -257,7 +257,7 @@ function secHtml(s, run) {
     ${s.kind === 'ladder' ? `<div class="small" style="margin:6px 0">Gradino N = N ${s.items.map((x) => esc(x.name.toLowerCase())).join(', ')}${s.mode === 'single' ? ' (clean, press e row per lato, squat una volta)' : ''}. Una ladder completa = ${s.perLadder} ripetizioni per esercizio.</div>` : ''}
     ${s.kind === 'amrap' ? amrapInfo(s) : ''}
     ${s.halves ? `<div class="small" style="margin:6px 0"><b>Prima metà:</b> ${esc(s.halves[0])}<br><b>Seconda metà:</b> ${esc(s.halves[1])}<br>Le due metà = 1 giro completo (4 clean, 4 press, 4 squat).</div>` : ''}
-    ${vidBtn(s.video, s.kind === 'live' ? 'Guarda il riscaldamento guidato' : 'Guarda la spiegazione', `data-sv="${s.id}"`)}
+    ${vidBtn(s.video, s.kind === 'live' ? (s.id === 'cool' ? 'Guarda il defaticamento guidato' : 'Guarda il riscaldamento guidato') : 'Guarda la spiegazione', `data-sv="${s.id}"`)}
     ${items.map((it) => itemHtml(it, { choose: !run })).join('')}</details>`;
 }
 // complex della fase 2: sequenza, versione singola in due metà, regressione, prova tecnica
@@ -281,7 +281,7 @@ async function previewView(key) {
     <div class="row" style="gap:6px;flex-wrap:wrap">${vidBtn(s.wkVideo, `Guarda la spiegazione del Workout ${s.wk}`, 'data-wv')}</div>
     ${eq ? `<div class="card small rb-eq">🏋️ ${eq.mode === 'double' ? 'Versione con 2 kettlebell' : 'Versione con 1 kettlebell'} · ${eq.weights.map((w) => `${w.qty} × ${w.kg} kg`).join(', ')}${eq.bar ? ' · sbarra' : ''}${eq.parallels ? ' · parallele' : ''} <a href="#/rebuild/setup">cambia</a></div>` : ''}
     ${s.sections.map((x) => secHtml(x)).join('')}
-    ${isNext ? `${amSel(s)}<button class="btn primary block" id="rbplay">▶ Inizia allenamento</button><div class="muted small" style="text-align:center;margin-top:6px">Parte il player con le demo, dal riscaldamento al defaticamento. Recuperi tra le parti: 45" prima del principale, 90" prima del complementare, 60" prima del finisher e del defaticamento.</div>
+    ${isNext ? `${amSel(s)}<button class="btn primary block" id="rbplay">▶ Inizia allenamento</button><div class="muted small" style="text-align:center;margin-top:6px">Parte il player con le demo, dal riscaldamento al defaticamento. Dopo i video guidati vai avanti con "Fatto". Recuperi: 90" prima del complementare, 60" prima del finisher.</div>
       ${inProg ? '<button class="sbtn" id="rbgo" style="margin-top:10px">Riprendi la seduta lasciata a metà (versione a sezioni)</button>' : ''}`
       : `<div class="card muted small">Questa è un'anteprima: la prossima seduta da fare è un'altra.</div>`}`);
   const allItems = s.sections.flatMap((x) => (x.after ? [...x.items, x.after] : x.items));
@@ -854,7 +854,7 @@ export async function rbHomeCard(el) {
 
 // ---- seduta nel player normale (come gli altri programmi): play e via, dal riscaldamento al defaticamento ----------------
 // Recuperi tra le parti (scelta di Alessio): riscaldamento → principale 45", principale → complementare 90", complementare → finisher 60", finisher → defaticamento 60".
-const GAP = { main: 45, comp: 90, fin: 60, cool: 60 };
+const GAP = { comp: 90, fin: 60 }; // dopo il riscaldamento e prima del defaticamento (video guidati) niente recupero a tempo
 export function sessionWorkout(s, varK) {
   const ex = {}, single = s.mode === 'single';
   const tutorials = {};
@@ -864,7 +864,7 @@ export function sessionWorkout(s, varK) {
   const nSets = (s2, items, reps, rest) => [{ type: 'sets', rounds: s2.sets, rest: 0, restRounds: rest, title: s2.title, notes: typeof s2.rest === 'string' ? s2.rest : '', items: items.map((it) => put(it, reps(it))) }];
   const map = {}; // sezione → indice del blocco nel player (per leggere i risultati)
   const sec = (x0) => {
-    const x = { ...x0, title: x0.id === 'cool' ? 'Allungamenti' : x0.title.replace(/^Riscaldamento · (.)/, (m, c) => c.toUpperCase()) }, note = typeof x.rest === 'string' ? x.rest : '';
+    const x = { ...x0, title: x0.id === 'cool' && x0.kind !== 'live' ? 'Allungamenti' : x0.title.replace(/^Riscaldamento · (.)/, (m, c) => c.toUpperCase()) }, note = typeof x.rest === 'string' ? x.rest : '';
     switch (x.kind) {
       case 'live': return [{ type: 'video', title: x.title, url: x.live.url, minutes: Math.round((x.secs || 0) / 60), notes: 'Segui il video e fai tutto insieme ad Alessio. Alla fine premi Fatto.' }];
       case 'intervals': return [{ type: 'intervals', title: x.title, rounds: x.rounds || 1, work: x.work, rest: x.rest, items: x.items.map((it) => put(it)) }];

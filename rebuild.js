@@ -26,8 +26,6 @@ const EX = {
     pushalt: { name: 'Push-up stretti (alternativa ai dips)', need: () => true, how: 'Mani sotto le spalle, gomiti vicini al corpo.' } } },
   push: { name: 'Push-up', load: 'bw', how: 'Corpo in linea, petto vicino a terra, poi braccia tese.', v: {
     standard: { name: 'Push-up', need: () => true }, knee: { name: 'Push-up sulle ginocchia', need: () => true }, incline: { name: 'Push-up con mani in appoggio rialzato', need: () => true } } },
-  pushwarm: { name: 'Push-up facili', load: 'bw', how: 'Scegli una variante facile: devi arrivare a 10 lontano dal limite.', v: {
-    knee: { name: 'Push-up sulle ginocchia', need: () => true }, incline: { name: 'Push-up con mani in appoggio rialzato', need: () => true }, standard: { name: 'Push-up', need: () => true } } },
   aus: { name: 'Australian pull-up', load: 'bw', how: 'Corpo in linea sotto la sbarra (o le maniglie), tira il petto verso le mani.', v: {
     lowbar: { name: 'Australian pull-up alla sbarra bassa', need: (e) => e.lowbar },
     rings: { name: 'Australian pull-up con anelli o TRX', need: (e) => e.rings },
@@ -60,15 +58,6 @@ const EX = {
   carry: { name: 'Carry', load: 'kb', how: 'Carico moderato, busto dritto, passi corti e controllati. Recupero sufficiente tra le serie.', v: {
     walk: { name: 'Camminata', need: () => true }, march: { name: 'Marcia sul posto', need: () => true } }, byV: { walk: { double: 'Farmer carry', single: 'Suitcase carry' }, march: { double: 'Farmer march (marcia sul posto)', single: 'Suitcase march (marcia sul posto)' } } },
   // riscaldamento e defaticamento
-  child: { name: 'Child\'s pose', load: 'bw', how: 'Respirazione tranquilla.' },
-  pump: { name: 'Pump di mobilità', load: 'bw', how: 'Alterna i lati, movimenti controllati.' },
-  hipL: { name: 'Mobilità flessori dell\'anca · sinistra', load: 'bw', how: 'Movimento controllato, senza forzare.' },
-  hipR: { name: 'Mobilità flessori dell\'anca · destra', load: 'bw', how: 'Movimento controllato, senza forzare.' },
-  crawl: { name: 'Cross crawl in piedi', load: 'bw', how: 'Gomito verso il ginocchio opposto, alterna i lati.' },
-  cpec: { name: 'Allungamento pettorale', load: 'bw', how: '30–40 secondi per lato, posizione comoda.' },
-  clat: { name: 'Dorsali in child\'s pose o con appoggio', load: 'bw', how: '45–60 secondi.' },
-  chip: { name: 'Flessori dell\'anca in mezzo inginocchio', load: 'bw', how: '30–40 secondi per lato.' },
-  cbreath: { name: 'Respirazione tranquilla da supino', load: 'bw', how: '60–90 secondi.' },
   rack: { name: 'Front squat con la kettlebell in rack', load: 'kb1', how: '' },
 };
 // demo di partenza: SOLO esercizi della libreria che corrispondono davvero (verificati il 20/12). null = demo ancora da girare
@@ -76,7 +65,7 @@ const DEMO_DEFAULT = {
   'cp.double': 'be182f572e0b', 'cp.single': '4580a5398964', 'pull.free': '16bfc20af1ba', 'row.single': '14ebdf1c58d2', 'row.double': '03b6162e3afa',
   'squat.double': 'e5f621789630', 'squat.single': 'goblet', 'swing2h': '2ab68cd54537', 'swing1': '2ab68cd54537', 'snatch': 'a931efd52812',
   'dips.par': '3a617fe1e3c0', 'dips.pushalt': 'dde15c92803a', 'push.standard': 'd8c11248ae16', 'push.knee': 'c111106ba3e7',
-  'pushwarm.standard': 'd8c11248ae16', 'pushwarm.knee': 'c111106ba3e7', 'aus.rings': '7c9f30b9c567',
+  'aus.rings': '7c9f30b9c567',
   'clean.double': '57395115742f', 'clean.single': 'df1881b5e2fb', 'press.double': '364180516cc2', 'press.single': '564bb88647db',
   'fsquat.double': 'e5f621789630', 'fsquat.single': 'goblet', 'renegade.renegade': 'ac1b41e4dc12', 'blunge.double': 'd6b48f52f3c6', 'blunge.single': 'd6b48f52f3c6',
   'deep.supports': '1b1d73bff1bc', 'deep.standard': 'd8c11248ae16', 'deep.knee': 'c111106ba3e7', 'legraise.bar': 'd81692f814db', 'legraise.floor': 'e2a35d854f14',
@@ -84,21 +73,17 @@ const DEMO_DEFAULT = {
   'krow.double': '03b6162e3afa', 'krow.single': '14ebdf1c58d2', 'rfsq.double': 'e5f621789630', 'rfsq.single': '91555c31d36d', 'kclean.double': '57395115742f', 'kclean.single': 'df1881b5e2fb',
   'kpress.double': '364180516cc2', 'kpress.single': '564bb88647db', 'ppress.double': '4681afca4257', 'ppress.single': 'cceff9450658', 'kswing.double': 'f0c73eaf4f87', 'kswing.single': '9f55529daca1',
   'ksnatch.double': 'dde9101efbdc', 'ksnatch.single': 'a931efd52812', 'hpull.double': '84250658a9b5', 'hpull.single': '8418625be420', 'klunge.double': '3587877f8a7d', 'klunge.single': '25e05d8a2b6e',
-  'carry.walk.double': 'e0a048e6f75f', 'carry.march.double': '5d05014e9bbd', 'windmill.bw': '28cbb39d4938', 'child': '92cecc84a323', 'clat': '92cecc84a323', 'rack.single': '91555c31d36d',
+  'carry.walk.double': 'e0a048e6f75f', 'carry.march.double': '5d05014e9bbd', 'windmill.bw': '28cbb39d4938', 'rack.single': '91555c31d36d',
 };
 // tutte le demo che il programma può chiedere (per il pannello: cosa manca)
 const DEMO_KEYS = ['cp.double', 'cp.single', 'pull.free', 'pull.band', 'pull.weighted', 'row.single', 'row.double', 'squat.double', 'squat.single', 'swing2h', 'swing1', 'snatch',
-  'dips.par', 'dips.parband', 'dips.chairs', 'dips.pushalt', 'push.standard', 'push.knee', 'push.incline', 'pushwarm.knee', 'pushwarm.incline', 'pushwarm.standard', 'aus.lowbar', 'aus.rings',
+  'dips.par', 'dips.parband', 'dips.chairs', 'dips.pushalt', 'push.standard', 'push.knee', 'push.incline', 'aus.lowbar', 'aus.rings',
   'curl.one', 'curl.two', 'clean.double', 'clean.single', 'press.double', 'press.single', 'fsquat.double', 'fsquat.single', 'rack.single', 'renegade.renegade', 'blunge.double', 'blunge.single',
-  'deep.supports', 'deep.standard', 'deep.knee', 'legraise.bar', 'legraise.floor', 'windmill.kb', 'windmill.bw', 'child', 'pump', 'hipL', 'hipR', 'crawl', 'cpec', 'clat', 'chip', 'cbreath',
+  'deep.supports', 'deep.standard', 'deep.knee', 'legraise.bar', 'legraise.floor', 'windmill.kb', 'windmill.bw',
   ...['krow', 'rfsq', 'kclean', 'kpress', 'ppress', 'kswing', 'ksnatch', 'hpull', 'klunge'].flatMap((k) => [`${k}.double`, `${k}.single`]), 'carry.walk.double', 'carry.walk.single', 'carry.march.double', 'carry.march.single'];
 
 // ---- contenuti della fase 1 (versione 1). Le fasi successive si aggiungono dal pannello, in bozza ------------------
-const COMMON = {
-  warm1: { kind: 'intervals', title: 'Riscaldamento · mobilità', work: 30, rest: 10, rounds: 1, items: ['child', 'pump', 'hipL', 'hipR', 'crawl'] },
-  warm2: { kind: 'manual', title: 'Riscaldamento · 2 set', sets: 2, items: [{ ex: 'swing1', reps: 10 }, { ex: 'pushwarm', reps: 10 }] },
-  cool: { kind: 'holds', title: 'Defaticamento', items: [{ ex: 'cpec', secs: 35, sides: 2 }, { ex: 'clat', secs: 50 }, { ex: 'chip', secs: 35, sides: 2 }, { ex: 'cbreath', secs: 75 }] },
-};
+const COMMON = {}; // riscaldamento e defaticamento sono i video guidati (warm:live, cool:live)
 // blocco 1, workout A, complementare (21/12): swing (2 kb = 10 totali, 1 kb = 10 per lato) + 5 back lunge per gamba
 const F1A_COMP = { kind: 'superset', title: 'Complementare · superserie', minutes: 10, items: [{ ex: 'kswing', reps: 10, side: 'single', how: 'Spinta delle anche, braccia rilassate. Con due kettlebell 10 totali, con una kettlebell 10 per lato.' }, { ex: 'blunge', reps: 5, perLeg: true, how: '5 per gamba, alternate. Esecuzione controllata.' }], rest: 'Recupero autoregolato' };
 const PHASE1 = {
@@ -222,12 +207,9 @@ module.exports = function (me, admin, D) {
     const vk = b.scheme.type === 'variants' ? b.scheme.byWeek[q.bw - 1] : null;
     const sv = (sec) => vidOf(...(sec === 'main' && vk ? [`${b.id}:${q.wk}:main:${vk}`] : []), `${b.id}:${q.wk}:${sec}`, `${b.id}:${sec}`, `common:${sec}`);
     const S = [];
-    const live = vidOf('warm:live'); // riscaldamento guidato: Alessio lo fa in tempo reale, si segue il video (al posto di mobilità + 2 set)
+    // riscaldamento e defaticamento = solo i video guidati di Alessio (in tempo reale, si seguono nel player). Niente esercizi scritti.
+    const live = vidOf('warm:live');
     if (live) S.push({ id: 'warm1', kind: 'live', title: 'Riscaldamento guidato', live, items: [], video: live, secs: 370 });
-    else {
-      S.push({ id: 'warm1', ...C.warm1, items: C.warm1.items.map((x) => item(x, cy, lib)), video: sv('warm'), secs: C.warm1.items.length * (C.warm1.work + C.warm1.rest) * C.warm1.rounds });
-      S.push({ id: 'warm2', ...C.warm2, items: C.warm2.items.map((x) => item(x, cy, lib)), video: sv('warm') });
-    }
     const m = W.main;
     if (m.kind === 'pairs') S.push({ id: 'main', ...m, reps, items: m.items.map((x) => item(x, cy, lib, { reps: reps, alt: x.plus ? reps + x.plus : undefined })), video: sv('main') });
     else if (m.kind === 'ladder') { const rungs = Array.from({ length: top }, (_, i) => i + 1), perLadder = rungs.reduce((a, n) => a + n, 0);
@@ -243,14 +225,15 @@ module.exports = function (me, admin, D) {
         load: mode === 'double' ? 2 : 1, single: mode === 'single', video: sv('main') });
     }
     for (const sec of ['comp', 'fin']) { const c = W[sec]; if (c) S.push({ id: sec, ...c, items: c.items.map((x) => item(x, cy, lib)), video: sv(sec) }); }
-    S.push({ id: 'cool', ...C.cool, items: C.cool.items.map((x) => item(x, cy, lib)), video: sv('cool') });
+    const cool = vidOf('cool:live');
+    if (cool) S.push({ id: 'cool', kind: 'live', title: 'Defaticamento guidato', live: cool, items: [], video: cool, secs: 300 });
     const ph = pubPhases().find((x) => x.id === q.phase), weeksBefore = (() => { let n = 0; for (const x of pubPhases()) { if (x.id === q.phase) break; n += x.blocks.reduce((a, y) => a + y.weeks, 0); } return n; })();
     const nIn = sequence().filter((x) => x.phase === q.phase).findIndex((x) => x.key === key) + 1, nAll = sequence().findIndex((x) => x.key === key) + 1; // numero complessivo (37–72 nella fase 2)
     return { key, ...q, phaseTitle: ph.title, blockTitle: b.title, blockV: b.v, mode, reps, top, variant: vk, variantName: vk ? VAR_LAB[vk] : '', week: weeksBefore + q.pw, nInPhase: nIn, nAll,
       title: `Seduta ${nAll} · Workout ${q.wk}`, sub: reps ? `${reps} ripetizioni` : top ? `Ladder fino a ${top}` : vk ? `${VAR_LAB[vk]} · complex 20'` : '', estMin: estimate(S),
       wkVideo: vidOf(`${b.id}:${q.wk}`, `w:${q.wk}`), phaseVideo: vidOf(`phase:${q.phase}`), blockVideo: vidOf(`block:${b.id}`), sections: S };
   }
-  // durata realistica: riscaldamento 3'20" + ~4' dei 2 set, principale e complementare a tempo, finali stimati, defaticamento ~5'
+  // durata realistica: video guidati con la loro durata, principale e complementare a tempo, finali stimati
   const estimate = (S) => Math.round(S.reduce((a, s) => a + (typeof s.secs === 'number' ? s.secs / 60 : s.minutes || { manual: 4, extended: 6, max: 4, sides: 7, holds: 5, carry: 5 }[s.kind] || 5) + 1, 0));
 
   // ---- dati della persona ---------------------------------------------------------------------------------
@@ -470,7 +453,7 @@ module.exports = function (me, admin, D) {
       demos: DEMO_KEYS.filter((k) => !demoOf(k, lib)) };
   }
   function videoSlots() {
-    const out = [{ key: 'intro', label: 'Introduzione a REBUILD' }, { key: 'test', label: 'Test iniziali' }, { key: 'common:warm', label: 'Riscaldamento (comune)' }, { key: 'warm:live', label: 'Riscaldamento guidato in tempo reale (si segue nel player)' }, { key: 'common:cool', label: 'Defaticamento (comune)' },
+    const out = [{ key: 'intro', label: 'Introduzione a REBUILD' }, { key: 'test', label: 'Test iniziali' }, { key: 'common:warm', label: 'Riscaldamento (comune)' }, { key: 'warm:live', label: 'Riscaldamento guidato in tempo reale (si segue nel player)' }, { key: 'cool:live', label: 'Defaticamento guidato in tempo reale (si segue nel player)' }, { key: 'common:cool', label: 'Defaticamento (comune)' },
       { key: 'w:A', label: 'Workout A (comune)', optional: true }, { key: 'w:B', label: 'Workout B (comune)', optional: true }];
     for (const p of R().phases) {
       out.push({ key: `phase:${p.id}`, label: `${p.title} · introduzione`, draft: p.status !== 'published' });

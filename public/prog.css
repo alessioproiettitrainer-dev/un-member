@@ -1,0 +1,44 @@
+/* PROGRAMMI SINGOLI: stessa base di UN-ACADEMY (acad.css), qui solo le parti del corso */
+.pg-hero { border-radius: 18px; padding: 26px 20px; background: radial-gradient(120% 140% at 85% 0%, #ff7a0050, transparent 55%), linear-gradient(160deg, #1b1b20, #0f0f12); border: 1px solid var(--line); display: grid; gap: 10px; }
+.pg-hero .k { font-size: 12px; font-weight: 800; letter-spacing: .08em; color: var(--acc); text-transform: uppercase; }
+.pg-list { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); }
+.pg-card { display: grid; gap: 8px; align-content: start; }
+.pg-card .tag { justify-self: start; font-size: 11px; font-weight: 800; padding: 3px 9px; border-radius: 99px; background: var(--card2); color: var(--mut); text-transform: uppercase; }
+.pg-card .tag.on { background: var(--acc); color: #111; }
+.vbtn { display: inline-flex; align-items: center; gap: 8px; padding: 10px 14px; border-radius: 10px; background: var(--card2); font-weight: 700; font-size: 14px; text-align: left; }
+.vbtn::before { content: "▶"; color: var(--acc); font-size: 12px; }
+.vbtn.tut::before { content: "🎓"; }
+.vrow { display: flex; gap: 8px; flex-wrap: wrap; }
+details.wk { background: var(--card); border: 1px solid var(--line); border-radius: 14px; }
+details.wk > summary { list-style: none; cursor: pointer; padding: 14px 16px; display: flex; justify-content: space-between; align-items: center; gap: 10px; font-weight: 800; }
+details.wk > summary::-webkit-details-marker { display: none; }
+details.wk > summary::after { content: "⌄"; color: var(--mut); font-size: 20px; line-height: 1; }
+details.wk[open] > summary::after { content: "⌃"; }
+.wk-body { padding: 0 12px 12px; display: grid; gap: 10px; }
+details.ss { background: var(--card2); border-radius: 12px; }
+details.ss > summary { list-style: none; cursor: pointer; padding: 12px 14px; display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; gap: 10px; align-items: center; }
+details.ss > summary::-webkit-details-marker { display: none; }
+.ss .n { width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--line); display: grid; place-items: center; font-size: 12px; font-weight: 800; }
+.ss .n.ok { background: var(--acc); border-color: var(--acc); color: #111; }
+.ss-body { padding: 4px 14px 14px; display: grid; gap: 12px; }
+.sec-t { font-weight: 800; text-transform: uppercase; font-size: 14px; }
+.sec-t small { display: block; text-transform: none; font-weight: 600; color: var(--mut); font-size: 13px; margin-top: 2px; }
+.it { border-left: 3px solid var(--acc); padding: 2px 0 2px 12px; display: grid; gap: 4px; }
+.it b { font-size: 15px; }
+.it .r { color: var(--acc); font-weight: 800; font-size: 14px; }
+.res { display: grid; gap: 8px; border-top: 1px solid var(--line); padding-top: 12px; }
+.chk { display: flex; gap: 10px; align-items: center; font-weight: 700; color: var(--ink); font-size: 15px; }
+.chk input { width: 22px; height: 22px; min-height: 0; accent-color: var(--acc); }
+.consent { display: flex; gap: 12px; align-items: flex-start; background: var(--card2); border-radius: 12px; padding: 12px; font-size: 14px; color: var(--ink); font-weight: 600; cursor: pointer; }
+.consent input { width: 24px; height: 24px; min-height: 0; flex: none; accent-color: var(--acc); margin-top: 1px; }
+.notice { font-size: 12px; color: var(--mut); border: 1px dashed var(--line); border-radius: 12px; padding: 12px; }
+.eqf { display: grid; gap: 10px; }
+.eqf .opts { display: flex; flex-wrap: wrap; gap: 8px; }
+.eqf .opts label { display: flex; align-items: center; gap: 8px; background: var(--card2); padding: 9px 12px; border-radius: 10px; color: var(--ink); font-weight: 600; cursor: pointer; }
+.eqf .opts input { width: 18px; height: 18px; min-height: 0; accent-color: var(--acc); }
+.prog-bar { display: grid; gap: 6px; }
+.vmodal { position: fixed; inset: 0; z-index: 50; background: #000; display: grid; place-items: center; }
+.vmodal video, .vmodal iframe { width: 100%; height: 100%; max-height: 100dvh; border: 0; background: #000; }
+.vmodal .x { position: absolute; top: calc(12px + env(safe-area-inset-top)); right: 12px; width: 44px; height: 44px; border-radius: 50%; background: rgba(0, 0, 0, .6); color: #fff; font-size: 20px; z-index: 2; }
+.vmodal .t { position: absolute; top: calc(18px + env(safe-area-inset-top)); left: 16px; right: 70px; color: #fff; font-weight: 800; text-transform: uppercase; font-size: 14px; z-index: 2; text-shadow: 0 1px 4px #000; }
+.vmodal .wm { position: absolute; bottom: calc(70px + env(safe-area-inset-bottom)); right: 14px; color: #fff6; font-size: 11px; pointer-events: none; z-index: 2; text-shadow: 0 1px 2px #000; }

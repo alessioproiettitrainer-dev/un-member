@@ -123,7 +123,7 @@ const NAV = () => {
   const mod = `Moderazione${S.mod.reports.length ? ` <b class="nbadge">${S.mod.reports.length}</b>` : ''}`;
   if (S.role !== 'owner') return [['', [['users', '👥', 'Membri'], ['moderation', '🛡️', mod]]]];
   return [['Contenuti', [['programs', '🏋️', 'Programmi'], ['exercises', '🎬', 'Esercizi & video'], ['tutorials', '🎓', 'Tutorial'], ['board', '📌', 'Bacheca']]],
-    ['Percorsi', [['rebuild', '🧱', 'REBUILD'], ['academy', '🏛️', 'UN-ACADEMY']]],
+    ['Percorsi', [['rebuild', '🧱', 'REBUILD'], ['academy', '🏛️', 'UN-ACADEMY'], ['shop', '🛒', 'Programmi singoli']]],
     ['Persone', [['users', '👥', 'Membri'], ['coaching', '🤝', 'Coaching'], ['moderation', '🛡️', mod], ['staff', '🧑‍💼', 'Staff']]],
     ['Marketing', [['funnel', '📈', 'Funnel'], ['ig', '📸', 'Instagram'], ['email', '✉️', 'Email']]],
     ['Sistema', [['kalos', '🔗', 'Kalos'], ['settings', '⚙️', 'Impostazioni']]]];
@@ -133,7 +133,7 @@ function render() {
     <aside class="nav"><div class="nbrand">${esc(S.settings.appName || 'Admin')} <em>admin</em></div>
       <div class="ngroups">${NAV().map(([g, list]) => `<div class="ngroup">${g ? `<div class="nlbl">${g}</div>` : ''}${list.map(([k, ic, l]) => `<button data-tab="${k}" class="${S.tab === k ? 'on' : ''}"><span class="nic">${ic}</span>${l}</button>`).join('')}</div>`).join('')}</div>
       <div class="nfoot"><span class="muted small">${esc(S.me)}</span>${S.role === 'owner' ? '<a class="sbtn" href="/" target="_blank">Apri app ↗</a>' : ''}<button class="sbtn" data-act="logout">Esci</button></div></aside>
-    <main class="amain">${({ rebuild: rebuildView, academy: academyView, exercises: exercisesView, tutorials: tutorialsView, board: boardView, users: usersView, funnel: funnelView, ig: igView, coaching: coachingView, kalos: kalosView, email: emailView, moderation: moderationView, staff: staffView, settings: settingsView }[S.tab] || programsView)()}</main>
+    <main class="amain">${({ rebuild: rebuildView, academy: academyView, shop: shopView, exercises: exercisesView, tutorials: tutorialsView, board: boardView, users: usersView, funnel: funnelView, ig: igView, coaching: coachingView, kalos: kalosView, email: emailView, moderation: moderationView, staff: staffView, settings: settingsView }[S.tab] || programsView)()}</main>
   </div>`;
   if (S.tab === 'moderation') loadModPhotos();
 }
@@ -733,6 +733,33 @@ function rebuildView() {
   return `<div class="ptitle"><div class="h1" style="margin:0">REBUILD</div></div>${tabs}${body}`;
 }
 const rbDemoLabel = (k, R) => { const [ex, v, m] = k.split('.'), E = R.ex[ex]; if (ex === 'carry') return `Carry · ${v === 'walk' ? 'camminata' : 'marcia sul posto'} · ${m === 'double' ? '2 kettlebell (farmer)' : '1 kettlebell (suitcase)'}`; if (ex === 'row') return `Rematore (${v === 'double' ? '2 kettlebell' : '1 kettlebell'})`; if (!E) return k; return `${E.name}${v ? ` · ${E.v?.[v] || E.byMode?.[v] || (v === 'double' ? '2 kettlebell' : v === 'single' ? '1 kettlebell' : v)}` : ''}`; };
+// PROGRAMMI SINGOLI (shop.js): prodotti con Payment Link di Stripe, acquirenti, accesso a mano
+function shopView() {
+  const D = S.shop;
+  if (!D) return '<div class="panel muted">Carico i programmi singoli…</div>';
+  const tit = (pid) => D.products.find((p) => p.id === pid)?.title || pid;
+  const inp = (p, k, ph = '') => `<input type="text" data-sh="${p.id}.${k}" value="${esc(p[k] || '')}" placeholder="${esc(ph)}">`;
+  const pend = Object.entries(D.pending).flatMap(([em, l]) => l.map((x) => ({ email: em, ...x })));
+  return `<div class="panel"><div class="ptitle"><div class="h2" style="margin:0">🛒 Programmi singoli</div><span style="flex:1"></span><a class="sbtn" href="${APP}/programmi" target="_blank">Apri la pagina ↗</a></div>
+    <div class="muted small">Si comprano una volta da <b>app.un-member.com/programmi</b> e restano nell'area personale di chi li compra (separata dall'app). Si paga con un Payment Link di Stripe: appena Stripe conferma, l'accesso si attiva da solo e parte l'email.</div>
+    <div class="card small" style="margin-top:10px;${D.webhook ? '' : 'border-color:var(--accent)'}">${D.webhook ? '✅ Collegamento con Stripe attivo' : `⚠️ Collegamento con Stripe da fare: in Stripe → Sviluppatori → Webhook aggiungi l'indirizzo <code>${esc(D.webhookUrl)}</code> con l'evento <code>checkout.session.completed</code>, poi la chiave di firma (whsec_…) va su Render come STRIPE_WEBHOOK_SECRET.`}</div>
+    ${D.products.map((p) => `<div class="card" style="margin-top:14px"><div class="ptitle"><div class="h2" style="margin:0">${esc(p.title)}</div><span class="pill ${p.status === 'published' ? 'ok' : ''}">${p.status === 'published' ? 'In vendita' : 'Bozza'}</span></div>
+      <div class="grid2"><div class="f"><label>Titolo</label>${inp(p, 'title')}</div><div class="f"><label>Sottotitolo</label>${inp(p, 'sub')}</div>
+        <div class="f"><label>Prezzo (€, solo da mostrare: quello vero è nel link di Stripe)</label>${inp(p, 'price', 'es. 59')}</div>
+        <div class="f"><label>Payment Link di Stripe</label>${inp(p, 'link', 'https://buy.stripe.com/…')}</div>
+        <div class="f"><label>ID del Payment Link (plink_…, facoltativo)</label>${inp(p, 'linkId', 'plink_…')}</div>
+        <div class="f"><label>Video di presentazione (facoltativo)</label>${inp(p, 'video', 'link YouTube o mp4')}</div></div>
+      <div class="f"><label>Descrizione</label><textarea data-sh="${p.id}.desc" rows="5">${esc(p.desc || '')}</textarea></div>
+      <label class="chk"><input type="checkbox" data-sh="${p.id}.status" ${p.status === 'published' ? 'checked' : ''}> In vendita (prima lo vedi solo tu)</label>
+      <div class="row" style="margin-top:10px"><button class="btn primary" data-act="sh-save" data-id="${p.id}">Salva</button></div></div>`).join('')}
+    <div class="card" style="margin-top:14px"><div class="h2" style="margin:0 0 8px">Dai un programma a mano</div><div class="muted small">Per chi ha pagato in un altro modo o per un regalo. Se non ha l'account lo crea con questa email.</div>
+      <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:8px"><input id="shem" type="email" placeholder="email" style="flex:1;min-width:200px"><select id="shpid">${D.products.map((p) => `<option value="${p.id}">${esc(p.title)}</option>`).join('')}</select><button class="btn primary" data-act="sh-grant">Dai accesso</button></div></div>
+    <div class="card" style="margin-top:14px"><div class="h2" style="margin:0 0 8px">Chi li ha comprati (${D.buyers.length + pend.length})</div>
+      ${D.buyers.map((b) => Object.entries(b.owned).map(([pid, o]) => `<div class="row small" style="gap:8px;padding:6px 0;border-bottom:1px solid var(--line)"><span style="flex:1"><b>${esc(b.name)}</b> · ${esc(b.email)}<br><span class="muted">${esc(tit(pid))} · dal ${esc(o.at)} · ${esc(o.src)} · ${b.done[pid] || 0} sedute fatte</span></span><button class="sbtn" data-act="sh-revoke" data-email="${esc(b.email)}" data-pid="${pid}">Togli</button></div>`).join('')).join('')}
+      ${pend.map((x) => `<div class="row small" style="gap:8px;padding:6px 0;border-bottom:1px solid var(--line)"><span style="flex:1">${esc(x.email)}<br><span class="muted">${esc(tit(x.pid))} · pagato il ${esc(x.at)} · non ha ancora creato la password</span></span><button class="sbtn" data-act="sh-revoke" data-email="${esc(x.email)}" data-pid="${x.pid}">Togli</button></div>`).join('')}
+      ${D.buyers.length + pend.length ? '' : '<div class="muted small">Ancora nessuno.</div>'}</div>
+    <div class="muted small" style="margin-top:10px">Casella obbligatoria prima di pagare: «${esc(D.consent)}» (salvata con data e ora). Avviso: «${esc(D.notice)}»</div></div>`;
+}
 function academyView() {
   const A = S.acad;
   if (!A) return '<div class="panel muted">Carico l\'Academy…</div>';
@@ -1262,6 +1289,7 @@ root.addEventListener('click', async (e) => {
       if (S.tab === 'funnel') { S.funnel = null; render(); [S.funnel, S.conv, S.leads] = await Promise.all([call('GET', '/api/admin/funnel'), call('GET', `/api/admin/conversions?days=${S.convDays || 30}`).catch(() => null), call('GET', '/api/admin/leads').catch(() => null)]); }
       if (S.tab === 'academy') { S.acad = null; render(); S.acad = await call('GET', '/api/admin/academy'); }
       if (S.tab === 'rebuild') { S.rb = null; render(); S.rb = await call('GET', '/api/admin/rebuild'); }
+      if (S.tab === 'shop') { S.shop = null; render(); S.shop = await call('GET', '/api/admin/shop'); }
       if (S.tab === 'ig') { S.ig = null; render(); S.ig = await call('GET', '/api/admin/igbot'); }
       if (S.tab === 'coaching') { S.coaching = null; render(); [S.coaching, S.apps] = await Promise.all([call('GET', '/api/admin/coaching'), call('GET', '/api/admin/applications').catch(() => null)]); }
       if (S.tab === 'kalos') { S.kalos = null; render(); S.kalos = await call('GET', '/api/admin/kalos'); }
@@ -1331,6 +1359,19 @@ root.addEventListener('click', async (e) => {
         const b = S.rb.phases[pi].blocks[bi]; if (!b.empty && !confirm('Sostituire gli allenamenti di questo blocco?')) break;
         Object.assign(b, { scheme: JSON.parse(JSON.stringify(from.scheme)), w: JSON.parse(JSON.stringify(from.w)), weeks: from.weeks, empty: false, status: 'draft' }); S.rbDirty = true; toast('Copiato: ora modifica i numeri e salva'); break; }
       case 'ac-save': { const r = await call('PUT', '/api/admin/academy', { courses: S.acad.courses, lives: S.acad.lives, plans: S.acad.plans }); S.acad.courses = r.courses; S.acad.lives = r.lives; S.acDirty = false; toast('Salvato'); break; }
+      case 'sh-save': {
+        const id = t.dataset.id, v = (k) => document.querySelector(`[data-sh="${id}.${k}"]`);
+        const body = Object.fromEntries(['title', 'sub', 'price', 'link', 'linkId', 'video', 'desc'].map((k) => [k, v(k).value.trim()]));
+        body.status = v('status').checked ? 'published' : 'draft';
+        if (body.status === 'published' && !body.link) return toast('Per metterlo in vendita serve il Payment Link di Stripe', true);
+        await call('PUT', `/api/admin/shop/products/${id}`, body); S.shop = await call('GET', '/api/admin/shop'); toast('Salvato'); break;
+      }
+      case 'sh-grant': {
+        const email = document.getElementById('shem').value.trim(), pid = document.getElementById('shpid').value; if (!email) return toast('Scrivi l\'email', true);
+        if (!confirm(`Dare ${S.shop.products.find((p) => p.id === pid).title} a ${email}? Gli arriva l'email per entrare.`)) return;
+        await call('POST', '/api/admin/shop/grant', { email, pid }); toast('Fatto: email mandata'); S.shop = await call('GET', '/api/admin/shop'); break;
+      }
+      case 'sh-revoke': if (!confirm(`Togliere ${t.dataset.pid} a ${t.dataset.email}?`)) return; await call('POST', '/api/admin/shop/revoke', { email: t.dataset.email, pid: t.dataset.pid }); S.shop = await call('GET', '/api/admin/shop'); break;
       case 'ac-grant': {
         const email = document.getElementById('acem').value.trim(); if (!email) return toast('Scrivi l\'email', true);
         const r = await call('POST', '/api/admin/academy/access', { email, plan: document.getElementById('acplan').value, months: Number(document.getElementById('acmonths').value) });

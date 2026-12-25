@@ -123,6 +123,9 @@ const DEFAULT_NUTRITION = { kcal: '', p: 30, c: 40, f: 30, by: 'user', note: '' 
 const app = express();
 // risposte automatiche su Instagram (webhook prima di express.json: serve il corpo grezzo per la firma di Meta)
 const ig = require('./igbot')(app, { getDb: () => db, save: () => save(), bump: (...a) => bump(...a), appUrl: process.env.APP_URL || process.env.PUBLIC_URL || 'https://app.un-member.com', adminKey: ADMIN_KEY });
+// programmi singoli: webhook di Stripe col corpo grezzo (la firma si controlla su quello). Il gestore è in shop.js
+let SHOP = null;
+app.post('/api/shop/stripe', express.raw({ type: '*/*', limit: '1mb' }), (req, res) => (SHOP ? SHOP.webhook(req, res) : res.status(503).end()));
 app.use(express.json({ limit: '2mb' }));
 // video e miniature chiesti dal vecchio indirizzo (app degli store, icone salvate prima del dominio): li mandiamo su
 // app.un-member.com, dove Cloudflare ne tiene una copia → molto meno traffico pagato su Render (0,15 $/GB)
@@ -2003,7 +2006,7 @@ function fuInfo(u) {
 function followupDue() {
   const t = today(), coach = coachUser();
   return db.users.filter((u) => {
-    if (u.id === coach?.id || isClient(u) || u.academyOnly || u.community?.banned || isUnsub(u.email) || inTrial(u)) return false;
+    if (u.id === coach?.id || isClient(u) || u.academyOnly || u.shopOnly || u.community?.banned || isUnsub(u.email) || inTrial(u)) return false;
     const seen = (u.lastSeen || u.joined || t).slice(0, 10), f = u.followup || {};
     if (daysBetween(seen, t) <= 3 || contactedToday(u)) return false;
     if (funnelUser(u) && funnel.inFunnel(u, t)) return false; // durante il funnel della prova niente "Ci manchi"
@@ -2057,7 +2060,7 @@ function coachTick() {
   if (n.hour < 8 || n.hour >= 21) return;
   let changed = false;
   for (const u of db.users) {
-    if (u.id === coach.id || isClient(u) || u.academyOnly || !u.joined || u.joined < db.coachMsgsFrom || u.community?.banned) continue; // coaching: niente messaggi automatici (parlano della community)
+    if (u.id === coach.id || isClient(u) || u.academyOnly || u.shopOnly || !u.joined || u.joined < db.coachMsgsFrom || u.community?.banned) continue; // coaching: niente messaggi automatici (parlano della community)
     const day = Math.round((Date.parse(n.date) - Date.parse(u.joined)) / 864e5), sent = (u.coachMsgs ||= {});
     for (const st of COACH_STAGES) {
       if (sent[st.key] || day < st.from) continue;
@@ -2408,6 +2411,8 @@ app.get('/api/clips.zip', async (req, res) => {
 // REBUILD: percorso a fasi con cicli personali, test e checkpoint (rebuild.js)
 const REBUILD = require('./rebuild')(me, admin, { getDb: () => db, save: () => save(), newId, canUse, isClient, isStaff: (u) => !!u && (isCoach(u) || crypto.createHash('sha256').update(String(u.email || '').toLowerCase()).digest('hex') === OWNER_HASH) });
 require('./academy')(app, admin, { getDb: () => db, save: () => save(), newId, currentUser, isCoach, isOwner: (u) => crypto.createHash('sha256').update(String(u.email || '').toLowerCase()).digest('hex') === OWNER_HASH, today, hashPassword, startSession });
+// PROGRAMMI SINGOLI (shop.js): programmi comprati una volta (REBUILD Fase 1/2), area personale su /programmi
+SHOP = require('./shop')(app, admin, { getDb: () => db, save: () => save(), newId, currentUser, isCoach, isOwner: (u) => crypto.createHash('sha256').update(String(u.email || '').toLowerCase()).digest('hex') === OWNER_HASH, today, hashPassword, startSession, rebuild: REBUILD, mail: (m) => mailer.send(m), appUrl: process.env.APP_URL || process.env.PUBLIC_URL || 'https://app.un-member.com' });
 app.use('/api/admin', admin);
 // il pannello vero sta su www.un-member.com/admin (sito della landing); in locale resta qui
 app.get(['/admin', '/admin.html'], (req, res) => (/un-member\.(com|onrender\.com)$/i.test(req.hostname) ? res.redirect(302, 'https://www.un-member.com/admin') : res.sendFile(path.join(__dirname, 'public', 'admin.html'))));

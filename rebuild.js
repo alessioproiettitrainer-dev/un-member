@@ -31,7 +31,7 @@ const EX = {
     rings: { name: 'Australian pull-up con anelli o TRX', need: (e) => e.rings },
     row: { name: 'Rematore con kettlebell (al posto delle australian)', need: () => true, load: 'kb', side: 'single', row: true } } },
   curl: { name: 'Curl con kettlebell', load: 'kb1', how: 'Gomiti fermi vicino al corpo, sali e scendi controllato.', v: {
-    one: { name: 'Curl a una mano', need: () => true, side: 'always' }, two: { name: 'Curl a due mani con una kettlebell', need: () => true } } },
+    two: { name: 'Curl a due mani con una kettlebell', need: () => true } } }, // il curl a una mano tolto il 26/12: si fa solo lo standing curl classico
   clean: { name: 'Clean', load: 'kb', side: 'single', how: 'Dalla posizione di partenza alla kettlebell in rack, avambraccio verticale.' },
   press: { name: 'Strict press', load: 'kb', side: 'single', how: 'Dal rack sopra la testa senza spinta delle gambe.' },
   fsquat: { name: 'Front squat', load: 'kb', how: 'Petto alto, scendi controllato.', byMode: { double: 'Front squat con due kettlebell', single: 'Goblet squat' } },
@@ -78,7 +78,7 @@ const DEMO_DEFAULT = {
 // tutte le demo che il programma può chiedere (per il pannello: cosa manca)
 const DEMO_KEYS = ['cp.double', 'cp.single', 'pull.free', 'pull.band', 'pull.weighted', 'row.single', 'row.double', 'squat.double', 'squat.single', 'swing2h', 'swing1', 'snatch',
   'dips.par', 'dips.parband', 'dips.chairs', 'dips.pushalt', 'push.standard', 'push.knee', 'push.incline', 'aus.lowbar', 'aus.rings',
-  'curl.one', 'curl.two', 'clean.double', 'clean.single', 'press.double', 'press.single', 'fsquat.double', 'fsquat.single', 'rack.single', 'renegade.renegade', 'blunge.double', 'blunge.single',
+  'curl.two', 'clean.double', 'clean.single', 'press.double', 'press.single', 'fsquat.double', 'fsquat.single', 'rack.single', 'renegade.renegade', 'blunge.double', 'blunge.single',
   'deep.supports', 'deep.standard', 'deep.knee', 'legraise.bar', 'legraise.floor', 'windmill.kb', 'windmill.bw',
   ...['krow', 'rfsq', 'kclean', 'kpress', 'ppress', 'kswing', 'ksnatch', 'hpull', 'klunge'].flatMap((k) => [`${k}.double`, `${k}.single`]), 'carry.walk.double', 'carry.walk.single', 'carry.march.double', 'carry.march.single'];
 

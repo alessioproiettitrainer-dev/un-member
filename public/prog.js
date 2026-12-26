@@ -40,7 +40,7 @@ const bindVideos = () => document.querySelectorAll('[data-v]').forEach((b) => (b
 // ---- catalogo e "i tuoi programmi" ------------------------------------------------------------------------------------
 function homeView() {
   const mine = S.products.filter((p) => p.owned), other = S.products.filter((p) => !p.owned);
-  const card = (p) => `<a class="card pg-card" href="#/p/${esc(p.id)}">${p.owned ? '<span class="tag on">Tuo</span>' : p.draft ? '<span class="tag">Bozza: lo vedi solo tu</span>' : ''}
+  const card = (p) => `<a class="card pg-card" href="#/p/${esc(p.id)}">${p.owned ? '<span class="tag on">Tuo</span>' : p.soon ? '<span class="tag">Coming soon</span>' : p.draft ? '<span class="tag">Bozza: lo vedi solo tu</span>' : ''}
     <h3>${esc(p.title)}</h3><div class="sm mut">${esc(p.sub)}</div>${!p.owned && p.price ? `<div class="price" style="font-size:28px">${p.was ? `<s class="was">${esc(p.was)} €</s> ` : ''}${esc(p.price)} €</div>` : ''}
     <span class="lnk">${p.owned ? 'Apri il programma →' : 'Scopri di più →'}</span></a>`;
   $.innerHTML = shell(`<div class="pg-hero"><div class="k">The Unconventional Coach</div><h1>${S.me ? `Ciao ${esc(S.me.name.split(' ')[0])}` : 'I programmi di Alessio'}</h1>
@@ -69,7 +69,7 @@ function salesView(p) {
       ${p.buyable ? `<label class="consent"><input type="checkbox" id="ok"> <span>${esc(S.consent)}</span></label>
         <button class="btn" id="buy" disabled>Acquista${p.price ? ` · ${esc(p.price)} €` : ''}</button>
         <div class="sm mut">Paghi in modo sicuro con Stripe. Subito dopo ti arriva l'email per entrare.</div>`
-      : `<div class="mut">${p.draft ? 'Bozza: non è ancora in vendita (manca il link di pagamento o non è pubblicato).' : 'In arrivo a breve.'}</div>`}
+      : `<div class="mut">${p.soon ? '<b>Coming soon</b> · in arrivo a breve.' : p.draft ? 'Bozza: non è ancora in vendita (manca il link di pagamento o non è pubblicato).' : 'In arrivo a breve.'}</div>`}
       <div class="notice">${esc(S.notice)}</div>
       ${S.me ? '' : '<div class="sm mut">Hai già comprato? <a class="lnk" href="#/entra">Entra</a></div>'}</div>`);
   bindVideos();

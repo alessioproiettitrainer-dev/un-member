@@ -25,7 +25,7 @@ module.exports = function shop(app, admin, { getDb, save, newId, currentUser, is
   };
   const staff = (u) => !!u && (isCoach(u) || isOwner(u));
   const prodOf = (id) => S().products.find((p) => p.id === id);
-  const visible = (p, u) => p && (p.status === 'published' || staff(u));
+  const visible = (p, u) => p && (p.status === 'published' || p.status === 'soon' || staff(u)); // soon = si vede ma non si compra
   const owns = (u, pid) => !!u && (staff(u) || !!u.shop?.owned?.[pid]);
   // chi ha pagato prima di avere l'account riceve il programma quando entra o si registra con quella email
   const applyPending = (u) => {
@@ -37,7 +37,7 @@ module.exports = function shop(app, admin, { getDb, save, newId, currentUser, is
   };
   const user = (req) => { const u = currentUser(req); if (u) applyPending(u); return u; };
   const pubProd = (p, u) => ({ id: p.id, title: p.title, sub: p.sub || '', desc: p.desc || '', price: p.price || '', was: p.was || '', cover: p.cover || '', video: p.video || '',
-    buyable: p.status === 'published' && !!p.link, draft: p.status !== 'published', owned: owns(u, p.id) });
+    buyable: p.status === 'published' && !!p.link, draft: p.status === 'draft' || !p.status, soon: p.status === 'soon', owned: owns(u, p.id) });
   const meOf = (u) => u && { id: u.id, name: u.name, email: u.email, coach: staff(u), since: u.shop?.since || '' };
 
   // ---- accesso all'acquisto: email al cliente e avviso ad Alessio ----------------------------------------------------
@@ -167,7 +167,7 @@ module.exports = function shop(app, admin, { getDb, save, newId, currentUser, is
     if (b.desc !== undefined) p.desc = clip(b.desc, 4000);
     if (b.link !== undefined) { const l = clip(b.link, 300); if (l && !/^https:\/\/(buy\.stripe\.com|checkout\.stripe\.com)\//.test(l)) return res.status(400).json({ error: 'Il link deve essere un Payment Link di Stripe (https://buy.stripe.com/…)' }); p.link = l; }
     if (b.linkId !== undefined) p.linkId = clip(b.linkId, 80);
-    if (b.status !== undefined) p.status = b.status === 'published' ? 'published' : 'draft';
+    if (b.status !== undefined) p.status = ['published', 'soon'].includes(b.status) ? b.status : 'draft';
     save(); res.json(p);
   });
   admin.post('/shop/grant', async (req, res) => {

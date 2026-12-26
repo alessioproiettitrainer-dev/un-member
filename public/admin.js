@@ -743,7 +743,7 @@ function shopView() {
   return `<div class="panel"><div class="ptitle"><div class="h2" style="margin:0">🛒 Programmi singoli</div><span style="flex:1"></span><a class="sbtn" href="${APP}/programmi" target="_blank">Apri la pagina ↗</a></div>
     <div class="muted small">Si comprano una volta da <b>app.un-member.com/programmi</b> e restano nell'area personale di chi li compra (separata dall'app). Si paga con un Payment Link di Stripe: appena Stripe conferma, l'accesso si attiva da solo e parte l'email.</div>
     <div class="card small" style="margin-top:10px;${D.webhook ? '' : 'border-color:var(--accent)'}">${D.webhook ? '✅ Collegamento con Stripe attivo' : `⚠️ Collegamento con Stripe da fare: in Stripe → Sviluppatori → Webhook aggiungi l'indirizzo <code>${esc(D.webhookUrl)}</code> con l'evento <code>checkout.session.completed</code>, poi la chiave di firma (whsec_…) va su Render come STRIPE_WEBHOOK_SECRET.`}</div>
-    ${D.products.map((p) => `<div class="card" style="margin-top:14px"><div class="ptitle"><div class="h2" style="margin:0">${esc(p.title)}</div><span class="pill ${p.status === 'published' ? 'ok' : ''}">${p.status === 'published' ? 'In vendita' : 'Bozza'}</span></div>
+    ${D.products.map((p) => `<div class="card" style="margin-top:14px"><div class="ptitle"><div class="h2" style="margin:0">${esc(p.title)}</div><span class="pill ${p.status === 'published' ? 'ok' : ''}">${p.status === 'published' ? 'In vendita' : p.status === 'soon' ? 'Coming soon' : 'Bozza'}</span></div>
       <div class="grid2"><div class="f"><label>Titolo</label>${inp(p, 'title')}</div><div class="f"><label>Sottotitolo</label>${inp(p, 'sub')}</div>
         <div class="f"><label>Prezzo (€, solo da mostrare: quello vero è nel link di Stripe)</label>${inp(p, 'price', 'es. 50')}</div>
         <div class="f"><label>Prezzo pieno barrato (facoltativo, per gli sconti)</label>${inp(p, 'was', 'es. 80')}</div>
@@ -751,7 +751,7 @@ function shopView() {
         <div class="f"><label>ID del Payment Link (plink_…, facoltativo)</label>${inp(p, 'linkId', 'plink_…')}</div>
         <div class="f"><label>Video di presentazione (facoltativo)</label>${inp(p, 'video', 'link YouTube o mp4')}</div></div>
       <div class="f"><label>Descrizione</label><textarea data-sh="${p.id}.desc" rows="5">${esc(p.desc || '')}</textarea></div>
-      <label class="chk"><input type="checkbox" data-sh="${p.id}.status" ${p.status === 'published' ? 'checked' : ''}> In vendita (prima lo vedi solo tu)</label>
+      <div class="f"><label>Stato</label><select data-sh="${p.id}.status"><option value="draft" ${!p.status || p.status === 'draft' ? 'selected' : ''}>Bozza (lo vedi solo tu)</option><option value="soon" ${p.status === 'soon' ? 'selected' : ''}>Coming soon (si vede, non si compra)</option><option value="published" ${p.status === 'published' ? 'selected' : ''}>In vendita</option></select></div>
       <div class="row" style="margin-top:10px"><button class="btn primary" data-act="sh-save" data-id="${p.id}">Salva</button></div></div>`).join('')}
     <div class="card" style="margin-top:14px"><div class="h2" style="margin:0 0 8px">Dai un programma a mano</div><div class="muted small">Per chi ha pagato in un altro modo o per un regalo. Se non ha l'account lo crea con questa email.</div>
       <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:8px"><input id="shem" type="email" placeholder="email" style="flex:1;min-width:200px"><select id="shpid">${D.products.map((p) => `<option value="${p.id}">${esc(p.title)}</option>`).join('')}</select><button class="btn primary" data-act="sh-grant">Dai accesso</button></div></div>
@@ -1422,7 +1422,7 @@ root.addEventListener('click', async (e) => {
       case 'sh-save': {
         const id = t.dataset.id, v = (k) => document.querySelector(`[data-sh="${id}.${k}"]`);
         const body = Object.fromEntries(['title', 'sub', 'price', 'was', 'link', 'linkId', 'video', 'desc'].map((k) => [k, v(k).value.trim()]));
-        body.status = v('status').checked ? 'published' : 'draft';
+        body.status = v('status').value;
         if (body.status === 'published' && !body.link) return toast('Per metterlo in vendita serve il Payment Link di Stripe', true);
         await call('PUT', `/api/admin/shop/products/${id}`, body); S.shop = await call('GET', '/api/admin/shop'); toast('Salvato'); break;
       }

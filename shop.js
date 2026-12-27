@@ -19,7 +19,7 @@ const DEFAULTS = [
 module.exports = function shop(app, admin, { getDb, save, newId, currentUser, isCoach, isOwner, today, hashPassword, startSession, rebuild, mail, appUrl }) {
   const S = () => {
     const db = getDb(), s = (db.shop ||= {});
-    s.products ||= []; s.pending ||= {}; s.intents ||= {}; s.orders ||= [];
+    s.products ||= []; s.pending ||= {}; s.intents ||= {}; s.orders ||= []; s.notify ||= {};
     for (const d of DEFAULTS) if (!s.products.some((p) => p.id === d.id)) s.products.push({ ...d, price: '', link: '', status: 'draft' });
     return s;
   };
@@ -88,6 +88,16 @@ module.exports = function shop(app, admin, { getDb, save, newId, currentUser, is
   app.get('/api/shop/me', (req, res) => {
     const u = user(req), list = S().products.filter((p) => visible(p, u)).sort((a, b) => (a.order || 0) - (b.order || 0));
     res.json({ me: meOf(u), products: list.map((p) => pubProd(p, u)), notice: NOTICE, consent: CONSENT });
+  });
+  // "Avvisami quando esce" per i programmi in Coming soon: solo l'email, una volta per programma
+  app.post('/api/shop/notify/:id', (req, res) => {
+    const s = S(), p = prodOf(req.params.id), em = clip(req.body?.email, 120).toLowerCase();
+    if (!p || p.status !== 'soon') return res.status(404).json({ error: 'Programma non trovato' });
+    if (!/^\S+@\S+\.\S+$/.test(em)) return res.status(400).json({ error: 'Scrivi un\'email valida' });
+    const l = (s.notify[p.id] ||= []);
+    if (l.length >= 5000) return res.status(429).json({ error: 'Riprova più tardi' });
+    if (!l.some((x) => x.email === em)) { l.push({ email: em, at: new Date().toISOString() }); save(); }
+    res.json({ ok: true });
   });
   app.post('/api/shop/register', (req, res) => {
     const db = getDb(), s = S(), b = req.body || {}, em = clip(b.email, 120).toLowerCase();
@@ -158,7 +168,7 @@ module.exports = function shop(app, admin, { getDb, save, newId, currentUser, is
     const db = getDb(), s = S();
     const buyers = db.users.filter((u) => u.shop?.owned && Object.keys(u.shop.owned).length).map((u) => ({ id: u.id, name: u.name, email: u.email, owned: u.shop.owned, shopOnly: !!u.shopOnly,
       done: Object.fromEntries(Object.entries(u.shop.results || {}).map(([pid, r]) => [pid, Object.values(r).filter((x) => x.done).length])) }));
-    res.json({ products: s.products, pending: s.pending, orders: s.orders.slice(-200).reverse(), buyers, webhook: !!process.env.STRIPE_WEBHOOK_SECRET, webhookUrl: `${appUrl}/api/shop/stripe`, notice: NOTICE, consent: CONSENT });
+    res.json({ products: s.products, notify: s.notify, pending: s.pending, orders: s.orders.slice(-200).reverse(), buyers, webhook: !!process.env.STRIPE_WEBHOOK_SECRET, webhookUrl: `${appUrl}/api/shop/stripe`, notice: NOTICE, consent: CONSENT });
   });
   admin.put('/shop/products/:id', (req, res) => {
     const p = prodOf(req.params.id), b = req.body || {};

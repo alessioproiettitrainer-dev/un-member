@@ -69,12 +69,22 @@ function salesView(p) {
       ${p.buyable ? `<label class="consent"><input type="checkbox" id="ok"> <span>${esc(S.consent)}</span></label>
         <button class="btn" id="buy" disabled>Acquista${p.price ? ` · ${esc(p.price)} €` : ''}</button>
         <div class="sm mut">Paghi in modo sicuro con Stripe. Subito dopo ti arriva l'email per entrare.</div>`
-      : `<div class="mut">${p.soon ? '<b>Coming soon</b> · in arrivo a breve.' : p.draft ? 'Bozza: non è ancora in vendita (manca il link di pagamento o non è pubblicato).' : 'In arrivo a breve.'}</div>`}
+      : p.soon ? `<div class="mut"><b>Coming soon</b> · in arrivo a breve. Lasciami la tua email e ti avviso io appena esce.</div>
+        <input type="email" id="nem" placeholder="La tua email" style="margin-top:10px" value="${esc(S.me?.email || '')}"><button class="btn" id="notify" style="margin-top:10px">Avvisami quando esce</button>
+        <div class="sm mut">Ti scrivo solo per dirti che è uscito.</div>`
+      : `<div class="mut">${p.draft ? 'Bozza: non è ancora in vendita (manca il link di pagamento o non è pubblicato).' : 'In arrivo a breve.'}</div>`}
       <div class="notice">${esc(S.notice)}</div>
       ${S.me ? '' : '<div class="sm mut">Hai già comprato? <a class="lnk" href="#/entra">Entra</a></div>'}</div>`);
   bindVideos();
   const ok = document.getElementById('ok'), buy = document.getElementById('buy');
   if (ok) ok.onchange = () => (buy.disabled = !ok.checked);
+  const nb = document.getElementById('notify');
+  if (nb) nb.onclick = async () => {
+    const em = document.getElementById('nem').value.trim(); if (!/^\S+@\S+\.\S+$/.test(em)) return toast('Scrivi un\'email valida', true);
+    nb.disabled = true;
+    try { await api('POST', `/api/shop/notify/${encodeURIComponent(p.id)}`, { email: em }); nb.textContent = '✓ Ti avviso appena esce'; toast('Fatto! Ti scrivo appena esce'); }
+    catch (e) { nb.disabled = false; toast(e.message, true); }
+  };
   if (buy) buy.onclick = async () => {
     if (!ok.checked) return toast('Per comprare devi spuntare la casella', true);
     buy.disabled = true;

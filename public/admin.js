@@ -753,6 +753,9 @@ function shopView() {
       <div class="f"><label>Descrizione</label><textarea data-sh="${p.id}.desc" rows="5">${esc(p.desc || '')}</textarea></div>
       <div class="f"><label>Stato</label><select data-sh="${p.id}.status"><option value="draft" ${!p.status || p.status === 'draft' ? 'selected' : ''}>Bozza (lo vedi solo tu)</option><option value="soon" ${p.status === 'soon' ? 'selected' : ''}>Coming soon (si vede, non si compra)</option><option value="published" ${p.status === 'published' ? 'selected' : ''}>In vendita</option></select></div>
       <div class="row" style="margin-top:10px"><button class="btn primary" data-act="sh-save" data-id="${p.id}">Salva</button></div></div>`).join('')}
+    ${D.products.filter((p) => (D.notify?.[p.id] || []).length).map((p) => `<div class="card" style="margin-top:14px"><div class="h2" style="margin:0 0 8px">📩 Da avvisare quando esce ${esc(p.title)} (${D.notify[p.id].length})</div>
+      <div class="muted small">Hanno lasciato l'email nella pagina Coming soon. Copiale e mandagli il link il giorno del lancio.</div>
+      <textarea readonly rows="3" style="width:100%;margin-top:8px">${esc(D.notify[p.id].map((x) => x.email).join(', '))}</textarea></div>`).join('')}
     <div class="card" style="margin-top:14px"><div class="h2" style="margin:0 0 8px">Dai un programma a mano</div><div class="muted small">Per chi ha pagato in un altro modo o per un regalo. Se non ha l'account lo crea con questa email.</div>
       <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:8px"><input id="shem" type="email" placeholder="email" style="flex:1;min-width:200px"><select id="shpid">${D.products.map((p) => `<option value="${p.id}">${esc(p.title)}</option>`).join('')}</select><button class="btn primary" data-act="sh-grant">Dai accesso</button></div></div>
     <div class="card" style="margin-top:14px"><div class="h2" style="margin:0 0 8px">Chi li ha comprati (${D.buyers.length + pend.length})</div>

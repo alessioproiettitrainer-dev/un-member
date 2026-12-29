@@ -763,6 +763,7 @@ function shopView() {
       ${pend.map((x) => `<div class="row small" style="gap:8px;padding:6px 0;border-bottom:1px solid var(--line)"><span style="flex:1">${esc(x.email)}<br><span class="muted">${esc(tit(x.pid))} · pagato il ${esc(x.at)} · non ha ancora creato la password</span></span><button class="sbtn" data-act="sh-revoke" data-email="${esc(x.email)}" data-pid="${x.pid}">Togli</button></div>`).join('')}
       ${D.buyers.length + pend.length ? '' : '<div class="muted small">Ancora nessuno.</div>'}</div>
     <div class="muted small" style="margin-top:10px">Casella obbligatoria prima di pagare: «${esc(D.consent)}» (salvata con data e ora). Avviso: «${esc(D.notice)}»</div></div>`;
+}
 // KETTLEBELL FOUNDATIONS (foundations.js): nome, pubblicazione, demo da confermare, spiegazioni, riscaldamento/defaticamento, extra
 function kbfView() {
   const K = S.kbf;
@@ -1292,11 +1293,9 @@ root.addEventListener('change', async (e) => {
   if (!t.dataset.upload || !t.files[0]) return;
   const bar = document.getElementById('upbar');
   try {
-    const welcome = t.dataset.upload === 'welcome' || t.dataset.upload.startsWith('rbv:'); // le spiegazioni di REBUILD hanno la voce
+    const welcome = t.dataset.upload === 'welcome' || t.dataset.upload.startsWith('rbv:') || t.dataset.upload.startsWith('kbv:'); // le spiegazioni di REBUILD e KB FOUNDATIONS hanno la voce
     const url = await uploadFile(t.files[0], (f) => { const b = welcome ? document.getElementById('wbar') : bar; if (b) b.style.width = `${f * 100}%`; },
       t.dataset.upload.startsWith('rbv:') ? '?audio=1&raw=1' : welcome ? '?audio=1' : ''); // REBUILD resta in Full HD com'è (sotto i 15 MB; oltre, il server lo porta a 720p)
-    const welcome = t.dataset.upload === 'welcome' || t.dataset.upload.startsWith('rbv:') || t.dataset.upload.startsWith('kbv:'); // le spiegazioni di REBUILD hanno la voce
-    const url = await uploadFile(t.files[0], (f) => { const b = welcome ? document.getElementById('wbar') : bar; if (b) b.style.width = `${f * 100}%`; }, welcome ? '?audio=1' : '');
     if (t.dataset.upload === 'ex-video' || t.dataset.upload === 'ex-videobox') {
       const ex = S.exercises.find((x) => x.id === S.exId);
       ex[t.dataset.upload === 'ex-video' ? 'video' : 'videoBox'] = url.url || url;

@@ -37,3 +37,16 @@ function pack(items, s) {
 export const qty = (i) => (i.u ? `${i.g / i.u} ${i.g / i.u === 1 ? i.un[0] : i.un[1]} <span class="muted">(${i.g} g)</span>` : `${i.g} g`);
 // macro del singolo pasto: la sua quota delle calorie del giorno, divisa con le percentuali dei macro
 export const mealTarget = (tg, meal, plan) => { const q = mealShare(plan, meal); return tg ? { kcal: Math.round(tg.kcal * q), p: tg.p * q, c: tg.c * q, f: tg.f * q } : null; };
+// macro del pasto contando quello che hai già segnato oggi nel diario: quello che manca alla giornata
+// si divide tra i pasti che restano (questo compreso), con gli stessi pesi; se hai già sforato resta la quota normale
+export const mealTargetLeft = (tg, meal, plan, eaten) => {
+  const base = mealTarget(tg, meal, plan); if (!tg || !eaten?.length) return { t: base, left: null };
+  const pl = { ...DEF_PLAN, ...plan }, done = new Set(eaten.map((f) => f.meal));
+  const snLeft = Math.max(0, (pl.Spuntino || 0) - (done.has('Spuntino') ? 1 : 0)); // spuntini che restano
+  const rest = Object.keys(W).map((k) => [k, k === 'Spuntino' ? (meal === k ? Math.max(1, snLeft) : snLeft) : k === meal ? 1 : !done.has(k) && pl[k] ? 1 : 0]);
+  const tot = rest.reduce((a, [k, n]) => a + W[k] * n, 0), q = W[meal] / tot;
+  const sum = (key) => eaten.reduce((a, f) => a + (Number(f[key]) || 0), 0);
+  const left = { kcal: tg.kcal - sum('kcal'), p: tg.p - sum('protein'), c: tg.c - sum('carbs'), f: tg.f - sum('fat') };
+  if (left.kcal < 150) return { t: base, left, over: true }; // calorie della giornata già finite: non si azzera il pasto
+  return { t: { kcal: Math.round(left.kcal * q), p: Math.max(5, left.p) * q, c: Math.max(5, left.c) * q, f: Math.max(3, left.f) * q }, left, q, last: q > 0.99 };
+};

@@ -1,7 +1,7 @@
 import { blockSummary, embedUrl, estimateSeconds, fmt, PHASE_TYPES, setPace, withLevels, levelNames, isLeveled } from './engine.js';
 import { playerOpen, startPlayer, stopPlayer } from './player.js';
 import { FOODS } from './foods.js';
-import { scaleRecipe, mealTarget, mealShare, qty, DEF_PLAN } from './ricette.js';
+import { scaleRecipe, mealTarget, mealTargetLeft, mealShare, qty, DEF_PLAN } from './ricette.js';
 import { qualityTest, QT_EX, qtPoints } from './qtest.js';
 import { rbSetup, rebuildRoute, rbTrainCard, rbHomeCard } from './rebuild.js';
 import { kbfSetup, kbfRoute, kbfTrainCard, kbfHomeCard } from './kbf.js';
@@ -1348,15 +1348,24 @@ let RECIPES = null;
 const loadRecipes = async () => (RECIPES ||= await api('/api/recipes'));
 const RMEALS = Object.keys(DEF_PLAN), RDIETS = ['Mediterranea', 'Vegetariana', 'Vegana', 'Animal based'];
 const mealPlan = () => ({ ...DEF_PLAN, ...(ME.profile.mealPlan || {}) });
+const eatenToday = () => ME.food.filter((f) => f.date === todayIso());
+const mealsTxt = (xs) => { const a = [...new Set(xs.map((f) => (f.meal || 'altro').toLowerCase()))]; return a.length > 1 ? `${a.slice(0, -1).join(', ')} e ${a.at(-1)}` : a[0]; };
+// cosa dice la ricetta su quello che hai già mangiato oggi
+const leftNote = (L, m, plan) => {
+  const e = eatenToday(); if (!L.left) return '';
+  if (L.over) return `Oggi hai già segnato ${e.reduce((a, f) => a + (Number(f.kcal) || 0), 0)} kcal: hai finito le calorie della giornata, ti mostro la porzione normale.`;
+  const l = L.left, r = (x) => Math.max(0, Math.round(x));
+  return `Oggi hai già segnato ${mealsTxt(e)}: ti mancano <b>${r(l.kcal)} kcal</b> · P ${r(l.p)} · C ${r(l.c)} · G ${r(l.f)}. ${L.last ? `Questa ${m.toLowerCase()} copre tutto quello che manca.` : `Questo pasto ne copre il ${Math.round(L.q * 100)}%, il resto va ${m === 'Spuntino' ? 'agli altri pasti' : 'allo spuntino e agli altri pasti che non hai ancora fatto'}.`}`;
+};
 async function recipesView(meal, diet) {
   const list = await loadRecipes(), tg = targets(), plan = mealPlan();
   const m = RMEALS.includes(meal) ? meal : '', dt = RDIETS.includes(diet) ? diet : '';
   const go = (a, b) => `#/food/ricette/${encodeURIComponent(a)}/${encodeURIComponent(b)}`;
   const nrm = (x) => x.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
-  const card = (r) => { const ml = m || r.meals.find((x) => plan[x]) || r.meals[0], v = scaleRecipe(r, mealTarget(tg, ml, plan));
+  const eat = eatenToday(), card = (r) => { const ml = m || r.meals.find((x) => plan[x]) || r.meals[0], v = scaleRecipe(r, mealTargetLeft(tg, ml, plan, eat).t);
     return `<a class="rcard" href="#/food/ricetta/${r.id}/${encodeURIComponent(ml)}" data-q="${esc(nrm(`${r.title} ${r.ing.map((i) => i.n).join(' ')}`))}"><img src="${r.img}" alt="" loading="lazy"><b>${esc(r.title)}</b><span>${v.kcal} kcal · P ${v.p} · C ${v.c} · G ${v.f}</span></a>`; };
   page('food', `<div class="h1">Cibo</div>${foodTabs('recipes')}
-    <div class="muted small" style="margin:-6px 0 10px">${tg ? `Le dosi sono già calcolate sui <b>tuoi macro</b> (${tg.kcal} kcal al giorno${ME.nutrition.by === 'coach' ? ', decise dal tuo coach' : ` · <a href="#/food/macro">cambia</a>`}) per il pasto scelto.` : 'Metti peso, altezza, sesso e anno di nascita nel <a href="#/profile">profilo</a>: adatto le dosi ai tuoi macro. Per ora vedi la porzione base.'}</div>
+    <div class="muted small" style="margin:-6px 0 10px">${tg ? `Le dosi sono già calcolate sui <b>tuoi macro</b> (${tg.kcal} kcal al giorno${ME.nutrition.by === 'coach' ? ', decise dal tuo coach' : ` · <a href="#/food/macro">cambia</a>`}) per il pasto scelto${eat.length ? `, togliendo quello che hai già segnato oggi nel diario (${eat.reduce((a, f) => a + (Number(f.kcal) || 0), 0)} kcal)` : ''}.` : 'Metti peso, altezza, sesso e anno di nascita nel <a href="#/profile">profilo</a>: adatto le dosi ai tuoi macro. Per ora vedi la porzione base.'}</div>
     <div class="card mplan"><b>I tuoi pasti al giorno</b><div class="muted small">Tocca quelli che fai: le calorie si dividono solo tra questi.</div>
       <div class="row">${['Colazione', 'Pranzo', 'Cena'].map((x) => `<button class="sbtn ${plan[x] ? 'on' : ''}" data-mp="${x}">${x}</button>`).join('')}</div>
       <div class="row" style="align-items:center"><span class="small">Spuntini</span>${[0, 1, 2].map((n) => `<button class="sbtn ${plan.Spuntino === n ? 'on' : ''}" data-sn="${n}">${n}</button>`).join('')}</div>
@@ -1376,7 +1385,7 @@ async function recipesView(meal, diet) {
 }
 async function recipeView(id, meal) {
   const r = (await loadRecipes()).find((x) => x.id === id); if (!r) return recipesView('');
-  const plan = mealPlan(), m = r.meals.includes(meal) ? meal : r.meals.find((x) => plan[x]) || r.meals[0], tg = targets(), mt = mealTarget(tg, m, plan);
+  const plan = mealPlan(), m = r.meals.includes(meal) ? meal : r.meals.find((x) => plan[x]) || r.meals[0], tg = targets(), L = mealTargetLeft(tg, m, plan, eatenToday()), mt = L.t;
   const v = scaleRecipe(r, mt), base = scaleRecipe(r, null);
   const cell = (l, a, b) => `<span><b>${a}</b>${l}${b != null ? `<i>obiettivo ${Math.round(b)}</i>` : ''}</span>`;
   page('food', `<a class="back" href="#/food/ricette">‹ Ricette</a>
@@ -1386,7 +1395,7 @@ async function recipeView(id, meal) {
     <div class="muted small" style="margin:-4px 0 10px">Per quale pasto? Le dosi cambiano in base a quanto deve pesare il pasto nella tua giornata.</div>
     <div class="chips">${r.meals.map((x) => `<a class="chip ${x === m ? 'on' : ''}" href="#/food/ricetta/${r.id}/${encodeURIComponent(x)}">${x}</a>`).join('')}</div>
     <div class="card"><div class="rmac">${cell('kcal', v.kcal, mt?.kcal)}${cell('Proteine', v.p + ' g', mt?.p)}${cell('Carboidrati', v.c + ' g', mt?.c)}${cell('Grassi', v.f + ' g', mt?.f)}</div>
-      <div class="muted small">${tg ? `Calcolata sui tuoi macro: ${Math.round(mealShare(plan, m) * 100)}% della giornata (${plan[m] ? `${m.toLowerCase()}${plan[m] > 1 ? ', uno dei tuoi spuntini' : ''}` : `${m.toLowerCase()} come pasto in più: di solito non lo fai`}). Porzione base: ${base.kcal} kcal.` : 'Porzione base. Completa il <a href="#/profile">profilo</a> per avere le dosi sui tuoi macro.'}</div></div>
+      <div class="muted small">${tg && L.left && !L.over ? `${leftNote(L, m, plan)} Porzione base: ${base.kcal} kcal.` : tg ? `${L.over ? leftNote(L, m, plan) + ' ' : ''}Calcolata sui tuoi macro: ${Math.round(mealShare(plan, m) * 100)}% della giornata (${plan[m] ? `${m.toLowerCase()}${plan[m] > 1 ? ', uno dei tuoi spuntini' : ''}` : `${m.toLowerCase()} come pasto in più: di solito non lo fai`}). Porzione base: ${base.kcal} kcal.` : 'Porzione base. Completa il <a href="#/profile">profilo</a> per avere le dosi sui tuoi macro.'}</div></div>
     <div class="h2">Ingredienti</div>
     <div class="card ring">${v.items.map((i) => `<div class="row between"><span>${esc(i.n)}</span><b>${qty(i)}</b></div>`).join('')}</div>
     <div class="h2">Preparazione</div><div class="card"><div>${esc(r.prep)}</div></div>

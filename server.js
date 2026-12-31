@@ -406,7 +406,7 @@ app.post('/api/auth/logout', (req, res) => {
 const promoNow = () => { const p = db.settings.promo, t = romeToday(); return p?.on && p.price && p.from && p.to && p.from <= t && t <= p.to ? p : null; };
 const plansNow = () => { const p = promoNow(), list = db.settings.plans || []; if (!p) return list;
   return list.map((x, i) => (i === Number(p.plan || 0) ? { ...x, was: x.price, price: p.price, url: p.url || x.url, note: `Offerta fino al ${new Date(p.to + 'T12:00Z').toLocaleDateString('it-IT', { day: 'numeric', month: 'long' })}${p.label ? ' · ' + p.label : ''}`, promo: true, best: true } : { ...x, best: false })); };
-app.get('/api/settings', (req, res) => { const { trialBonus, coachingPay, promo, ...pub } = db.settings; res.set('Access-Control-Allow-Origin', '*'); const pr = promoNow(); res.json({ ...pub, plans: plansNow(), promo: pr ? { price: pr.price, to: pr.to, plan: Number(pr.plan || 0), label: pr.label || '' } : null }); }); // pubblico: lo legge anche la landing (sito a parte)
+app.get('/api/settings', (req, res) => { const { trialBonus, coachingPay, lessonPay, promo, ...pub } = db.settings; res.set('Access-Control-Allow-Origin', '*'); const pr = promoNow(); res.json({ ...pub, plans: plansNow(), promo: pr ? { price: pr.price, to: pr.to, plan: Number(pr.plan || 0), label: pr.label || '' } : null }); }); // pubblico: lo legge anche la landing (sito a parte)
 // programmi visibili sulla landing: solo titolo, attrezzatura, livello e numeri (niente contenuto degli allenamenti)
 app.get('/api/public/programs', (req, res) => {
   res.set({ 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'public, max-age=600' }); const t = today();

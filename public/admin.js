@@ -881,6 +881,8 @@ function settingsView() {
       <div class="muted small">Solo frasi vere, con l'ok della persona. Vuoto = la sezione non si vede.</div></div>
     <div class="f"><label>Link al sito per comprare l'abbonamento</label><input type="text" data-set="shopUrl" value="${esc(st.shopUrl)}" placeholder="https://tuosito.it/abbonamento">
       <div class="muted small">Ci arriva chi tocca "Abbonati": dalla prova gratuita, dagli allenamenti bloccati e dal profilo.</div></div>
+    <div class="f"><label>Link "Gestisci abbonamento" di Stripe (portale clienti)</label><input type="text" data-set="stripePortal" value="${esc(st.stripePortal || '')}" placeholder="https://billing.stripe.com/p/login/…">
+      <div class="muted small">Chi paga con Stripe lo trova nel Profilo per cambiare carta o disdire. Stripe → Impostazioni → Portale clienti.</div></div>
     <div class="f" style="border:1px solid var(--line);border-radius:12px;padding:12px"><label>Piani di abbonamento</label>
       <div class="muted small">Il membro tocca un piano e si apre direttamente il link di pagamento. Si vedono solo i piani con il link compilato.</div>
       ${(st.plans || []).map((x, i) => `<div class="urow" style="margin-top:8px"><div class="grid2">

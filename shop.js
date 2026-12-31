@@ -16,7 +16,7 @@ const DEFAULTS = [
     desc: 'Il seguito di REBUILD Fase 1: complex di 20 minuti con sequenze che si allungano ogni 2 settimane (base, intermedia, avanzata), complementari e finisher.\nOgni seduta è scritta per intero, con le spiegazioni e i tutorial.' },
 ];
 
-module.exports = function shop(app, admin, { getDb, save, newId, currentUser, isCoach, isOwner, today, hashPassword, startSession, rebuild, mail, appUrl }) {
+module.exports = function shop(app, admin, { getDb, save, newId, currentUser, isCoach, isOwner, today, hashPassword, startSession, rebuild, mail, stripeSub, appUrl }) {
   const S = () => {
     const db = getDb(), s = (db.shop ||= {});
     s.products ||= []; s.pending ||= {}; s.intents ||= {}; s.orders ||= []; s.notify ||= {};
@@ -67,9 +67,10 @@ module.exports = function shop(app, admin, { getDb, save, newId, currentUser, is
     const ok = sigs.some((v) => v.length === exp.length && crypto.timingSafeEqual(Buffer.from(v), Buffer.from(exp)));
     if (!ok || Math.abs(Date.now() / 1000 - Number(h.t)) > 600) return res.status(400).end();
     let ev; try { ev = JSON.parse(raw); } catch { return res.status(400).end(); }
+    if (stripeSub && stripeSub(ev)) return res.json({ received: true }); // abbonamenti all'app (server.js)
     if (ev.type === 'checkout.session.completed' || ev.type === 'checkout.session.async_payment_succeeded') {
       const o = ev.data?.object || {}, s = S();
-      if (o.payment_status === 'paid' && !s.orders.some((x) => x.order === o.id)) {
+      if (o.mode !== 'subscription' && o.payment_status === 'paid' && !s.orders.some((x) => x.order === o.id)) {
         const intent = s.intents[o.client_reference_id];
         const p = (intent && prodOf(intent.pid)) || s.products.find((x) => x.linkId && x.linkId === o.payment_link) || s.products.find((x) => x.link && o.payment_link && x.link.includes(o.payment_link));
         const email = o.customer_details?.email || o.customer_email;

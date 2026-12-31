@@ -119,6 +119,48 @@ function grantUntil(u, until, by) {
   return true;
 }
 const DEFAULT_NUTRITION = { kcal: '', p: 30, c: 40, f: 30, by: 'user', note: '' };
+// ---- abbonamenti all'app pagati con Stripe (Payment Link con rinnovo automatico) ------------------------------------------
+// L'app apre il link con client_reference_id = id del membro e la sua email. Il webhook (shop.js, stessa firma) collega il
+// cliente Stripe al membro; a ogni fattura pagata (prima e rinnovi) l'accesso va fino alla fine del periodo pagato + 1 giorno.
+// Se la fattura arriva prima del checkout si tiene da parte (db.stripeWait) e si applica quando arriva il collegamento.
+const isStripeLink = (url) => /^https:\/\/(buy\.stripe\.com|checkout\.stripe\.com)\//.test(String(url || ''));
+const planUrl = (url, u) => (u && isStripeLink(url) ? `${url}${url.includes('?') ? '&' : '?'}client_reference_id=${encodeURIComponent(u.id)}&prefilled_email=${encodeURIComponent(u.email)}&locale=it` : url);
+const dayOf = (unix) => new Date(Number(unix) * 1000 + 864e5).toISOString().slice(0, 10); // fine del periodo + 1 giorno di margine
+const stripeMail = (subject, body) => mailer.send({ to: process.env.GMAIL_USER, subject, body }).catch(() => {});
+function stripeSub(ev) {
+  const o = ev.data?.object || {}, em = String(o.customer_details?.email || o.customer_email || '').toLowerCase();
+  const byCustomer = () => o.customer && db.users.find((u) => u.stripe?.customer === o.customer);
+  if (ev.type === 'checkout.session.completed' && o.mode === 'subscription') {
+    const u = db.users.find((x) => x.id === o.client_reference_id) || byCustomer() || (em && db.users.find((x) => x.email === em));
+    if (!u) {
+      (db.stripeWait ||= {})['email:' + em] = { customer: o.customer, sub: o.subscription, at: today() };
+      stripeMail('⚠️ Abbonamento Stripe senza account', `${em || '?'} si è abbonato con Stripe ma non ha un account nell'app con questa email. Quando si iscrive con la stessa email l'accesso parte da solo; se usa un'altra email attivalo a mano dal pannello.`);
+      save(); return true;
+    }
+    u.stripe = { ...(u.stripe || {}), customer: o.customer, sub: o.subscription, link: o.payment_link || '', status: 'active', since: u.stripe?.since || today() };
+    const w = db.stripeWait?.[o.customer]; if (w) { grantUntil(u, w.until, 'Stripe'); delete db.stripeWait[o.customer]; }
+    stripeMail(`💳 Nuovo abbonamento: ${u.name}`, `${u.name} (${u.email}) si è abbonato all'app con Stripe.`);
+    save(); return true;
+  }
+  if (ev.type === 'invoice.paid' && o.subscription) {
+    const end = Math.max(0, ...(o.lines?.data || []).map((l) => Number(l.period?.end) || 0)); if (!end) return true;
+    const u = byCustomer();
+    if (!u) { (db.stripeWait ||= {})[o.customer] = { until: dayOf(end), at: today() }; save(); return true; } // il checkout arriva dopo
+    grantUntil(u, dayOf(end), 'Stripe'); u.stripe.status = 'active'; u.stripe.lastPaid = today(); save(); return true;
+  }
+  if (ev.type === 'invoice.payment_failed' && o.subscription) {
+    const u = byCustomer(); if (u) { u.stripe.status = 'past_due'; save(); }
+    stripeMail('⚠️ Rinnovo Stripe non riuscito', `Il rinnovo di ${u ? `${u.name} (${u.email})` : em || o.customer} non è andato a buon fine. Stripe riprova da solo nei prossimi giorni; l'accesso resta fino alla scadenza già pagata.`);
+    return true;
+  }
+  if (ev.type === 'customer.subscription.updated' || ev.type === 'customer.subscription.deleted') {
+    const u = byCustomer(); if (!u) return true;
+    u.stripe.status = ev.type.endsWith('deleted') ? 'canceled' : o.cancel_at_period_end ? 'canceling' : o.status === 'active' ? 'active' : o.status || u.stripe.status;
+    if (ev.type.endsWith('deleted')) stripeMail(`Abbonamento chiuso: ${u.name}`, `L'abbonamento Stripe di ${u.name} (${u.email}) è chiuso. L'accesso resta fino al ${u.accessUntil || '-'}.`);
+    save(); return true;
+  }
+  return false;
+}
 
 const app = express();
 // risposte automatiche su Instagram (webhook prima di express.json: serve il corpo grezzo per la firma di Meta)
@@ -221,7 +263,7 @@ const qtTester = (u) => isCoach(u) || QT_TESTERS.has(crypto.createHash('sha256')
 const publicUser = (u) => {
   const { password, accessLog, rebuild, kbf, ...rest } = u; // REBUILD ha le sue API (dati grandi: sedute con la loro copia della scheda)
   const c = u.community || {};
-  return { ...rest, stepGoalNow: Number(u.coaching?.on && u.coaching.stepGoal) || Number(u.stepGoal) || 0, stepGoalCoach: !!(u.coaching?.on && u.coaching.stepGoal), nutrition: { ...DEFAULT_NUTRITION, ...(u.nutrition || {}) }, active: canUse(u), paid: hasAccess(u), trial: inTrial(u), trialAvailable: trialAvailable(u), trialUsed: !hasAccess(u) && !u.trialUntil && db.trialEmails.includes(trialKey(u.email)), coach: isCoach(u), qtest: qtTester(u), recipes: recipesOn(u), coaching: isClient(u) ? { on: true, coachId: coachUser()?.id || '', checkDue: checkDue(u), lastCheck: (u.checks || []).at(-1)?.date || '' } : null,
+  return { ...rest, stepGoalNow: Number(u.coaching?.on && u.coaching.stepGoal) || Number(u.stepGoal) || 0, stepGoalCoach: !!(u.coaching?.on && u.coaching.stepGoal), nutrition: { ...DEFAULT_NUTRITION, ...(u.nutrition || {}) }, active: canUse(u), paid: hasAccess(u), stripe: u.stripe ? { status: u.stripe.status } : null, trial: inTrial(u), trialAvailable: trialAvailable(u), trialUsed: !hasAccess(u) && !u.trialUntil && db.trialEmails.includes(trialKey(u.email)), coach: isCoach(u), qtest: qtTester(u), recipes: recipesOn(u), coaching: isClient(u) ? { on: true, coachId: coachUser()?.id || '', checkDue: checkDue(u), lastCheck: (u.checks || []).at(-1)?.date || '' } : null,
     community: { joined: !!c.joined, bio: c.bio || '', avatar: c.avatar ? `/api/avatars/${c.avatar}` : '', blocked: c.blocked || [], banned: !!c.banned } };
 };
 // Contenuti riservati a chi ha l'abbonamento attivo (l'admin passa sempre).
@@ -256,6 +298,8 @@ app.post('/api/auth/register', (req, res) => {
     delete db.pendingGrants[em];
   }
   // con la prova attiva in Impostazioni, chi si iscrive (da qualunque link) parte subito con la settimana gratis
+  const sw = db.stripeWait?.['email:' + em]; // si è abbonato con Stripe prima di creare l'account
+  if (sw) { u.stripe = { customer: sw.customer, sub: sw.sub, status: 'active', since: sw.at }; const w = db.stripeWait[sw.customer]; if (w) { grantUntil(u, w.until, 'Stripe'); delete db.stripeWait[sw.customer]; } delete db.stripeWait['email:' + em]; }
   if (trialAvailable(u)) startTrial(u);
   // cookie pubblicitari accettati sulla landing: si tengono solo gli identificativi tecnici di Meta per la Conversions API
   const ac = req.body?.adConsent;
@@ -1761,7 +1805,7 @@ app.get('/go/:step/:uid/:sig', (req, res) => {
   let to = String(req.query.to || '/#/');
   const pm = /^plan:(\d+)$/.exec(to), plan = pm && (db.settings.plans || []).filter((p) => p.url && p.title)[Number(pm[1])];
   if (ok) { const f = fState(u); f.clicked[req.params.step] ||= new Date().toISOString(); if (plan) f.planClick ||= new Date().toISOString(); activityDirty = true; }
-  if (plan) return res.redirect(302, plan.url);
+  if (plan) return res.redirect(302, planUrl(plan.url, ok ? u : null));
   if (!/^\/(#\/[\w/-]*)?$/.test(to)) to = '/#/'; // solo pagine dell'app
   res.redirect(302, PUBLIC_URL + to);
 });
@@ -2415,7 +2459,7 @@ const REBUILD = require('./rebuild')(me, admin, { getDb: () => db, save: () => s
 const KBF = require('./foundations')(me, admin, { getDb: () => db, save: () => save(), newId, canUse, isClient, isStaff: (u) => !!u && (isCoach(u) || crypto.createHash('sha256').update(String(u.email || '').toLowerCase()).digest('hex') === OWNER_HASH), onActivate: (u) => REBUILD.onProgramChange(u, 'kbf') });
 require('./academy')(app, admin, { getDb: () => db, save: () => save(), newId, currentUser, isCoach, isOwner: (u) => crypto.createHash('sha256').update(String(u.email || '').toLowerCase()).digest('hex') === OWNER_HASH, today, hashPassword, startSession });
 // PROGRAMMI SINGOLI (shop.js): programmi comprati una volta (REBUILD Fase 1/2), area personale su /programmi
-SHOP = require('./shop')(app, admin, { getDb: () => db, save: () => save(), newId, currentUser, isCoach, isOwner: (u) => crypto.createHash('sha256').update(String(u.email || '').toLowerCase()).digest('hex') === OWNER_HASH, today, hashPassword, startSession, rebuild: REBUILD, mail: (m) => mailer.send(m), appUrl: process.env.APP_URL || process.env.PUBLIC_URL || 'https://app.un-member.com' });
+SHOP = require('./shop')(app, admin, { getDb: () => db, save: () => save(), newId, currentUser, isCoach, isOwner: (u) => crypto.createHash('sha256').update(String(u.email || '').toLowerCase()).digest('hex') === OWNER_HASH, today, hashPassword, startSession, rebuild: REBUILD, mail: (m) => mailer.send(m), stripeSub, appUrl: process.env.APP_URL || process.env.PUBLIC_URL || 'https://app.un-member.com' });
 app.use('/api/admin', admin);
 // il pannello vero sta su www.un-member.com/admin (sito della landing); in locale resta qui
 app.get(['/admin', '/admin.html'], (req, res) => (/un-member\.(com|onrender\.com)$/i.test(req.hostname) ? res.redirect(302, 'https://www.un-member.com/admin') : res.sendFile(path.join(__dirname, 'public', 'admin.html'))));

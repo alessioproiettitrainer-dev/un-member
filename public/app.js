@@ -274,12 +274,14 @@ try { if (/[?&]app=(android|ios)/.test(location.search) || document.referrer.sta
 const STORE = (() => { try { return sessionStorage.getItem('android') === '1'; } catch { return false; } })();
 const ANDROIDAPP = STORE && !IOSAPP; // dentro l'app Android del Play (il server lo sa dall'header x-app)
 const plans = () => (STORE ? [] : (SETTINGS.plans || []).filter((x) => x.url && x.title));
+// link di Stripe: porta con sé chi paga (id e email), così l'abbonamento si attacca da solo a questo account
+const planHref = (url) => (ME && /^https:\/\/(buy|checkout)\.stripe\.com\//.test(url) ? `${url}${url.includes('?') ? '&' : '?'}client_reference_id=${encodeURIComponent(ME.id)}&prefilled_email=${encodeURIComponent(ME.email)}&locale=it` : url);
 const hasPlans = () => !STORE && (plans().length > 0 || !!SETTINGS.shopUrl);
 function plansHtml() {
   const list = plans();
   if (STORE) return '';
   if (!list.length) return SETTINGS.shopUrl ? `<a class="btn primary block" href="${esc(SETTINGS.shopUrl)}" target="_blank" rel="noopener">${esc(SETTINGS.shopLabel || 'Scegli il tuo abbonamento')}</a>` : '';
-  return `<div class="plans">${list.map((x) => `<a class="plan ${x.best ? 'best' : ''}" href="${esc(x.url)}" target="_blank" rel="noopener">
+  return `<div class="plans">${list.map((x) => `<a class="plan ${x.best ? 'best' : ''}" href="${esc(planHref(x.url))}" target="_blank" rel="noopener">
     ${x.promo ? '<span class="tag">Offerta</span>' : x.best ? '<span class="tag">Consigliato</span>' : ''}<div class="pt">${esc(x.title)}</div>
     ${x.price ? `<div class="pp">${x.was ? `<s style="opacity:.55;font-weight:700">${esc(x.was)}</s> ` : ''}<b>${esc(x.price)}</b> <span>${esc(x.period || '')}</span></div>` : ''}
     ${x.note ? `<div class="pn">${esc(x.note)}</div>` : ''}<div class="pgo">Scegli ›</div></a>`).join('')}</div>`;
@@ -1424,7 +1426,8 @@ function profileView() {
     <div class="card"><div class="row" style="gap:14px">${avatar(c.avatar, ME.name, 64)}<div style="flex:1"><b>Community</b><div class="muted small">${c.joined ? 'Sei nella community. La tua foto e la bio le vedono gli altri membri.' : 'Non sei ancora nella community.'}</div></div></div>
       <div class="row" style="margin-top:12px"><a class="btn ${c.joined ? '' : 'primary'}" href="#/community/edit" style="flex:1">${c.joined ? 'Modifica foto e bio' : 'Entra nella community'}</a>${c.joined ? '<button class="btn" id="leave">Esci</button>' : ''}</div></div>
     <div class="card"><div class="row between"><b>Abbonamento</b>${accessInfo()}</div>
-      ${hasPlans() ? `<a class="btn block" style="margin-top:12px" href="#/abbonati">${ME.paid ? 'Rinnova o cambia piano' : 'Scegli il tuo piano'}</a>` : ''}</div>
+      ${ME.stripe && ME.stripe.status !== 'canceled' && !STORE ? `<div class="muted small" style="margin-top:8px">${{ active: 'Si rinnova da solo con Stripe.', canceling: 'Disdetto: non si rinnova più, resta attivo fino alla scadenza.', past_due: 'L\'ultimo rinnovo non è passato: controlla la carta.' }[ME.stripe.status] || ''}</div>${SETTINGS.stripePortal ? `<a class="btn block" style="margin-top:12px" href="${esc(SETTINGS.stripePortal)}${SETTINGS.stripePortal.includes('?') ? '&' : '?'}prefilled_email=${encodeURIComponent(ME.email)}&locale=it" target="_blank" rel="noopener">Gestisci o disdici l'abbonamento</a>` : ''}`
+        : hasPlans() ? `<a class="btn block" style="margin-top:12px" href="#/abbonati">${ME.paid ? 'Rinnova o cambia piano' : 'Scegli il tuo piano'}</a>` : ''}</div>
     <form class="card form" id="prof">
       <label>Nome<input name="name" value="${esc(ME.name)}"></label>
       <div class="muted small">${esc(ME.email)} · iscritto dal ${new Date(ME.joined).toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' })}</div>

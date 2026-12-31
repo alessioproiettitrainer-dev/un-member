@@ -127,8 +127,44 @@ const isStripeLink = (url) => /^https:\/\/(buy\.stripe\.com|checkout\.stripe\.co
 const planUrl = (url, u) => (u && isStripeLink(url) ? `${url}${url.includes('?') ? '&' : '?'}client_reference_id=${encodeURIComponent(u.id)}&prefilled_email=${encodeURIComponent(u.email)}&locale=it` : url);
 const dayOf = (unix) => new Date(Number(unix) * 1000 + 864e5).toISOString().slice(0, 10); // fine del periodo + 1 giorno di margine
 const stripeMail = (subject, body) => mailer.send({ to: process.env.GMAIL_USER, subject, body }).catch(() => {});
+// Coaching e lezioni online: link Stripe a parte (non danno accesso all'app). Le 3 rate del coaching annuale sono un
+// abbonamento mensile che il server ferma dopo la 3ª rata pagata (STRIPE_API_KEY = chiave limitata, solo abbonamenti).
+const COACH_LINKS = { plink_1Usi4u83LdkYYvOK5IDMVmnZ: 'UN-COACHING 3 mesi (400 €)', plink_1Usi6983LdkYYvOKdZDqcuzm: 'UN-COACHING 6 mesi (700 €)', plink_1Usi6i83LdkYYvOKM3uI4wCe: 'UN-COACHING 12 mesi (1.000 €)',
+  plink_1Usi7H83LdkYYvOKn5OY0wX6: 'UN-COACHING 12 mesi in 3 rate (3 × 333,33 €)', plink_1Usi8o83LdkYYvOKp7kW00vP: 'Personal online · 1 lezione (80 €)', plink_1Usi9N83LdkYYvOK16P5OeW2: 'Personal online · 1 lezione clienti coaching (50 €)',
+  plink_1Usi9w83LdkYYvOKIzWhJEYD: 'Personal online · 10 lezioni (600 €, entro 3 mesi)', plink_1UsiAV83LdkYYvOK6U6AQEgS: 'Personal online · 10 lezioni clienti coaching (400 €, per tutto il percorso)' };
+const RATE_LINKS = { plink_1Usi7H83LdkYYvOKn5OY0wX6: 3 };
+async function stripeStop(sub) { // ferma il rinnovo a fine periodo (dopo l'ultima rata)
+  const key = process.env.STRIPE_API_KEY; if (!key) return false;
+  try { const r = await fetch(`https://api.stripe.com/v1/subscriptions/${encodeURIComponent(sub)}`, { method: 'POST', headers: { authorization: `Bearer ${key}`, 'content-type': 'application/x-www-form-urlencoded' }, body: 'cancel_at_period_end=true' }); return r.ok; } catch { return false; }
+}
+function stripeCoach(ev, o, em) {
+  const who = () => `${o.customer_details?.name || ''} ${em || ''}${o.customer_details?.phone ? ' · tel. ' + o.customer_details.phone : ''}`.trim();
+  if (ev.type === 'checkout.session.completed' && COACH_LINKS[o.payment_link]) {
+    if (o.mode === 'subscription' && RATE_LINKS[o.payment_link]) {
+      const I = (db.stripeInst ||= {}), it = (I[o.subscription] ||= { inv: [] }); Object.assign(it, { max: RATE_LINKS[o.payment_link], what: COACH_LINKS[o.payment_link], email: em, name: o.customer_details?.name || '', since: today() });
+      const w = db.stripeWait?.[o.customer]; if (w) { if (!it.inv.includes(w.inv || 'prima')) it.inv.push(w.inv || 'prima'); delete db.stripeWait[o.customer]; } // la 1ª rata era arrivata prima del checkout: va contata, ma non è un abbonamento all'app
+      stripeMail(`💶 Coaching pagato (rate): ${o.customer_details?.name || em}`, `${who()} ha pagato la 1ª rata di ${COACH_LINKS[o.payment_link]}. Le altre si pagano da sole ogni mese, dopo la ${it.max}ª il server ferma i pagamenti.`);
+      save(); return true;
+    }
+    if (o.payment_status === 'paid') stripeMail(`💶 Pagamento: ${COACH_LINKS[o.payment_link]}`, `${who()} ha pagato ${COACH_LINKS[o.payment_link]} (${((o.amount_total || 0) / 100).toFixed(2).replace('.', ',')} €). Scrivigli entro 24 ore: è il messaggio che vede dopo il pagamento.`);
+    return true;
+  }
+  const it = o.subscription && db.stripeInst?.[o.subscription];
+  if (ev.type === 'invoice.paid' && o.subscription && it) {
+    if (!it.inv.includes(o.id)) it.inv.push(o.id);
+    if (it.inv.length >= it.max && !it.stopped) {
+      it.stopped = today(); save();
+      stripeStop(o.subscription).then((ok) => stripeMail(ok ? `✅ Rate finite: ${it.name || it.email}` : `⚠️ Ferma tu le rate: ${it.name || it.email}`, ok ? `${it.name} (${it.email}) ha pagato l'ultima rata di ${it.what}: i pagamenti sono fermati, non gli verrà preso altro.` : `${it.name} (${it.email}) ha pagato l'ultima rata di ${it.what}, ma non sono riuscito a fermare l'abbonamento. Vai su Stripe → Clienti → ${it.email} → abbonamento → Annulla (a fine periodo).`));
+    } else save();
+    return true;
+  }
+  if (it && ev.type === 'invoice.payment_failed') { stripeMail(`⚠️ Rata non pagata: ${it.name || it.email}`, `La rata di ${it.what} di ${it.name} (${it.email}) non è passata. Stripe riprova da solo nei prossimi giorni.`); return true; }
+  if (it && ev.type.startsWith('customer.subscription.')) { if (ev.type.endsWith('deleted') && it.inv.length < it.max) stripeMail(`⚠️ Rate interrotte: ${it.name || it.email}`, `L'abbonamento a rate di ${it.name} (${it.email}) è chiuso dopo ${it.inv.length} rate su ${it.max}.`); return true; }
+  return false;
+}
 function stripeSub(ev) {
   const o = ev.data?.object || {}, em = String(o.customer_details?.email || o.customer_email || '').toLowerCase();
+  if (stripeCoach(ev, o, em)) return true;
   const byCustomer = () => o.customer && db.users.find((u) => u.stripe?.customer === o.customer);
   if (ev.type === 'checkout.session.completed' && o.mode === 'subscription') {
     const u = db.users.find((x) => x.id === o.client_reference_id) || byCustomer() || (em && db.users.find((x) => x.email === em));
@@ -145,7 +181,7 @@ function stripeSub(ev) {
   if (ev.type === 'invoice.paid' && o.subscription) {
     const end = Math.max(0, ...(o.lines?.data || []).map((l) => Number(l.period?.end) || 0)); if (!end) return true;
     const u = byCustomer();
-    if (!u) { (db.stripeWait ||= {})[o.customer] = { until: dayOf(end), at: today() }; save(); return true; } // il checkout arriva dopo
+    if (!u) { (db.stripeWait ||= {})[o.customer] = { until: dayOf(end), at: today(), inv: o.id }; save(); return true; } // il checkout arriva dopo
     grantUntil(u, dayOf(end), 'Stripe'); u.stripe.status = 'active'; u.stripe.lastPaid = today(); save(); return true;
   }
   if (ev.type === 'invoice.payment_failed' && o.subscription) {

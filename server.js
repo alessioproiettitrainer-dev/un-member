@@ -137,6 +137,15 @@ async function stripeStop(sub) { // ferma il rinnovo a fine periodo (dopo l'ulti
   const key = process.env.STRIPE_API_KEY; if (!key) return false;
   try { const r = await fetch(`https://api.stripe.com/v1/subscriptions/${encodeURIComponent(sub)}`, { method: 'POST', headers: { authorization: `Bearer ${key}`, 'content-type': 'application/x-www-form-urlencoded' }, body: 'cancel_at_period_end=true' }); return r.ok; } catch { return false; }
 }
+// ultima rata pagata: ferma l'abbonamento. Segna "stopped" solo se Stripe conferma; se no riprova ogni ora (email solo al primo errore)
+async function stopRate(sub, it) {
+  if (it.stopped || it.stopping) return;
+  it.stopping = true; const ok = await stripeStop(sub); delete it.stopping;
+  if (ok) { it.stopped = today(); stripeMail(`✅ Rate finite: ${it.name || it.email}`, `${it.name} (${it.email}) ha pagato l'ultima rata di ${it.what}: i pagamenti sono fermati, non gli verrà preso altro.`); }
+  else if (!it.stopFail) { it.stopFail = today(); stripeMail(`⚠️ Ferma tu le rate: ${it.name || it.email}`, `${it.name} (${it.email}) ha pagato l'ultima rata di ${it.what}, ma non sono riuscito a fermare l'abbonamento. Riprovo ogni ora; per sicurezza vai su Stripe → Clienti → ${it.email} → abbonamento → Annulla (a fine periodo).`); }
+  save();
+}
+setInterval(() => { for (const [sub, it] of Object.entries(db.stripeInst || {})) if (it.inv.length >= it.max && !it.stopped) { delete it.stopping; stopRate(sub, it); } }, Number(process.env.RATE_RETRY_MS) || 36e5).unref();
 function stripeCoach(ev, o, em) {
   const who = () => `${o.customer_details?.name || ''} ${em || ''}${o.customer_details?.phone ? ' · tel. ' + o.customer_details.phone : ''}`.trim();
   if (ev.type === 'checkout.session.completed' && COACH_LINKS[o.payment_link]) {
@@ -152,10 +161,7 @@ function stripeCoach(ev, o, em) {
   const it = o.subscription && db.stripeInst?.[o.subscription];
   if (ev.type === 'invoice.paid' && o.subscription && it) {
     if (!it.inv.includes(o.id)) it.inv.push(o.id);
-    if (it.inv.length >= it.max && !it.stopped) {
-      it.stopped = today(); save();
-      stripeStop(o.subscription).then((ok) => stripeMail(ok ? `✅ Rate finite: ${it.name || it.email}` : `⚠️ Ferma tu le rate: ${it.name || it.email}`, ok ? `${it.name} (${it.email}) ha pagato l'ultima rata di ${it.what}: i pagamenti sono fermati, non gli verrà preso altro.` : `${it.name} (${it.email}) ha pagato l'ultima rata di ${it.what}, ma non sono riuscito a fermare l'abbonamento. Vai su Stripe → Clienti → ${it.email} → abbonamento → Annulla (a fine periodo).`));
-    } else save();
+    save(); if (it.inv.length >= it.max && !it.stopped) stopRate(o.subscription, it);
     return true;
   }
   if (it && ev.type === 'invoice.payment_failed') { stripeMail(`⚠️ Rata non pagata: ${it.name || it.email}`, `La rata di ${it.what} di ${it.name} (${it.email}) non è passata. Stripe riprova da solo nei prossimi giorni.`); return true; }
@@ -163,7 +169,10 @@ function stripeCoach(ev, o, em) {
   return false;
 }
 function stripeSub(ev) {
-  const o = ev.data?.object || {}, em = String(o.customer_details?.email || o.customer_email || '').toLowerCase();
+  const o = ev.data?.object || {};
+  // dalle API Stripe 2025-03-31 (basil) in poi l'abbonamento della fattura sta in parent.subscription_details
+  if (String(ev.type).startsWith('invoice.') && !o.subscription) { const s = o.parent?.subscription_details?.subscription; if (s) o.subscription = typeof s === 'string' ? s : s.id; }
+  const em = String(o.customer_details?.email || o.customer_email || '').toLowerCase();
   if (stripeCoach(ev, o, em)) return true;
   const byCustomer = () => o.customer && db.users.find((u) => u.stripe?.customer === o.customer);
   if (ev.type === 'checkout.session.completed' && o.mode === 'subscription') {

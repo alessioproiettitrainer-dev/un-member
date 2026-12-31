@@ -1488,7 +1488,7 @@ document.addEventListener('click', (ev) => { if (ev.target.closest?.('a.plan')) 
 function plansView() {
   planEvent('plans');
   page('', `<a class="back" href="#/">‹ Indietro</a><div class="h1">Scegli il tuo <em>piano</em></div>
-    <div class="muted" style="margin-bottom:14px">Tocca un piano: si apre la pagina di pagamento. Usa la stessa email dell'app (<b>${esc(ME.email)}</b>): entro 24 ore attiviamo il tuo accesso.</div>
+    <div class="muted" style="margin-bottom:14px">${plans().some((x) => /stripe\.com/.test(x.url)) ? 'Tocca un piano e paga con carta: l\'accesso si attiva da solo appena hai pagato. Si rinnova in automatico e lo disdici quando vuoi dal Profilo.' : `Tocca un piano: si apre la pagina di pagamento. Usa la stessa email dell'app (<b>${esc(ME.email)}</b>): entro 24 ore attiviamo il tuo accesso.`}</div>
     ${plansHtml()}
     ${SETTINGS.extraAppUrl ? `<a class="btn block" style="margin-top:12px" href="${esc(SETTINGS.extraAppUrl)}" target="_blank" rel="noopener">${esc(SETTINGS.extraAppLabel || 'Scarica l\'app')}</a>` : ''}`);
 }

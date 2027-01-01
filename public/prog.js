@@ -37,12 +37,15 @@ function playVideo(v, title) {
 const vbtn = (v, label, cls = '') => (v?.url ? `<button class="vbtn ${cls}" data-v="${esc(JSON.stringify({ url: v.url }))}" data-t="${esc(label)}">${esc(label)}</button>` : '');
 const bindVideos = () => document.querySelectorAll('[data-v]').forEach((b) => (b.onclick = () => playVideo(JSON.parse(b.dataset.v), b.dataset.t)));
 
+// quanto si risparmia col pacchetto rispetto alle fasi prese una per una (0 = non si mostra)
+const saves = (p) => { const n = (p.bundle || []).map((x) => Number(x.price)); return n.length && n.every((x) => x > 0) && Number(p.price) > 0 ? Math.max(0, n.reduce((a, b) => a + b, 0) - Number(p.price)) : 0; };
 // ---- catalogo e "i tuoi programmi" ------------------------------------------------------------------------------------
 function homeView() {
-  const mine = S.products.filter((p) => p.owned), other = S.products.filter((p) => !p.owned);
-  const card = (p) => `<a class="card pg-card" href="#/p/${esc(p.id)}">${p.owned ? '<span class="tag on">Tuo</span>' : p.soon ? '<span class="tag">Coming soon</span>' : p.draft ? '<span class="tag">Bozza: lo vedi solo tu</span>' : ''}
-    <h3>${esc(p.title)}</h3><div class="sm mut">${esc(p.sub)}</div>${!p.owned && p.price ? `<div class="price" style="font-size:28px">${p.was ? `<s class="was">${esc(p.was)} €</s> ` : ''}${esc(p.price)} €</div>` : ''}
-    <span class="lnk">${p.owned ? 'Apri il programma →' : 'Scopri di più →'}</span></a>`;
+  // il pacchetto non sta tra "i tuoi" (ci sono le singole fasi) e non si propone a chi ha già una fase; Alessio lo vede sempre
+  const mine = S.products.filter((p) => p.owned && !p.bundle), other = S.products.filter((p) => (p.bundle ? S.me?.coach || !p.ownsPart : !p.owned));
+  const card = (p) => `<a class="card pg-card" href="#/p/${esc(p.id)}">${p.bundle && !p.soon && !p.draft ? `<span class="tag on">Pacchetto${saves(p) ? ` · risparmi ${saves(p)} €` : ''}</span>` : p.owned && !p.bundle ? '<span class="tag on">Tuo</span>' : p.soon ? '<span class="tag">Coming soon</span>' : p.draft ? '<span class="tag">Bozza: lo vedi solo tu</span>' : ''}
+    <h3>${esc(p.title)}</h3><div class="sm mut">${esc(p.sub)}</div>${(!p.owned || p.bundle) && p.price ? `<div class="price" style="font-size:28px">${p.was ? `<s class="was">${esc(p.was)} €</s> ` : ''}${esc(p.price)} €</div>` : ''}
+    <span class="lnk">${p.owned && !p.bundle ? 'Apri il programma →' : 'Scopri di più →'}</span></a>`;
   $.innerHTML = shell(`<div class="pg-hero"><div class="k">The Unconventional Coach</div><h1>${S.me ? `Ciao ${esc(S.me.name.split(' ')[0])}` : 'I programmi di Alessio'}</h1>
       <div class="mut">Programmi completi con kettlebell e corpo libero: ogni seduta scritta per intero, con le spiegazioni e i tutorial. Li compri una volta e restano tuoi.</div></div>
     ${mine.length ? `<h2 class="sec">I tuoi programmi</h2><div class="pg-list">${mine.map(card).join('')}</div>` : ''}
@@ -59,14 +62,17 @@ function homeView() {
 
 // ---- pagina di vendita: il consenso va spuntato, altrimenti non si compra ------------------------------------------------
 function salesView(p) {
+  const sv = saves(p), up = !p.bundle && S.products.find((x) => x.bundle?.some((y) => y.id === p.id) && x.buyable && !x.ownsPart);
   $.innerHTML = shell(`<a class="lnk sm" href="#/">‹ Tutti i programmi</a>
     <div class="pg-hero" style="margin-top:12px"><div class="k">Programma</div><h1>${esc(p.title)}</h1><div class="mut">${esc(p.sub)}</div>
-      ${p.price ? `<div class="price">${p.was ? `<s class="was">${esc(p.was)} €</s> ` : ''}${esc(p.price)} € <small>una volta sola${p.was ? ' · prezzo di lancio' : ''}</small></div>` : ''}</div>
+      ${p.price ? `<div class="price">${p.was ? `<s class="was">${esc(p.was)} €</s> ` : ''}${esc(p.price)} € <small>una volta sola${p.was ? ' · prezzo di lancio' : sv ? ` · risparmi ${sv} €` : ''}</small></div>` : ''}</div>
     ${p.video ? `<div style="margin-top:14px">${vbtn({ url: p.video }, 'Guarda la presentazione')}</div>` : ''}
     <div class="card" style="margin-top:14px"><div class="txt">${esc(p.desc)}</div>
+      ${p.bundle ? `<div class="sm" style="margin-top:12px"><b>Dentro trovi:</b> ${p.bundle.map((x) => `<a class="lnk" href="#/p/${esc(x.id)}">${esc(x.title)}</a>`).join(' + ')}</div>` : ''}
       <ul class="ck" style="margin-top:14px"><li>Tutte le sedute scritte settimana per settimana</li><li>Versione con 1 o 2 kettlebell e varianti per l'attrezzatura che hai</li><li>Video di spiegazione dei workout e riscaldamento guidato</li><li>Tutorial degli esercizi</li><li>I tuoi risultati salvati seduta per seduta</li></ul></div>
+    ${up ? `<a class="card pg-card" href="#/p/${esc(up.id)}" style="margin-top:14px"><b>Vuoi tutte e due le fasi?</b><div class="sm mut">${esc(up.title)} a ${esc(up.price)} €${saves(up) ? `: risparmi ${saves(up)} €` : ''}.</div><span class="lnk">Guarda il pacchetto →</span></a>` : ''}
     <div class="card frm" style="margin-top:14px">
-      ${p.buyable ? `<label class="consent"><input type="checkbox" id="ok"> <span>${esc(S.consent)}</span></label>
+      ${p.ownsPart && !S.me?.coach ? '<div class="mut">Hai già una delle due fasi: l\'altra la trovi da sola in <a class="lnk" href="#/">Programmi</a>.</div>' : p.buyable ? `<label class="consent"><input type="checkbox" id="ok"> <span>${esc(S.consent)}</span></label>
         <button class="btn" id="buy" disabled>Acquista${p.price ? ` · ${esc(p.price)} €` : ''}</button>
         <div class="sm mut">Paghi in modo sicuro con Stripe. Subito dopo ti arriva l'email per entrare.</div>`
       : p.soon ? `<div class="mut"><b>Coming soon</b> · in arrivo a breve. Lasciami la tua email e ti avviso io appena esce.</div>

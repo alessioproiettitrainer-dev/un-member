@@ -125,6 +125,9 @@ const DEFAULT_NUTRITION = { kcal: '', p: 30, c: 40, f: 30, by: 'user', note: '' 
 // Se la fattura arriva prima del checkout si tiene da parte (db.stripeWait) e si applica quando arriva il collegamento.
 const isStripeLink = (url) => /^https:\/\/(buy\.stripe\.com|checkout\.stripe\.com)\//.test(String(url || ''));
 const planUrl = (url, u) => (u && isStripeLink(url) ? `${url}${url.includes('?') ? '&' : '?'}client_reference_id=${encodeURIComponent(u.id)}&prefilled_email=${encodeURIComponent(u.email)}&locale=it` : url);
+// chi si abbona con Stripe mentre ha ancora giorni (Kalos, prova, offerte) non li perde: si aggiungono in fondo a ogni periodo pagato
+const leftDays = (u) => (u.accessUntil && u.accessUntil > today() ? Math.round((Date.parse(u.accessUntil) - Date.parse(today())) / 864e5) : 0);
+const plusExtra = (u, until) => (until && u.stripe?.extra ? new Date(Date.parse(until) + u.stripe.extra * 864e5).toISOString().slice(0, 10) : until);
 const dayOf = (unix) => new Date(Number(unix) * 1000 + 864e5).toISOString().slice(0, 10); // fine del periodo + 1 giorno di margine
 const stripeMail = (subject, body) => mailer.send({ to: process.env.GMAIL_USER, subject, body }).catch(() => {});
 // Coaching e lezioni online: link Stripe a parte (non danno accesso all'app). Le 3 rate del coaching annuale sono un
@@ -173,8 +176,8 @@ function stripeSub(ev) {
       stripeMail('⚠️ Abbonamento Stripe senza account', `${em || '?'} si è abbonato con Stripe ma non ha un account nell'app con questa email. Quando si iscrive con la stessa email l'accesso parte da solo; se usa un'altra email attivalo a mano dal pannello.`);
       save(); return true;
     }
-    u.stripe = { ...(u.stripe || {}), customer: o.customer, sub: o.subscription, link: o.payment_link || '', status: 'active', since: u.stripe?.since || today() };
-    const w = db.stripeWait?.[o.customer]; if (w) { grantUntil(u, w.until, 'Stripe'); delete db.stripeWait[o.customer]; }
+    u.stripe = { ...(u.stripe || {}), customer: o.customer, sub: o.subscription, link: o.payment_link || '', status: 'active', since: u.stripe?.since || today(), extra: u.stripe?.extra ?? leftDays(u) };
+    const w = db.stripeWait?.[o.customer]; if (w) { grantUntil(u, plusExtra(u, w.until), 'Stripe'); delete db.stripeWait[o.customer]; }
     stripeMail(`💳 Nuovo abbonamento: ${u.name}`, `${u.name} (${u.email}) si è abbonato all'app con Stripe.`);
     save(); return true;
   }
@@ -182,7 +185,7 @@ function stripeSub(ev) {
     const end = Math.max(0, ...(o.lines?.data || []).map((l) => Number(l.period?.end) || 0)); if (!end) return true;
     const u = byCustomer();
     if (!u) { (db.stripeWait ||= {})[o.customer] = { until: dayOf(end), at: today(), inv: o.id }; save(); return true; } // il checkout arriva dopo
-    grantUntil(u, dayOf(end), 'Stripe'); u.stripe.status = 'active'; u.stripe.lastPaid = today(); save(); return true;
+    grantUntil(u, plusExtra(u, dayOf(end)), 'Stripe'); u.stripe.status = 'active'; u.stripe.lastPaid = today(); save(); return true;
   }
   if (ev.type === 'invoice.payment_failed' && o.subscription) {
     const u = byCustomer(); if (u) { u.stripe.status = 'past_due'; save(); }
@@ -335,7 +338,7 @@ app.post('/api/auth/register', (req, res) => {
   }
   // con la prova attiva in Impostazioni, chi si iscrive (da qualunque link) parte subito con la settimana gratis
   const sw = db.stripeWait?.['email:' + em]; // si è abbonato con Stripe prima di creare l'account
-  if (sw) { u.stripe = { customer: sw.customer, sub: sw.sub, status: 'active', since: sw.at }; const w = db.stripeWait[sw.customer]; if (w) { grantUntil(u, w.until, 'Stripe'); delete db.stripeWait[sw.customer]; } delete db.stripeWait['email:' + em]; }
+  if (sw) { u.stripe = { customer: sw.customer, sub: sw.sub, status: 'active', since: sw.at, extra: leftDays(u) }; const w = db.stripeWait[sw.customer]; if (w) { grantUntil(u, plusExtra(u, w.until), 'Stripe'); delete db.stripeWait[sw.customer]; } delete db.stripeWait['email:' + em]; }
   if (trialAvailable(u)) startTrial(u);
   // cookie pubblicitari accettati sulla landing: si tengono solo gli identificativi tecnici di Meta per la Conversions API
   const ac = req.body?.adConsent;

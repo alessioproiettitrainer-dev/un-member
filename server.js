@@ -2385,6 +2385,16 @@ admin.post('/coach-message', (req, res) => {
   chatPush(coach, { key, other: u }, m);
   res.json({ ok: true });
 });
+// messaggio del coach nella chat Generale (annunci scritti dal pannello o dalla sessione, sempre dopo l'ok di Alessio)
+admin.post('/coach-general', (req, res) => {
+  const coach = coachUser(), text = String(req.body?.text || '').trim().slice(0, 2000);
+  if (!coach) return res.status(400).json({ error: 'Account del coach non trovato' });
+  if (!text) return res.status(400).json({ error: 'Scrivi un messaggio' });
+  const m = { id: newId(), room: 'general', from: coach.id, text, ts: Date.now() };
+  db.messages.push(m); (coach.lastRead ||= {}).general = m.ts; save();
+  chatPush(coach, { key: 'general' }, m);
+  res.json({ ok: true, id: m.id });
+});
 // ultime risposte dei membri al coach, per il pannello
 admin.get('/coach-replies', (req, res) => {
   const coach = coachUser();

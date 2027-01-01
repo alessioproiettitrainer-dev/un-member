@@ -27,6 +27,14 @@ export function scaleRecipe(r, t) {
     }
     s[g] = Math.min(g === 'F' ? 2 : 3, Math.max(g === 'F' ? 0.3 : 0.4, den ? num / den : 1)); // i grassi aggiunti al massimo il doppio
   }
+  // se il piatto resta sotto le calorie del pasto (es. mancano molti grassi ma l'olio è al massimo),
+  // le calorie che mancano si coprono prima con i carboidrati, poi con le proteine (fino a 4 volte la dose base)
+  const kc = (v) => 4 * v[0] + 4 * v[1] + 9 * v[2];
+  if (t.kcal) for (const g of ['C', 'P']) {
+    const gk = kc(grp[g]); if (!gk) continue;
+    const cur = kc(fix) + G.reduce((a, h) => a + s[h] * kc(grp[h]), 0), miss = t.kcal * 0.98 - cur;
+    if (miss > 0) s[g] = Math.min(4, s[g] + miss / gk);
+  }
   return pack(r.ing.map((i) => ({ ...i, g: i.r === 'V' ? i.g : roundG(i, i.g * s[i.r]) })), s);
 }
 function pack(items, s) {

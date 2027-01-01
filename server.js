@@ -311,7 +311,7 @@ const QT_TESTERS = new Set(['5fe1b29f0b5f4fd4f026372a81c95215471202bb691c7e7607d
 // Ricette che si adattano ai macro: per ora solo Alessio (account coach o email personale), l'admin e, se acceso dal pannello, i clienti del coaching online
 let RICETTE = []; try { RICETTE = JSON.parse(fs.readFileSync(path.join(__dirname, 'ricette.json'), 'utf8')); } catch {}
 const OWNER_HASH = '5fe1b29f0b5f4fd4f026372a81c95215471202bb691c7e7607d7ece53036bb2c'; // email personale di Alessio (impronta sha256)
-const recipesOn = (u) => !!u && (isCoach(u) || crypto.createHash('sha256').update(String(u.email || '').toLowerCase()).digest('hex') === OWNER_HASH || (isClient(u) && !!db.settings.recipesCoaching));
+const recipesOn = (u) => !!u && ((hasAccess(u) || inTrial(u)) || isCoach(u) || crypto.createHash('sha256').update(String(u.email || '').toLowerCase()).digest('hex') === OWNER_HASH || (isClient(u) && !!db.settings.recipesCoaching));
 const qtTester = (u) => isCoach(u) || QT_TESTERS.has(crypto.createHash('sha256').update(String(u.email || '').toLowerCase()).digest('hex'));
 const publicUser = (u) => {
   const { password, accessLog, rebuild, kbf, refBy, refAt, ...rest } = u; // REBUILD ha le sue API (dati grandi: sedute con la loro copia della scheda)

@@ -399,6 +399,7 @@ async function route() {
     if (parts[0] === 'progress') return progressView(parts[1], parts[2]);
     if (parts[0] === 'food' && parts[1] === 'ricette' && ME.recipes) return await recipesView(decodeURIComponent(parts[2] || ''), decodeURIComponent(parts[3] || ''));
     if (parts[0] === 'food' && parts[1] === 'ricetta' && ME.recipes) return await recipeView(parts[2], decodeURIComponent(parts[3] || ''));
+    if (parts[0] === 'food' && parts[1] === 'test') return calTestView();
     if (parts[0] === 'food' && parts[1] === 'macro') { foodView(); return document.getElementById('mymac')?.scrollIntoView({ block: 'start' }); }
     if (parts[0] === 'food') return foodView(parts[1]);
     if (parts[0] === 'profile') return profileView();
@@ -1244,6 +1245,12 @@ function weightChart(ws) {
 // ---- cibo (conta calorie e macro) ------------------------------------------------
 // Fattore attività dagli allenamenti a settimana (giorni scelti nel profilo).
 const activityFactor = (n) => (n <= 0 ? 1.2 : n <= 2 ? 1.375 : n <= 4 ? 1.55 : n <= 6 ? 1.725 : 1.9);
+// test calorie: lavoro + passi al giorno + allenamenti a settimana (senza test: solo gli allenamenti)
+const JOBS = [['sed', 'Sedentario', 'scrivania, auto, poco in piedi', 1.2], ['light', 'Leggermente attivo', 'in piedi o in giro una parte del giorno', 1.35], ['active', 'Molto attivo', 'lavoro fisico, sempre in movimento', 1.5]];
+const STEPS = [['s1', 'Meno di 5.000', 0], ['s2', '5.000 – 8.000', 0.05], ['s3', '8.000 – 12.000', 0.1], ['s4', 'Più di 12.000', 0.15]];
+const GOALS = [['lose', 'Perdere peso', 'circa −18% di calorie'], ['maintain', 'Mantenermi', 'calorie per restare così'], ['gain', 'Mettere massa', 'circa +10% di calorie']];
+const palOf = (pr) => { const n = (pr.trainingDays || []).length; if (!pr.job) return activityFactor(n);
+  return Math.min(2, (JOBS.find((j) => j[0] === pr.job)?.[3] || 1.2) + (STEPS.find((x) => x[0] === pr.steps)?.[2] || 0) + n * 0.035); };
 const MACRO_PRESETS = [['Bilanciato', 30, 40, 30], ['Più proteine', 40, 35, 25], ['Low carb', 35, 25, 40], ['Più carboidrati', 25, 50, 25]];
 function targets() {
   const pr = ME.profile, n = ME.nutrition;
@@ -1253,8 +1260,8 @@ function targets() {
     if (!kg || !pr.heightCm || !pr.birthYear || !pr.sex) return null;
     const age = new Date().getFullYear() - Number(pr.birthYear);
     const bmr = 10 * kg + 6.25 * Number(pr.heightCm) - 5 * age + (pr.sex === 'M' ? 5 : -161); // Mifflin-St Jeor
-    const adj = { lose: -400, maintain: 0, gain: 300 }[pr.goal] || 0;
-    kcal = Math.round((bmr * activityFactor((pr.trainingDays || []).length) + adj) / 10) * 10;
+    const tdee = bmr * palOf(pr);
+    kcal = Math.round((pr.job ? tdee * ({ lose: 0.82, maintain: 1, gain: 1.1 }[pr.goal] || 1) : tdee + ({ lose: -400, maintain: 0, gain: 300 }[pr.goal] || 0)) / 10) * 10;
     auto = true;
   }
   return { kcal, auto, p: Math.round((kcal * n.p) / 100 / 4), c: Math.round((kcal * n.c) / 100 / 4), f: Math.round((kcal * n.f) / 100 / 9) };
@@ -1274,12 +1281,13 @@ function foodView(day) {
   const hour = new Date().getHours();
   const defMeal = hour < 11 ? 'Colazione' : hour < 16 ? 'Pranzo' : hour < 22 ? 'Cena' : 'Spuntino';
   page('food', `<div class="h1">Cibo</div>${foodTabs('diary')}
+    ${!coach && !ME.profile.job ? `<a class="card caltest" href="#/food/test"><div class="lab">1 minuto</div><b>Calcola le tue calorie</b><div class="muted small">Peso, altezza, allenamenti, passi e lavoro: ti dico quanto mangiare per perdere peso o mettere massa.</div><span class="btn primary block" style="margin-top:12px">Fai il test</span></a>` : ''}
     <div class="row between daynav"><a class="sbtn" href="#/food/${shift(-1)}">‹</a><b>${d === todayIso() ? 'Oggi' : new Date(d + 'T12:00').toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'short' })}</b>${d < todayIso() ? `<a class="sbtn" href="#/food/${shift(1)}">›</a>` : '<span class="sbtn" style="opacity:.3">›</span>'}</div>
     <div class="card">
       ${tg ? `<div class="kcal"><b>${kcal}</b><span>/ ${tg.kcal} kcal</span></div><div class="meter"><i style="width:${Math.min(100, (kcal / tg.kcal) * 100)}%;${kcal > tg.kcal ? 'background:#ff6b6b' : ''}"></i></div>
         <div class="muted small" style="margin:-4px 0 10px">${tg.kcal - kcal >= 0 ? `Ti restano ${tg.kcal - kcal} kcal` : `Sei sopra di ${kcal - tg.kcal} kcal`}</div>
         ${macroBar(`Proteine ${n.p}%`, sum('protein'), tg.p, 'var(--accent)')}${macroBar(`Carboidrati ${n.c}%`, sum('carbs'), tg.c, '#3aa0ff')}${macroBar(`Grassi ${n.f}%`, sum('fat'), tg.f, '#f5c542')}`
-        : `<div class="kcal"><b>${kcal}</b><span>kcal</span></div><div class="muted small">Inserisci peso, altezza, sesso e anno di nascita nel <a href="#/profile">profilo</a>: calcolo io le tue calorie e i tuoi macro.</div>`}
+        : `<div class="kcal"><b>${kcal}</b><span>kcal</span></div><div class="muted small">Fai il <a href="#/food/test">test delle calorie</a>: calcolo io le tue calorie e i tuoi macro.</div>`}
     </div>
     <div class="card form">
       <div class="row"><input id="fq" type="search" placeholder="🔍 Cerca un cibo…" autocomplete="off" style="flex:2"><select id="fmeal" style="flex:1">${MEALS.map((m) => `<option ${m === defMeal ? 'selected' : ''}>${m}</option>`).join('')}</select></div>
@@ -1304,7 +1312,7 @@ function foodView(day) {
       : `<div class="muted small" style="margin-bottom:10px">Scegli come dividere le calorie. Le percentuali devono fare 100.</div>
         <div class="row">${MACRO_PRESETS.map(([l, p, c, f]) => `<button class="sbtn ${n.p === p && n.c === c && n.f === f ? 'on' : ''}" data-preset="${p},${c},${f}">${l}</button>`).join('')}</div>
         <form id="kform" class="row" style="margin-top:12px;align-items:center;gap:8px"><label style="flex:1">Calorie al giorno<input name="kcal" type="number" min="1000" max="6000" step="10" inputmode="numeric" placeholder="${tg?.auto ? `calcolo io: ${tg.kcal}` : 'calcolo io'}" value="${esc(n.kcal || '')}"></label><button class="btn primary">Salva</button></form>
-        <div class="muted small">${n.kcal ? 'Calorie scelte da te. Svuota il campo e salva per tornare al calcolo automatico.' : 'Lascia vuoto e le calcolo io da peso, altezza, età e obiettivo del profilo.'}</div>
+        <div class="muted small">${n.kcal ? 'Calorie scelte da te. Svuota il campo e salva per tornare al calcolo automatico.' : 'Lascia vuoto e le calcolo io dal tuo test.'} <a href="#/food/test">${ME.profile.job ? 'Rifai il test' : 'Fai il test'}</a></div>
         <form id="mform" class="row four" style="margin-top:12px"><label>P %<input name="p" type="number" min="0" max="100" value="${n.p}"></label><label>C %<input name="c" type="number" min="0" max="100" value="${n.c}"></label><label>G %<input name="f" type="number" min="0" max="100" value="${n.f}"></label><button class="btn primary">Salva</button></form>
         <div class="muted small" id="msum"></div>`}
     </div>`);
@@ -1354,6 +1362,57 @@ function foodView(day) {
     mf.oninput = upd; upd();
     mf.onsubmit = (e) => { e.preventDefault(); saveMacros(Number(mf.p.value), Number(mf.c.value), Number(mf.f.value)); };
   }
+}
+
+// ---- test delle calorie: dati → obiettivo → calorie e macro ----
+function calTestView() {
+  if (ME.nutrition.by === 'coach') { location.hash = '#/food'; return; }
+  const pr = ME.profile, kg = ME.weights.at(-1)?.kg || ME.quiz?.kg || '', n = (pr.trainingDays || []).length || 3;
+  const chips = (name, opts, cur) => `<div class="qchips" data-name="${name}">${opts.map(([v, l, d]) => `<button type="button" class="qchip ${String(cur) === String(v) ? 'on' : ''}" data-v="${v}">${l}${typeof d === 'string' ? `<small>${d}</small>` : ''}</button>`).join('')}</div>`;
+  page('food', `<a class="back" href="#/food">‹ Cibo</a><div class="h1">Le tue <em>calorie</em></div>
+    <div class="muted" style="margin:-6px 0 14px">Rispondi e calcolo io calorie e macro. Puoi rifarlo quando vuoi.</div>
+    <form class="card form ctest" id="ctest">
+      <div class="lab">Su di te</div>
+      <div class="qgrid"><label>Peso<input name="kg" type="number" inputmode="decimal" step="0.1" min="30" max="250" value="${esc(kg)}" placeholder="kg" required></label>
+        <label>Altezza<input name="h" type="number" inputmode="numeric" min="120" max="230" value="${esc(pr.heightCm || ME.quiz?.heightCm || '')}" placeholder="cm" required></label>
+        <label>Anno di nascita<input name="by" type="number" inputmode="numeric" min="1930" max="2015" value="${esc(pr.birthYear || '')}" placeholder="es. 1988" required></label></div>
+      ${chips('sex', [['M', 'Uomo'], ['F', 'Donna']], pr.sex)}
+      <div class="lab">Quante volte ti alleni a settimana?</div>${chips('n', [2, 3, 4, 5, 6].map((x) => [x, String(x)]), n)}
+      <div class="lab">Quanti passi fai al giorno, oggi?</div>${chips('steps', STEPS, pr.steps)}
+      <div class="lab">Che lavoro fai?</div>${chips('job', JOBS, pr.job)}
+      <div class="lab">Il tuo obiettivo</div>${chips('goal', GOALS, pr.job ? pr.goal : '')}
+      <button class="btn primary block" style="margin-top:16px">Calcola le mie calorie</button>
+    </form>`);
+  const f = document.getElementById('ctest');
+  f.querySelectorAll('.qchips').forEach((g) => (g.onclick = (e) => { const b = e.target.closest('[data-v]'); if (!b) return; g.querySelectorAll('.qchip').forEach((x) => x.classList.toggle('on', x === b)); }));
+  f.onsubmit = async (e) => {
+    e.preventDefault();
+    const v = (k) => f.querySelector(`[data-name="${k}"] .on`)?.dataset.v;
+    const miss = [['sex', 'uomo o donna'], ['steps', 'i passi'], ['job', 'il lavoro'], ['goal', "l'obiettivo"]].find(([k]) => !v(k));
+    if (miss) return toast(`Scegli ${miss[1]}`, true);
+    const num = Number(v('n')), days = { 2: [1, 4], 3: [1, 3, 5], 4: [1, 2, 4, 5], 5: [1, 2, 3, 4, 5], 6: [1, 2, 3, 4, 5, 6] }[num];
+    const profile = { heightCm: f.h.value, birthYear: f.by.value, sex: v('sex'), steps: v('steps'), job: v('job'), goal: v('goal'), calTest: todayIso() };
+    if ((pr.trainingDays || []).length !== num) profile.trainingDays = days; // stessi giorni di prima se il numero non cambia
+    try {
+      if (Number(f.kg.value) !== Number(ME.weights.at(-1)?.kg)) ME.weights = await api('/api/me/weight', 'PUT', { date: todayIso(), kg: f.kg.value });
+      // col test si torna al calcolo automatico; macro: proteine ~2 g per kg (2,2 se perde peso), grassi 25%, il resto carboidrati
+      ME = await api('/api/me', 'PUT', { profile, nutrition: { p: ME.nutrition.p, c: ME.nutrition.c, f: ME.nutrition.f, kcal: '' } });
+      const tg = targets();
+      if (tg) { const pp = Math.max(20, Math.min(40, Math.round(((v('goal') === 'lose' ? 2.2 : 2) * Number(f.kg.value) * 4 / tg.kcal) * 100)));
+        ME = await api('/api/me', 'PUT', { nutrition: { p: pp, c: 75 - pp, f: 25, kcal: '' } }); }
+      calResult();
+    } catch (err) { toast(err.message, true); }
+  };
+}
+function calResult() {
+  const tg = targets(), g = GOALS.find((x) => x[0] === ME.profile.goal) || GOALS[1];
+  if (!tg) { location.hash = '#/food'; return; }
+  page('food', `<a class="back" href="#/food">‹ Cibo</a><div class="h1">Ecco le tue <em>calorie</em></div>
+    <div class="card" style="text-align:center"><div class="lab">${esc(g[1])}</div><div class="kcal" style="justify-content:center"><b>${tg.kcal}</b><span>kcal al giorno</span></div>
+      <div class="macpct"><span><b>${tg.p} g</b>Proteine</span><span><b>${tg.c} g</b>Carboidrati</span><span><b>${tg.f} g</b>Grassi</span></div>
+      <div class="muted small" style="margin-top:10px">${ME.profile.goal === 'lose' ? 'Un taglio moderato: perdi peso senza perdere forza. Tieni alte le proteine.' : ME.profile.goal === 'gain' ? 'Un piccolo surplus: metti massa senza ingrassare troppo. Allenati con costanza e mangia le proteine.' : 'Le calorie per restare come sei, allenandoti.'} Pesati una volta a settimana: se in 2-3 settimane non cambia niente, rifai il test o aggiusta di 100-200 kcal.</div></div>
+    ${ME.recipes ? '<a class="btn primary block" href="#/food/ricette">🍽️ Vedi le ricette sui tuoi macro</a>' : ''}
+    <a class="btn block" style="margin-top:10px" href="#/food">Vai al diario</a>`);
 }
 
 // ---- ricette che si adattano ai macro (per ora coach e, se acceso, coaching online) ----

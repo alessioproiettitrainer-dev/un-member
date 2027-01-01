@@ -125,7 +125,7 @@ const NAV = () => {
   return [['Contenuti', [['programs', '🏋️', 'Programmi'], ['exercises', '🎬', 'Esercizi & video'], ['tutorials', '🎓', 'Tutorial'], ['board', '📌', 'Bacheca']]],
     ['Percorsi', [['rebuild', '🧱', 'REBUILD'], ['kbf', '🔔', 'KB FOUNDATIONS'], ['academy', '🏛️', 'UN-ACADEMY'], ['shop', '🛒', 'Programmi singoli']]],
     ['Persone', [['users', '👥', 'Membri'], ['coaching', '🤝', 'Coaching'], ['moderation', '🛡️', mod], ['staff', '🧑‍💼', 'Staff']]],
-    ['Marketing', [['funnel', '📈', 'Funnel'], ['ig', '📸', 'Instagram'], ['email', '✉️', 'Email']]],
+    ['Marketing', [['funnel', '📈', 'Funnel'], ['invita', '🎁', 'Invita e vinci'], ['ig', '📸', 'Instagram'], ['email', '✉️', 'Email']]],
     ['Sistema', [['kalos', '🔗', 'Kalos'], ['settings', '⚙️', 'Impostazioni']]]];
 };
 function render() {
@@ -133,7 +133,7 @@ function render() {
     <aside class="nav"><div class="nbrand">${esc(S.settings.appName || 'Admin')} <em>admin</em></div>
       <div class="ngroups">${NAV().map(([g, list]) => `<div class="ngroup">${g ? `<div class="nlbl">${g}</div>` : ''}${list.map(([k, ic, l]) => `<button data-tab="${k}" class="${S.tab === k ? 'on' : ''}"><span class="nic">${ic}</span>${l}</button>`).join('')}</div>`).join('')}</div>
       <div class="nfoot"><span class="muted small">${esc(S.me)}</span>${S.role === 'owner' ? '<a class="sbtn" href="/" target="_blank">Apri app ↗</a>' : ''}<button class="sbtn" data-act="logout">Esci</button></div></aside>
-    <main class="amain">${({ rebuild: rebuildView, kbf: kbfView, academy: academyView, shop: shopView, exercises: exercisesView, tutorials: tutorialsView, board: boardView, users: usersView, funnel: funnelView, ig: igView, coaching: coachingView, kalos: kalosView, email: emailView, moderation: moderationView, staff: staffView, settings: settingsView }[S.tab] || programsView)()}</main>
+    <main class="amain">${({ invita: invitaView, rebuild: rebuildView, kbf: kbfView, academy: academyView, shop: shopView, exercises: exercisesView, tutorials: tutorialsView, board: boardView, users: usersView, funnel: funnelView, ig: igView, coaching: coachingView, kalos: kalosView, email: emailView, moderation: moderationView, staff: staffView, settings: settingsView }[S.tab] || programsView)()}</main>
   </div>`;
   if (S.tab === 'moderation') loadModPhotos();
 }
@@ -734,6 +734,25 @@ function rebuildView() {
 }
 const rbDemoLabel = (k, R) => { const [ex, v, m] = k.split('.'), E = R.ex[ex]; if (ex === 'carry') return `Carry · ${v === 'walk' ? 'camminata' : 'marcia sul posto'} · ${m === 'double' ? '2 kettlebell (farmer)' : '1 kettlebell (suitcase)'}`; if (ex === 'row') return `Rematore (${v === 'double' ? '2 kettlebell' : '1 kettlebell'})`; if (!E) return k; return `${E.name}${v ? ` · ${E.v?.[v] || E.byMode?.[v] || (v === 'double' ? '2 kettlebell' : v === 'single' ? '1 kettlebell' : v)}` : ''}`; };
 // PROGRAMMI SINGOLI (shop.js): prodotti con Payment Link di Stripe, acquirenti, accesso a mano
+// INVITA E VINCI (referral.js): richieste dei premi, punti, classifica
+function invitaView() {
+  const D = S.inv;
+  if (!D) return '<div class="panel muted">Carico…</div>';
+  const fr = (l) => l.map((f) => `<div class="small muted">${esc(f.name)}${f.plan ? ` · ${f.plan}` : ''}${f.amount ? ` · pagato ${String(f.amount).replace('.', ',')} €` : ''} · ${f.state === 'no' ? 'annullato' : `${f.pts > 0 ? '+' : ''}${f.pts} punti${f.state === 'wait' ? ` (validi dal ${fmtDate(f.due)})` : ''}`}</div>`).join('');
+  const PAY = { stripe: D.auto ? 'Paga con Stripe: se approvi, il prossimo pagamento si sposta in avanti da solo.' : '⚠️ Paga con Stripe: se approvi allungo l\'accesso nell\'app, ma il prossimo pagamento lo devi spostare tu su Stripe (Clienti → abbonamento → Aggiorna → periodo di prova fino alla nuova data), altrimenti paga lo stesso.', kalos: '⚠️ Paga con Kalos: se approvi allungo l\'accesso nell\'app, ma il rinnovo su Kalos lo devi fermare tu.', none: 'Nessun rinnovo automatico: se approvi, i mesi si sommano alla sua scadenza.' };
+  const num = (k, v) => `<input type="number" data-inv="${k}" value="${v}" style="width:90px">`;
+  return `<div class="panel"><div class="ptitle"><div class="h2" style="margin:0">🎁 Invita e vinci</div><span style="flex:1"></span><span class="pill ${D.on ? 'ok' : ''}">${D.on ? 'Acceso' : 'Spento: lo vedi solo tu'}</span><button class="btn ${D.on ? '' : 'primary'}" data-act="inv-on">${D.on ? 'Spegni' : 'Accendi per tutti'}</button></div>
+    <div class="muted small">Ogni abbonato ha il suo link. Quando un amico arrivato da lì paga il primo abbonamento con Stripe, chi l'ha invitato prende i punti (validi dopo ${D.wait} giorni, una volta sola per amico).</div>
+    <div class="h2">Premi da dare (${D.open.length})</div>
+    ${D.open.map((q) => `<div class="card" style="margin-top:10px;border-color:var(--accent)"><b>${esc(q.name || '?')}</b> <span class="muted small">${esc(q.email || '')}</span><div style="margin:6px 0"><b>${q.title}</b> · ${q.pts} punti · chiesto il ${fmtDate(q.at)}</div>
+      <div class="small">${PAY[q.pay]}</div><div class="small muted">Accesso fino al ${q.until ? fmtDate(q.until) : '—'} · dopo gli restano ${q.left} punti</div><div style="margin-top:8px"><b class="small">Amici che ha portato</b>${fr(q.friends)}</div>
+      <div class="row" style="gap:8px;margin-top:12px"><button class="btn" data-act="inv-no" data-id="${q.id}">Rifiuta (punti restituiti)</button><button class="btn primary" data-act="inv-ok" data-id="${q.id}">Approva</button></div></div>`).join('') || '<div class="muted small">Nessuna richiesta.</div>'}
+    <div class="h2">Chi porta di più</div>
+    ${D.top.map((t, i) => `<details class="card" style="margin-top:8px"><summary><b>${i + 1}. ${esc(t.name)}</b> <span class="muted small">${t.signed} iscritti · ${t.paid} abbonati · ${t.points} punti · codice ${esc(t.code)}</span></summary>${fr(t.friends)}</details>`).join('') || '<div class="muted small">Ancora nessuno.</div>'}
+    <div class="h2">Punti e premi</div><div class="card"><div class="grid2">${[['m', 'Amico col mensile'], ['s', 'Amico coi 6 mesi'], ['y', 'Amico con l\'annuale']].map(([k, l]) => `<div class="f"><label>${l}</label>${num('points.' + k, D.points[k])}</div>`).join('')}${D.prizes.map((p) => `<div class="f"><label>Punti per ${p.months === 1 ? '1 mese' : p.months === 12 ? '1 anno' : p.months + ' mesi'} gratis</label>${num('prizes.' + p.id, p.pts)}</div>`).join('')}</div><button class="btn primary" data-act="inv-save">Salva</button></div>
+    <div class="h2">Dai o togli punti a mano</div><div class="card"><div class="muted small">Per esempio se l'amico ha pagato fuori da Stripe. Con il meno davanti li togli.</div><div class="row" style="gap:8px;flex-wrap:wrap;margin-top:8px"><input id="invem" type="email" placeholder="email del membro" style="flex:1;min-width:200px"><input id="invpt" type="number" placeholder="punti" style="width:100px"><input id="invnt" type="text" placeholder="motivo (lo vede anche lui)" style="flex:1;min-width:160px"><button class="btn primary" data-act="inv-pts">Aggiungi</button></div></div>
+    ${D.past.length ? `<div class="h2">Già gestite</div>${D.past.map((q) => `<div class="small" style="padding:6px 0;border-bottom:1px solid var(--line)"><b>${esc(q.name || 'Ex membro')}</b> · ${q.title} · ${q.status === 'ok' ? `dato il ${fmtDate(q.doneAt)}${q.next ? `, prossimo pagamento ${fmtDate(q.next)}` : ''}${q.how === 'mano' ? ' · rinnovo da spostare a mano' : ''}` : `rifiutato il ${fmtDate(q.doneAt)}`}</div>`).join('')}` : ''}</div>`;
+}
 function shopView() {
   const D = S.shop;
   if (!D) return '<div class="panel muted">Carico i programmi singoli…</div>';
@@ -1346,6 +1365,7 @@ root.addEventListener('click', async (e) => {
       if (S.tab === 'academy') { S.acad = null; render(); S.acad = await call('GET', '/api/admin/academy'); }
       if (S.tab === 'rebuild') { S.rb = null; render(); S.rb = await call('GET', '/api/admin/rebuild'); }
       if (S.tab === 'shop') { S.shop = null; render(); S.shop = await call('GET', '/api/admin/shop'); }
+      if (S.tab === 'invita') { S.inv = null; render(); S.inv = await call('GET', '/api/admin/referral'); }
       if (S.tab === 'kbf') { S.kbf = null; render(); S.kbf = await call('GET', '/api/admin/kbf'); }
       if (S.tab === 'ig') { S.ig = null; render(); S.ig = await call('GET', '/api/admin/igbot'); }
       if (S.tab === 'coaching') { S.coaching = null; render(); [S.coaching, S.apps] = await Promise.all([call('GET', '/api/admin/coaching'), call('GET', '/api/admin/applications').catch(() => null)]); }
@@ -1423,6 +1443,14 @@ root.addEventListener('click', async (e) => {
         const b = S.rb.phases[pi].blocks[bi]; if (!b.empty && !confirm('Sostituire gli allenamenti di questo blocco?')) break;
         Object.assign(b, { scheme: JSON.parse(JSON.stringify(from.scheme)), w: JSON.parse(JSON.stringify(from.w)), weeks: from.weeks, empty: false, status: 'draft' }); S.rbDirty = true; toast('Copiato: ora modifica i numeri e salva'); break; }
       case 'ac-save': { const r = await call('PUT', '/api/admin/academy', { courses: S.acad.courses, lives: S.acad.lives, plans: S.acad.plans }); S.acad.courses = r.courses; S.acad.lives = r.lives; S.acDirty = false; toast('Salvato'); break; }
+      case 'inv-on': if (!S.inv.on && !confirm('Accendere Invita e vinci per tutti gli abbonati?')) return; S.inv = await call('PUT', '/api/admin/referral', { on: !S.inv.on }); break;
+      case 'inv-save': { const b = { points: {}, prizes: {} }; root.querySelectorAll('[data-inv]').forEach((i) => { const [g, k] = i.dataset.inv.split('.'); b[g][k] = i.value; }); S.inv = await call('PUT', '/api/admin/referral', b); toast('Salvato'); break; }
+      case 'inv-no': if (!confirm('Rifiutare la richiesta? I punti gli tornano.')) return; S.inv = await call('POST', `/api/admin/referral/${t.dataset.id}/reject`); break;
+      case 'inv-ok': { const q = S.inv.open.find((x) => x.id === t.dataset.id); if (!confirm(`Dare ${q.title} a ${q.name}?`)) return; t.disabled = true;
+        try { S.inv = await call('POST', `/api/admin/referral/${q.id}/approve`, { manual: q.pay === 'stripe' && !S.inv.auto }); toast(q.pay === 'kalos' ? 'Fatto: ricordati di fermare il rinnovo su Kalos' : q.pay === 'stripe' && !S.inv.auto ? 'Fatto: ora sposta il pagamento su Stripe' : 'Premio dato'); }
+        catch (err) { if (q.pay !== 'stripe' || !confirm(`${err.message}\n\nVuoi dare lo stesso i mesi nell'app? In questo caso il prossimo pagamento lo devi spostare tu su Stripe, altrimenti paga lo stesso.`)) throw err; S.inv = await call('POST', `/api/admin/referral/${q.id}/approve`, { manual: true }); toast('Fatto: sposta il rinnovo su Stripe'); }
+        break; }
+      case 'inv-pts': S.inv = await call('POST', '/api/admin/referral/points', { email: document.getElementById('invem').value, pts: document.getElementById('invpt').value, note: document.getElementById('invnt').value }); toast('Punti aggiornati'); break;
       case 'sh-save': {
         const id = t.dataset.id, v = (k) => document.querySelector(`[data-sh="${id}.${k}"]`);
         const body = Object.fromEntries(['title', 'sub', 'price', 'was', 'link', 'linkId', 'video', 'desc'].map((k) => [k, v(k).value.trim()]));

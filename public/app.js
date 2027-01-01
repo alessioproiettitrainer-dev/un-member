@@ -1264,6 +1264,8 @@ function targets() {
     kcal = Math.round((pr.job ? tdee * ({ lose: 0.82, maintain: 1, gain: 1.1 }[pr.goal] || 1) : tdee + ({ lose: -400, maintain: 0, gain: 300 }[pr.goal] || 0)) / 10) * 10;
     auto = true;
   }
+  // dopo il test: proteine 2 g per kg di peso, grassi 25%, il resto carboidrati (i macro scelti a mano tolgono protKg)
+  if (pr.protKg && kg && n.by !== 'coach') { const p = Math.round(kg * pr.protKg), f = Math.round((kcal * 0.25) / 9); return { kcal, auto, p, f, c: Math.max(0, Math.round((kcal - p * 4 - f * 9) / 4)) }; }
   return { kcal, auto, p: Math.round((kcal * n.p) / 100 / 4), c: Math.round((kcal * n.c) / 100 / 4), f: Math.round((kcal * n.f) / 100 / 9) };
 }
 const MEALS = ['Colazione', 'Pranzo', 'Cena', 'Spuntino'];
@@ -1350,7 +1352,7 @@ function foodView(day) {
   };
   $app.querySelectorAll('[data-re]').forEach((b) => (b.onclick = () => { const f = recent[Number(b.dataset.re)]; add({ name: f.name, kcal: f.kcal, protein: f.protein, carbs: f.carbs, fat: f.fat, meal: meal() }); }));
   $app.querySelectorAll('[data-delf]').forEach((b) => (b.onclick = async () => { await api(`/api/me/food/${b.dataset.delf}`, 'DELETE'); ME.food = ME.food.filter((x) => x.id !== b.dataset.delf); foodView(day); }));
-  const saveMacros = async (p, c, f) => { try { ME = await api('/api/me', 'PUT', { nutrition: { p, c, f } }); toast('Macro salvati'); foodView(day); } catch (err) { toast(err.message, true); } };
+  const saveMacros = async (p, c, f) => { try { ME = await api('/api/me', 'PUT', { profile: { protKg: '' }, nutrition: { p, c, f } }); toast('Macro salvati'); foodView(day); } catch (err) { toast(err.message, true); } };
   $app.querySelectorAll('[data-preset]').forEach((b) => (b.onclick = () => saveMacros(...b.dataset.preset.split(',').map(Number))));
   const kf = document.getElementById('kform');
   if (kf) kf.onsubmit = async (e) => { e.preventDefault(); const k = Number(kf.kcal.value) || '';
@@ -1395,11 +1397,10 @@ function calTestView() {
     if ((pr.trainingDays || []).length !== num) profile.trainingDays = days; // stessi giorni di prima se il numero non cambia
     try {
       if (Number(f.kg.value) !== Number(ME.weights.at(-1)?.kg)) ME.weights = await api('/api/me/weight', 'PUT', { date: todayIso(), kg: f.kg.value });
-      // col test si torna al calcolo automatico; macro: proteine ~2 g per kg (2,2 se perde peso), grassi 25%, il resto carboidrati
-      ME = await api('/api/me', 'PUT', { profile, nutrition: { p: ME.nutrition.p, c: ME.nutrition.c, f: ME.nutrition.f, kcal: '' } });
+      // col test si torna al calcolo automatico: proteine 2 g per kg, grassi 25%, il resto carboidrati (percentuali solo indicative)
+      ME = await api('/api/me', 'PUT', { profile: { ...profile, protKg: 2 }, nutrition: { p: ME.nutrition.p, c: ME.nutrition.c, f: ME.nutrition.f, kcal: '' } });
       const tg = targets();
-      if (tg) { const pp = Math.max(20, Math.min(40, Math.round(((v('goal') === 'lose' ? 2.2 : 2) * Number(f.kg.value) * 4 / tg.kcal) * 100)));
-        ME = await api('/api/me', 'PUT', { nutrition: { p: pp, c: 75 - pp, f: 25, kcal: '' } }); }
+      if (tg) { const pp = Math.round((tg.p * 4 / tg.kcal) * 100), ff = 25; ME = await api('/api/me', 'PUT', { nutrition: { p: pp, c: 100 - pp - ff, f: ff, kcal: '' } }); }
       calResult();
     } catch (err) { toast(err.message, true); }
   };

@@ -65,7 +65,7 @@ function salesView(p) {
   const sv = saves(p), up = !p.bundle && S.products.find((x) => x.bundle?.some((y) => y.id === p.id) && x.buyable && !x.ownsPart);
   $.innerHTML = shell(`<a class="lnk sm" href="#/">‹ Tutti i programmi</a>
     <div class="pg-hero" style="margin-top:12px"><div class="k">Programma</div><h1>${esc(p.title)}</h1><div class="mut">${esc(p.sub)}</div>
-      ${p.price ? `<div class="price">${p.was ? `<s class="was">${esc(p.was)} €</s> ` : ''}${esc(p.price)} € <small>una volta sola${p.was ? ' · prezzo di lancio' : sv ? ` · risparmi ${sv} €` : ''}</small></div>` : ''}</div>
+      ${p.price ? `<div class="price">${p.was ? `<s class="was">${esc(p.was)} €</s> ` : ''}${esc(p.price)} € <small${sv ? ' style="display:block;margin:6px 0 0"' : ''}>una volta sola${p.was ? ' · prezzo di lancio' : sv ? ` · risparmi ${sv} €` : ''}</small></div>` : ''}</div>
     ${p.video ? `<div style="margin-top:14px">${vbtn({ url: p.video }, 'Guarda la presentazione')}</div>` : ''}
     <div class="card" style="margin-top:14px"><div class="txt">${esc(p.desc)}</div>
       ${p.bundle ? `<div class="sm" style="margin-top:12px"><b>Dentro trovi:</b> ${p.bundle.map((x) => `<a class="lnk" href="#/p/${esc(x.id)}">${esc(x.title)}</a>`).join(' + ')}</div>` : ''}

@@ -212,7 +212,9 @@ async function refreshMe() { try { ME = await api('/api/me'); meAt = Date.now();
 const progCache = new Map();
 // programmi a livelli: gli allenamenti si vedono già con gli esercizi del livello scelto (l'originale resta in _raw)
 const myLevels = (p) => ME?.levels?.[p.id] || { all: 0, fam: {} };
-const relevel = (p) => { p._raw ||= p.workouts; p.leveled = isLeveled({ workouts: p._raw }); p.workouts = p.leveled ? p._raw.map((w) => withLevels(w, myLevels(p))) : p._raw; return p; };
+// esercizi con il sostituto "senza sbarra / parallele" (it.noBar): si usa se nel Profilo non c'è la sbarra
+const noBarSwap = (w) => (myEquip() || []).includes('bar') || !w?.phases ? w : { ...w, phases: w.phases.map((ph) => ({ ...ph, blocks: (ph.blocks || []).map((b) => ({ ...b, items: (b.items || []).map((it) => (it.noBar?.exerciseId ? { ...it, exerciseId: it.noBar.exerciseId, reps: it.noBar.reps ?? it.reps, notes: it.noBar.notes ?? it.notes, swapped: true } : it)) })) })) };
+const relevel = (p) => { p._raw ||= p.workouts; p.leveled = isLeveled({ workouts: p._raw }); p.workouts = (p.leveled ? p._raw.map((w) => withLevels(w, myLevels(p))) : p._raw).map(noBarSwap); return p; };
 const getProgram = async (id) => progCache.get(id) || progCache.set(id, relevel(await api(`/api/programs/${id}`))).get(id);
 async function saveLevels(p, choice) {
   ME = await api('/api/me', 'PUT', { levels: { programId: p.id, ...choice } });
@@ -1455,7 +1457,7 @@ function profileView() {
     const b = e.target.closest('[data-eq]'); if (!b) return;
     b.classList.toggle('on');
     const equipment = [...document.querySelectorAll('#myeq .on')].map((x) => x.dataset.eq);
-    try { Object.assign(ME, await api('/api/me/equipment', 'PUT', { equipment })); toast('Attrezzatura salvata'); } catch (err) { toast(err.message, true); }
+    try { Object.assign(ME, await api('/api/me/equipment', 'PUT', { equipment })); progCache.forEach((p) => relevel(p)); toast('Attrezzatura salvata'); } catch (err) { toast(err.message, true); }
   };
   const form = document.getElementById('prof');
   const tdn = () => { const n = form.querySelectorAll('[name=td]:checked').length; document.getElementById('tdn').textContent = `${n} allenamenti a settimana: li uso anche per calcolare le tue calorie.`; };

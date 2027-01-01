@@ -757,8 +757,9 @@ async function trainView() {
   // ogni sezione è una riga che scorre di lato, così anche con tanti programmi la pagina resta corta
   const row = (cards) => `<div class="hscroll">${cards.join('')}</div>`;
   const monthCard = (p) => programCard(p, `<span class="pill">Settimana ${cycleWeek(p)} di ${p.weeks}</span>${mine(p)}`);
+  const paths = [kbCard, rbCard].filter(Boolean); // percorsi lunghi, dal più facile: FOUNDATIONS (quando esce), poi REBUILD
   page('train', `<div class="h1">Allena<em>menti</em></div>${trainTabs('programs')}
-    ${rbCard}${kbCard}
+    ${paths.length ? `<div class="h2 rowhead">Percorsi${paths.length > 1 ? `<span class="muted small">${paths.length} percorsi · scorri →</span>` : ''}</div><div class="muted small" style="margin:-6px 0 10px">Kettlebell + corpo libero. Programmi lunghi, da seguire dall'inizio alla fine</div>${row(paths)}` : ''}
     ${curOk.length ? `<div class="h2">Programma del mese</div><div class="muted small" style="margin:-6px 0 10px">Allenamenti nuovi ogni settimana, per intermedi e avanzati</div>${row(curOk.map(monthCard))}` : ''}
     ${cats.map((c) => { const ps = ok.filter((p) => inCat(p, c)); return `<div class="h2 rowhead">${CAT_LABEL[c]}${ps.length > 1 ? `<span class="muted small">${ps.length} programmi · scorri →</span>` : ''}</div>${CAT_SUB[c] ? `<div class="muted small" style="margin:-6px 0 10px">${CAT_SUB[c]}</div>` : ''}${row(ps.map((p) => programCard(p, mine(p))))}`; }).join('')}
     ${!ok.length && !curOk.length && (other.length || curOther.length) ? '<div class="card"><b>Per ora non ci sono programmi con la tua attrezzatura</b><div class="muted small">Stanno arrivando anche i programmi con il TRX. Intanto qui sotto trovi gli altri: per la maggior parte serve almeno un kettlebell.</div></div>' : ''}

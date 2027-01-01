@@ -111,6 +111,7 @@ a { color: inherit; }
 .brand { font-weight: 900; letter-spacing: 1px; text-transform: uppercase; }
 .topbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
 .card { background: var(--card); border-radius: var(--radius); padding: 16px; margin-bottom: 12px; }
+:where(a).card { display: block; text-decoration: none; } /* i riquadri-link, senza questo, si spezzano riga per riga; :where = le classi specifiche vincono ancora */
 .row.between { justify-content: space-between; }
 .lab { font-size: 11px; font-weight: 800; letter-spacing: .8px; color: var(--accent); text-transform: uppercase; }
 .pill.ok { background: rgba(60, 207, 122, .15); color: var(--ok); }
@@ -939,6 +940,7 @@ body.qt-open { overflow: hidden; }
 .rb-up.off { opacity: .4; cursor: default; }
 .rb-hi { outline: 2px solid var(--accent); }
 .rb-tc { border: 1px solid rgba(255,122,0,.35); }
+.rb-tc .go { color: var(--accent); font-weight: 800; margin-top: 10px; }
 /* vocali nella chat del coaching */
 .micbtn { font-size: 19px; }
 .recbar { align-items: center; }
@@ -978,3 +980,13 @@ body.qt-open { overflow: hidden; }
 .kb-wk span { color: var(--muted, #9a9aa2); }
 .kb-wk.ok { background: rgba(60,207,122,.12); border-color: rgba(60,207,122,.5); }
 .kb-wk.on { border-color: var(--accent); }
+
+/* Invita e vinci (invita.js) */
+.inv-card, .inv-pts { display: flex; align-items: center; gap: 12px; color: inherit; }
+.inv-pts { justify-content: space-between; } .inv-pts .go { color: var(--accent); font-weight: 800; font-size: 13px; flex: none; }
+.inv-ico { font-size: 26px; } .inv-o { color: var(--accent); } .inv-big { font-size: 44px; font-weight: 900; line-height: 1; }
+.inv-link { background: var(--bg); border-radius: 10px; padding: 12px; margin: 10px 0; font-weight: 700; font-size: 14px; overflow-wrap: anywhere; }
+.inv-list > div { padding: 12px 0; } .inv-list > div + div { border-top: 1px solid var(--card-2); } .inv-list > div:first-child { padding-top: 0; } .inv-list > div:last-child { padding-bottom: 0; }
+.inv-s { padding: 9px 14px; font-size: 13px; flex: none; } .inv-open { border: 1px solid var(--accent); }
+.inv-bar { height: 8px; border-radius: 99px; background: var(--card-2); margin-top: 9px; overflow: hidden; } .inv-bar i { display: block; height: 100%; background: var(--accent); border-radius: 99px; }
+.rifbox summary { cursor: pointer; font-weight: 700; font-size: 13px; color: var(--muted); } .rifbox label { margin-top: 8px; }

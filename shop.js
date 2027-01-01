@@ -14,6 +14,9 @@ const DEFAULTS = [
     desc: 'Il ritorno alla forza con kettlebell e corpo libero: 3 sedute a settimana per 12 settimane (Blocco 1 e Blocco 2).\nOgni seduta è scritta per intero, con il video di spiegazione del workout, il riscaldamento guidato e i tutorial degli esercizi.\nSegni i tuoi risultati seduta per seduta e li ritrovi sempre qui.' },
   { id: 'rebuild-f2', title: 'REBUILD · Fase 2', sub: '12 settimane · 36 sedute · complex con kettlebell', phase: 'f2', order: 2,
     desc: 'Il seguito di REBUILD Fase 1: complex di 20 minuti con sequenze che si allungano ogni 2 settimane (base, intermedia, avanzata), complementari e finisher.\nOgni seduta è scritta per intero, con le spiegazioni e i tutorial.' },
+  // pacchetto: nessun contenuto suo, chi lo compra riceve i programmi in includes
+  { id: 'rebuild-full', title: 'REBUILD completo', sub: 'Fase 1 + Fase 2 · 24 settimane · 72 sedute', includes: ['rebuild-f1', 'rebuild-f2'], order: 3,
+    desc: 'Tutto REBUILD in un colpo solo: prima ricostruisci la forza con la Fase 1, poi passi ai complex di 20 minuti della Fase 2.\nRicevi subito le due fasi, ognuna con le sue 36 sedute scritte per intero, le spiegazioni e i tutorial.' },
 ];
 
 module.exports = function shop(app, admin, { getDb, save, newId, currentUser, isCoach, isOwner, today, hashPassword, startSession, rebuild, mail, stripeSub, appUrl }) {
@@ -26,7 +29,8 @@ module.exports = function shop(app, admin, { getDb, save, newId, currentUser, is
   const staff = (u) => !!u && (isCoach(u) || isOwner(u));
   const prodOf = (id) => S().products.find((p) => p.id === id);
   const visible = (p, u) => p && (p.status === 'published' || p.status === 'soon' || staff(u)); // soon = si vede ma non si compra
-  const owns = (u, pid) => !!u && (staff(u) || !!u.shop?.owned?.[pid]);
+  const partsOf = (pid) => prodOf(pid)?.includes || [pid]; // pacchetto → i programmi che contiene
+  const owns = (u, pid) => !!u && (staff(u) || partsOf(pid).every((x) => !!u.shop?.owned?.[x]));
   // chi ha pagato prima di avere l'account riceve il programma quando entra o si registra con quella email
   const applyPending = (u) => {
     const s = S(), list = s.pending[u.email];
@@ -37,7 +41,8 @@ module.exports = function shop(app, admin, { getDb, save, newId, currentUser, is
   };
   const user = (req) => { const u = currentUser(req); if (u) applyPending(u); return u; };
   const pubProd = (p, u) => ({ id: p.id, title: p.title, sub: p.sub || '', desc: p.desc || '', price: p.price || '', was: p.was || '', cover: p.cover || '', video: p.video || '',
-    buyable: p.status === 'published' && !!p.link, draft: p.status === 'draft' || !p.status, soon: p.status === 'soon', owned: owns(u, p.id) });
+    buyable: p.status === 'published' && !!p.link, draft: p.status === 'draft' || !p.status, soon: p.status === 'soon', owned: owns(u, p.id),
+    ...(p.includes ? { bundle: p.includes.map((x) => prodOf(x)).filter(Boolean).map((x) => ({ id: x.id, title: x.title, price: x.price || '' })), ownsPart: !!u && p.includes.some((x) => !!u.shop?.owned?.[x]) } : {}) });
   const meOf = (u) => u && { id: u.id, name: u.name, email: u.email, coach: staff(u), since: u.shop?.since || '' };
 
   // ---- accesso all'acquisto: email al cliente e avviso ad Alessio ----------------------------------------------------
@@ -46,8 +51,10 @@ module.exports = function shop(app, admin, { getDb, save, newId, currentUser, is
     if (!p || !/^\S+@\S+\.\S+$/.test(em)) return false;
     s.orders.push({ id: newId(), at: new Date().toISOString(), email: em, pid, src, order });
     const u = db.users.find((x) => x.email === em);
-    if (u) { u.shop ||= {}; u.shop.owned ||= {}; u.shop.owned[pid] ||= { at: today(), src, order }; }
-    else (s.pending[em] ||= []).some((x) => x.pid === pid) || s.pending[em].push({ pid, at: today(), src, order });
+    for (const x of partsOf(pid)) {
+      if (u) { u.shop ||= {}; u.shop.owned ||= {}; u.shop.owned[x] ||= { at: today(), src, order }; }
+      else (s.pending[em] ||= []).some((y) => y.pid === x) || s.pending[em].push({ pid: x, at: today(), src, order });
+    }
     save();
     const link = `${appUrl}/programmi#/entra?email=${encodeURIComponent(em)}`;
     const txt = `Ciao!\n\nGrazie per aver scelto ${p.title} 💪\nIl programma è già attivo: entra da qui ${u ? 'con la tua email e la tua password' : 'e crea la tua password (usa questa stessa email)'}:\n${link}\n\nDentro trovi tutte le sedute settimana per settimana, i video di spiegazione e i tutorial. Segna i tuoi risultati dopo ogni seduta: restano salvati nella tua area.\n\n${NOTICE}\n\nDaje!\nAlessio`;
@@ -138,7 +145,7 @@ module.exports = function shop(app, admin, { getDb, save, newId, currentUser, is
     const u = user(req), p = prodOf(req.params.id);
     if (!visible(p, u)) return res.status(404).json({ error: 'Programma non trovato' });
     const out = pubProd(p, u);
-    if (!owns(u, p.id)) return res.json(out);
+    if (!owns(u, p.id) || p.includes) return res.json(out); // il pacchetto non ha sedute sue: si aprono le singole fasi
     const r = RBX.R(), eq = eqOf(u, p.id), cy = { eq, prefs: u.shop?.prefs?.[p.id] || {} };
     const V = (k) => (r.videos[k]?.url ? { url: r.videos[k].url, subs: r.videos[k].subs || '' } : null);
     const ph = r.phases.find((x) => x.id === p.phase);
@@ -190,8 +197,9 @@ module.exports = function shop(app, admin, { getDb, save, newId, currentUser, is
   admin.post('/shop/revoke', (req, res) => {
     const db = getDb(), s = S(), b = req.body || {}, em = clip(b.email, 120).toLowerCase();
     const u = db.users.find((x) => x.email === em);
-    if (u?.shop?.owned?.[b.pid]) delete u.shop.owned[b.pid];
-    if (s.pending[em]) { s.pending[em] = s.pending[em].filter((x) => x.pid !== b.pid); if (!s.pending[em].length) delete s.pending[em]; }
+    const parts = partsOf(b.pid);
+    for (const x of parts) if (u?.shop?.owned?.[x]) delete u.shop.owned[x];
+    if (s.pending[em]) { s.pending[em] = s.pending[em].filter((x) => !parts.includes(x.pid)); if (!s.pending[em].length) delete s.pending[em]; }
     save(); res.json({ ok: true });
   });
 

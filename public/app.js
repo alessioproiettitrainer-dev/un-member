@@ -4,6 +4,7 @@ import { FOODS } from './foods.js';
 import { scaleRecipe, mealTarget, mealTargetLeft, mealShare, qty, DEF_PLAN } from './ricette.js';
 import { qualityTest, QT_EX, qtPoints } from './qtest.js';
 import { rbSetup, rebuildRoute, rbTrainCard, rbHomeCard } from './rebuild.js';
+import { invSetup, invRoute, invCard } from './invita.js';
 import { kbfSetup, kbfRoute, kbfTrainCard, kbfHomeCard } from './kbf.js';
 
 const $app = document.getElementById('app');
@@ -30,6 +31,9 @@ try {
   const old = ls.get('src', null);
   if (Object.keys(o).length && (!old || (o.utm_source && !old.utm_source))) ls.set('src', { ...o, firstSeen: old?.firstSeen || new Date().toISOString() });
 } catch {}
+// codice dell'amico che l'ha invitato (/i/marco → #/prova?rif=MARCO): vale 60 giorni, conta l'ultimo link aperto
+try { const m = (location.search + location.hash).match(/[?&]rif=([A-Za-z0-9]{3,20})/); if (m) ls.set('rif', { c: m[1].toUpperCase(), at: Date.now() }); } catch {}
+const rif = () => { const x = ls.get('rif', null); return x && Date.now() - x.at < 60 * DAY ? x.c : ''; };
 // cookie pubblicitari: il consenso si dà sulla landing (www) e arriva qui con ?c=1 (o c=0 se rifiutati)
 try { const m = (location.search + location.hash).match(/[?&]c=([01])/); if (m) ls.set('adc', m[1] === '1'); } catch {}
 const adOk = () => ls.get('adc', false) === true;
@@ -75,6 +79,7 @@ let SETTINGS = { appName: 'UN-MEMBER', logo: '', tagline: '' };
 let ME = null;
 rbSetup({ api: (...a) => api(...a), toast: (...a) => toast(...a), esc, page: (...a) => page(...a), me: () => ME, refreshMe: () => refreshMe() });
 kbfSetup({ api: (...a) => api(...a), toast: (...a) => toast(...a), esc, page: (...a) => page(...a), me: () => ME, refreshMe: () => refreshMe() });
+invSetup({ api: (...a) => api(...a), toast: (...a) => toast(...a), esc, page: (...a) => page(...a) }); // Invita e vinci
 let meAt = 0; // quando ho chiesto /api/me l'ultima volta
 // accesso valido adesso: oltre a quello che dice il server, la prova scade a fine giornata anche se l'app è rimasta aperta
 const hasAccessNow = () => !!ME?.active && (ME.paid || !!ME.coaching || !ME.trialUntil || ME.trialUntil >= todayIso()); // coaching: mai paywall anche se la vecchia prova è scaduta
@@ -397,6 +402,7 @@ async function route() {
     if (parts[0] === 'food' && parts[1] === 'macro') { foodView(); return document.getElementById('mymac')?.scrollIntoView({ block: 'start' }); }
     if (parts[0] === 'food') return foodView(parts[1]);
     if (parts[0] === 'profile') return profileView();
+    if (parts[0] === 'invita') return await invRoute(parts.slice(1));
     return await homeView();
   } catch (e) { if (!e.paywall) fail(e); }
 }
@@ -415,6 +421,7 @@ function authView(mode, trial = false, landing = false) {
       ${reg ? '<label>Nome<input name="name" autocomplete="given-name" autocapitalize="words" enterkeyhint="next" required></label>' : ''}
       <label>Email<input name="email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="next" required></label>
       <label>Password<input name="password" type="password" autocomplete="${reg ? 'new-password' : 'current-password'}" minlength="6" enterkeyhint="go" required></label>
+      ${reg && (SETTINGS.referral || rif()) ? `<details class="rifbox" ${rif() ? 'open' : ''}><summary>Hai un codice amico?</summary><label><input name="rif" value="${esc(rif())}" maxlength="20" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" aria-label="Codice amico" placeholder="es. MARCO"></label><div class="muted small" id="rifwho"></div></details>` : ''}
       <button class="btn primary block">${landing ? 'Inizia la prova gratis' : reg ? 'Iscriviti' : 'Entra'}</button>
       ${landing ? `<div class="muted small" style="text-align:center">Nessuna carta di credito. Alla fine dei ${days} giorni non paghi niente in automatico.</div>` : ''}
     </form>`;
@@ -445,6 +452,8 @@ function authView(mode, trial = false, landing = false) {
     if (reg && adOk()) { const q = new URLSearchParams(location.search), fbclid = q.get('fbclid') || ''; f.adConsent = { fbp: fbCookie('_fbp'), fbc: fbCookie('_fbc') || (fbclid ? `fb.1.${Date.now()}.${fbclid}` : '') }; }
     try { ME = await api(`/api/auth/${reg ? 'register' : 'login'}`, 'POST', f); if (reg) { pixel('CompleteRegistration', `CompleteRegistration-${ME.id}`); if (ME.trial) pixel('StartTrial', `StartTrial-${ME.id}`); } location.hash = '#/'; } catch (err) { toast(err.message, true); }
   };
+  const ri = $app.querySelector('[name=rif]'), rw = document.getElementById('rifwho');
+  if (ri) { const chk = async () => { const c = ri.value.trim(); if (!c) return (rw.textContent = ''); const x = await fetch('/api/ref/' + encodeURIComponent(c)).then((r) => r.json()).catch(() => ({})); if (ri.value.trim() === c) rw.textContent = x.name ? `✓ Ti ha invitato ${x.name}` : 'Codice non trovato: puoi iscriverti lo stesso'; }; ri.onchange = chk; chk(); }
   const go = document.getElementById('lgo');
   if (go) go.onclick = () => { const n = $app.querySelector('input[name=name]'); n.scrollIntoView({ behavior: 'smooth', block: 'center' }); setTimeout(() => n.focus({ preventScroll: true }), 350); };
 }
@@ -759,8 +768,9 @@ async function trainView() {
   // ogni sezione è una riga che scorre di lato, così anche con tanti programmi la pagina resta corta
   const row = (cards) => `<div class="hscroll">${cards.join('')}</div>`;
   const monthCard = (p) => programCard(p, `<span class="pill">Settimana ${cycleWeek(p)} di ${p.weeks}</span>${mine(p)}`);
+  const paths = [kbCard, rbCard].filter(Boolean); // percorsi lunghi, dal più facile: FOUNDATIONS (quando esce), poi REBUILD
   page('train', `<div class="h1">Allena<em>menti</em></div>${trainTabs('programs')}
-    ${rbCard}${kbCard}
+    ${paths.length ? `<div class="h2 rowhead">Programmi principali${paths.length > 1 ? `<span class="muted small">${paths.length} programmi · scorri →</span>` : ''}</div><div class="muted small" style="margin:-6px 0 10px">Kettlebell + corpo libero. Percorsi lunghi, da seguire dall'inizio alla fine</div>${row(paths)}` : ''}
     ${curOk.length ? `<div class="h2">Programma del mese</div><div class="muted small" style="margin:-6px 0 10px">Allenamenti nuovi ogni settimana, per intermedi e avanzati</div>${row(curOk.map(monthCard))}` : ''}
     ${cats.map((c) => { const ps = ok.filter((p) => inCat(p, c)); return `<div class="h2 rowhead">${CAT_LABEL[c]}${ps.length > 1 ? `<span class="muted small">${ps.length} programmi · scorri →</span>` : ''}</div>${CAT_SUB[c] ? `<div class="muted small" style="margin:-6px 0 10px">${CAT_SUB[c]}</div>` : ''}${row(ps.map((p) => programCard(p, mine(p))))}`; }).join('')}
     ${!ok.length && !curOk.length && (other.length || curOther.length) ? '<div class="card"><b>Per ora non ci sono programmi con la tua attrezzatura</b><div class="muted small">Stanno arrivando anche i programmi con il TRX. Intanto qui sotto trovi gli altri: per la maggior parte serve almeno un kettlebell.</div></div>' : ''}
@@ -1445,6 +1455,7 @@ function profileView() {
     </form>
     <div class="card"><b>La tua attrezzatura</b><div class="muted small">In Allenamenti ti mostro prima i programmi che puoi fare con questi attrezzi.</div>
       <div class="qchips" id="myeq" style="margin-top:10px">${[['kb1', '1 kettlebell'], ['kb2', '2 o più kettlebell'], ['trx', 'TRX'], ['bar', 'Sbarra / parallele'], ['band', 'Elastici']].map(([v, l]) => `<button type="button" class="qchip ${(myEquip() || []).includes(v) ? 'on' : ''}" data-eq="${v}">${l}</button>`).join('')}</div></div>
+    <div id="invcard"></div>
     <div id="pushcard"></div>
     <div id="coachbtn"></div>
     ${welcomeSrc() ? '<button class="btn block" style="margin-top:12px" id="rewatch">▶ Rivedi il video di benvenuto</button>' : ''}
@@ -1476,6 +1487,7 @@ function profileView() {
   if (lv) lv.onclick = async () => { if (!confirm('Uscire dalla community? Non comparirai più tra i membri e non potrai scrivere in chat.')) return; ME = await api('/api/me/community', 'PUT', { joined: false }); profileView(); };
   document.getElementById('logout').onclick = async () => { await api('/api/auth/logout', 'POST'); ME = null; progCache.clear(); location.hash = '#/login'; };
   pushCard(document.getElementById('pushcard'));
+  invCard(document.getElementById('invcard'));
   document.getElementById('delacc').onclick = async () => {
     const c = prompt('Vuoi cancellare il tuo account? Perdi allenamenti fatti, progressi e foto, e non si può tornare indietro.\n\nSe hai un abbonamento attivo, per disdirlo scrivi all\'assistenza.\n\nPer confermare scrivi ELIMINA');
     if (c === null) return;

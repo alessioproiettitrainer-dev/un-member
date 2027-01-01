@@ -128,6 +128,9 @@ const planUrl = (url, u) => (u && isStripeLink(url) ? `${url}${url.includes('?')
 // chi si abbona con Stripe mentre ha ancora giorni (Kalos, prova, offerte) non li perde: si aggiungono in fondo a ogni periodo pagato
 const leftDays = (u) => (u.accessUntil && u.accessUntil > today() ? Math.round((Date.parse(u.accessUntil) - Date.parse(today())) / 864e5) : 0);
 const plusExtra = (u, until) => (until && u.stripe?.extra ? new Date(Date.parse(until) + u.stripe.extra * 864e5).toISOString().slice(0, 10) : until);
+// prima fattura: quanto ha pagato e per quanti giorni (serve a "Invita e vinci" per capire il piano)
+const paidOf = (o) => ({ amount: (Number(o.amount_paid) || 0) / 100, days: Math.round(Math.max(0, ...(o.lines?.data || []).map((l) => (Number(l.period?.end) || 0) - (Number(l.period?.start) || 0))) / 86400) });
+let REF = null; // referral.js
 const dayOf = (unix) => new Date(Number(unix) * 1000 + 864e5).toISOString().slice(0, 10); // fine del periodo + 1 giorno di margine
 const stripeMail = (subject, body) => mailer.send({ to: process.env.GMAIL_USER, subject, body }).catch(() => {});
 // Coaching e lezioni online: link Stripe a parte (non danno accesso all'app). Le 3 rate del coaching annuale sono un
@@ -140,6 +143,15 @@ async function stripeStop(sub) { // ferma il rinnovo a fine periodo (dopo l'ulti
   const key = process.env.STRIPE_API_KEY; if (!key) return false;
   try { const r = await fetch(`https://api.stripe.com/v1/subscriptions/${encodeURIComponent(sub)}`, { method: 'POST', headers: { authorization: `Bearer ${key}`, 'content-type': 'application/x-www-form-urlencoded' }, body: 'cancel_at_period_end=true' }); return r.ok; } catch { return false; }
 }
+// ultima rata pagata: ferma l'abbonamento. Segna "stopped" solo se Stripe conferma; se no riprova ogni ora (email solo al primo errore)
+async function stopRate(sub, it) {
+  if (it.stopped || it.stopping) return;
+  it.stopping = true; const ok = await stripeStop(sub); delete it.stopping;
+  if (ok) { it.stopped = today(); stripeMail(`✅ Rate finite: ${it.name || it.email}`, `${it.name} (${it.email}) ha pagato l'ultima rata di ${it.what}: i pagamenti sono fermati, non gli verrà preso altro.`); }
+  else if (!it.stopFail) { it.stopFail = today(); stripeMail(`⚠️ Ferma tu le rate: ${it.name || it.email}`, `${it.name} (${it.email}) ha pagato l'ultima rata di ${it.what}, ma non sono riuscito a fermare l'abbonamento. Riprovo ogni ora; per sicurezza vai su Stripe → Clienti → ${it.email} → abbonamento → Annulla (a fine periodo).`); }
+  save();
+}
+setInterval(() => { for (const [sub, it] of Object.entries(db.stripeInst || {})) if (it.inv.length >= it.max && !it.stopped) { delete it.stopping; stopRate(sub, it); } }, Number(process.env.RATE_RETRY_MS) || 36e5).unref();
 function stripeCoach(ev, o, em) {
   const who = () => `${o.customer_details?.name || ''} ${em || ''}${o.customer_details?.phone ? ' · tel. ' + o.customer_details.phone : ''}`.trim();
   if (ev.type === 'checkout.session.completed' && COACH_LINKS[o.payment_link]) {
@@ -155,10 +167,7 @@ function stripeCoach(ev, o, em) {
   const it = o.subscription && db.stripeInst?.[o.subscription];
   if (ev.type === 'invoice.paid' && o.subscription && it) {
     if (!it.inv.includes(o.id)) it.inv.push(o.id);
-    if (it.inv.length >= it.max && !it.stopped) {
-      it.stopped = today(); save();
-      stripeStop(o.subscription).then((ok) => stripeMail(ok ? `✅ Rate finite: ${it.name || it.email}` : `⚠️ Ferma tu le rate: ${it.name || it.email}`, ok ? `${it.name} (${it.email}) ha pagato l'ultima rata di ${it.what}: i pagamenti sono fermati, non gli verrà preso altro.` : `${it.name} (${it.email}) ha pagato l'ultima rata di ${it.what}, ma non sono riuscito a fermare l'abbonamento. Vai su Stripe → Clienti → ${it.email} → abbonamento → Annulla (a fine periodo).`));
-    } else save();
+    save(); if (it.inv.length >= it.max && !it.stopped) stopRate(o.subscription, it);
     return true;
   }
   if (it && ev.type === 'invoice.payment_failed') { stripeMail(`⚠️ Rata non pagata: ${it.name || it.email}`, `La rata di ${it.what} di ${it.name} (${it.email}) non è passata. Stripe riprova da solo nei prossimi giorni.`); return true; }
@@ -166,7 +175,10 @@ function stripeCoach(ev, o, em) {
   return false;
 }
 function stripeSub(ev) {
-  const o = ev.data?.object || {}, em = String(o.customer_details?.email || o.customer_email || '').toLowerCase();
+  const o = ev.data?.object || {};
+  // dalle API Stripe 2025-03-31 (basil) in poi l'abbonamento della fattura sta in parent.subscription_details
+  if (String(ev.type).startsWith('invoice.') && !o.subscription) { const s = o.parent?.subscription_details?.subscription; if (s) o.subscription = typeof s === 'string' ? s : s.id; }
+  const em = String(o.customer_details?.email || o.customer_email || '').toLowerCase();
   if (stripeCoach(ev, o, em)) return true;
   const byCustomer = () => o.customer && db.users.find((u) => u.stripe?.customer === o.customer);
   if (ev.type === 'checkout.session.completed' && o.mode === 'subscription') {
@@ -177,24 +189,26 @@ function stripeSub(ev) {
       save(); return true;
     }
     u.stripe = { ...(u.stripe || {}), customer: o.customer, sub: o.subscription, link: o.payment_link || '', status: 'active', since: u.stripe?.since || today(), extra: u.stripe?.extra ?? leftDays(u) };
-    const w = db.stripeWait?.[o.customer]; if (w) { grantUntil(u, plusExtra(u, w.until), 'Stripe'); delete db.stripeWait[o.customer]; }
+    const w = db.stripeWait?.[o.customer]; if (w) { grantUntil(u, plusExtra(u, w.until), 'Stripe'); REF?.paid(u, w.paid); delete db.stripeWait[o.customer]; }
     stripeMail(`💳 Nuovo abbonamento: ${u.name}`, `${u.name} (${u.email}) si è abbonato all'app con Stripe.`);
     save(); return true;
   }
   if (ev.type === 'invoice.paid' && o.subscription) {
     const end = Math.max(0, ...(o.lines?.data || []).map((l) => Number(l.period?.end) || 0)); if (!end) return true;
     const u = byCustomer();
-    if (!u) { (db.stripeWait ||= {})[o.customer] = { until: dayOf(end), at: today(), inv: o.id }; save(); return true; } // il checkout arriva dopo
-    grantUntil(u, plusExtra(u, dayOf(end)), 'Stripe'); u.stripe.status = 'active'; u.stripe.lastPaid = today(); save(); return true;
+    if (!u) { (db.stripeWait ||= {})[o.customer] = { until: dayOf(end), at: today(), inv: o.id, paid: paidOf(o) }; save(); return true; } // il checkout arriva dopo
+    grantUntil(u, plusExtra(u, dayOf(end)), 'Stripe'); u.stripe.status = 'active'; u.stripe.lastPaid = today(); REF?.paid(u, paidOf(o)); save(); return true;
   }
   if (ev.type === 'invoice.payment_failed' && o.subscription) {
     const u = byCustomer(); if (u) { u.stripe.status = 'past_due'; save(); }
     stripeMail('⚠️ Rinnovo Stripe non riuscito', `Il rinnovo di ${u ? `${u.name} (${u.email})` : em || o.customer} non è andato a buon fine. Stripe riprova da solo nei prossimi giorni; l'accesso resta fino alla scadenza già pagata.`);
     return true;
   }
+  if (ev.type === 'charge.refunded') { const u = byCustomer(); if (!u) return false; REF?.undo(u); return true; } // rimborso: i punti in attesa di chi l'ha invitato non valgono più
   if (ev.type === 'customer.subscription.updated' || ev.type === 'customer.subscription.deleted') {
     const u = byCustomer(); if (!u) return true;
-    u.stripe.status = ev.type.endsWith('deleted') ? 'canceled' : o.cancel_at_period_end ? 'canceling' : o.status === 'active' ? 'active' : o.status || u.stripe.status;
+    u.stripe.status = ev.type.endsWith('deleted') ? 'canceled' : o.cancel_at_period_end ? 'canceling' : ['active', 'trialing'].includes(o.status) ? 'active' : o.status || u.stripe.status; // trialing = mesi gratis di "Invita e vinci"
+    if (ev.type.endsWith('deleted')) REF?.undo(u);
     if (ev.type.endsWith('deleted')) stripeMail(`Abbonamento chiuso: ${u.name}`, `L'abbonamento Stripe di ${u.name} (${u.email}) è chiuso. L'accesso resta fino al ${u.accessUntil || '-'}.`);
     save(); return true;
   }
@@ -300,7 +314,7 @@ const OWNER_HASH = '5fe1b29f0b5f4fd4f026372a81c95215471202bb691c7e7607d7ece53036
 const recipesOn = (u) => !!u && (isCoach(u) || crypto.createHash('sha256').update(String(u.email || '').toLowerCase()).digest('hex') === OWNER_HASH || (isClient(u) && !!db.settings.recipesCoaching));
 const qtTester = (u) => isCoach(u) || QT_TESTERS.has(crypto.createHash('sha256').update(String(u.email || '').toLowerCase()).digest('hex'));
 const publicUser = (u) => {
-  const { password, accessLog, rebuild, kbf, ...rest } = u; // REBUILD ha le sue API (dati grandi: sedute con la loro copia della scheda)
+  const { password, accessLog, rebuild, kbf, refBy, refAt, ...rest } = u; // REBUILD ha le sue API (dati grandi: sedute con la loro copia della scheda)
   const c = u.community || {};
   return { ...rest, stepGoalNow: Number(u.coaching?.on && u.coaching.stepGoal) || Number(u.stepGoal) || 0, stepGoalCoach: !!(u.coaching?.on && u.coaching.stepGoal), nutrition: { ...DEFAULT_NUTRITION, ...(u.nutrition || {}) }, active: canUse(u), paid: hasAccess(u), stripe: u.stripe ? { status: u.stripe.status } : null, trial: inTrial(u), trialAvailable: trialAvailable(u), trialUsed: !hasAccess(u) && !u.trialUntil && db.trialEmails.includes(trialKey(u.email)), coach: isCoach(u), qtest: qtTester(u), recipes: recipesOn(u), coaching: isClient(u) ? { on: true, coachId: coachUser()?.id || '', checkDue: checkDue(u), lastCheck: (u.checks || []).at(-1)?.date || '' } : null,
     community: { joined: !!c.joined, bio: c.bio || '', avatar: c.avatar ? `/api/avatars/${c.avatar}` : '', blocked: c.blocked || [], banned: !!c.banned } };
@@ -330,6 +344,7 @@ app.post('/api/auth/register', (req, res) => {
     const clean = Object.fromEntries(['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'referrer', 'firstSeen'].map((k) => [k, String(src[k] || '').slice(0, 200)]).filter(([, v]) => v));
     if (Object.keys(clean).length) u.source = clean;
   }
+  if (req.body?.rif) REF.attach(u, req.body.rif); // amico invitato (prima della prova: startTrial segna l'email come già vista)
   const pending = db.pendingGrants[em];
   if (pending) {
     if (pending.until) grantUntil(u, pending.until, `${pending.by} (pre-attivazione)`);
@@ -338,7 +353,7 @@ app.post('/api/auth/register', (req, res) => {
   }
   // con la prova attiva in Impostazioni, chi si iscrive (da qualunque link) parte subito con la settimana gratis
   const sw = db.stripeWait?.['email:' + em]; // si è abbonato con Stripe prima di creare l'account
-  if (sw) { u.stripe = { customer: sw.customer, sub: sw.sub, status: 'active', since: sw.at, extra: leftDays(u) }; const w = db.stripeWait[sw.customer]; if (w) { grantUntil(u, plusExtra(u, w.until), 'Stripe'); delete db.stripeWait[sw.customer]; } delete db.stripeWait['email:' + em]; }
+  if (sw) { u.stripe = { customer: sw.customer, sub: sw.sub, status: 'active', since: sw.at, extra: leftDays(u) }; const w = db.stripeWait[sw.customer]; if (w) { grantUntil(u, plusExtra(u, w.until), 'Stripe'); REF?.paid(u, w.paid); delete db.stripeWait[sw.customer]; } delete db.stripeWait['email:' + em]; }
   if (trialAvailable(u)) startTrial(u);
   // cookie pubblicitari accettati sulla landing: si tengono solo gli identificativi tecnici di Meta per la Conversions API
   const ac = req.body?.adConsent;
@@ -409,7 +424,7 @@ app.post('/api/auth/logout', (req, res) => {
 const promoNow = () => { const p = db.settings.promo, t = romeToday(); return p?.on && p.price && p.from && p.to && p.from <= t && t <= p.to ? p : null; };
 const plansNow = () => { const p = promoNow(), list = db.settings.plans || []; if (!p) return list;
   return list.map((x, i) => (i === Number(p.plan || 0) ? { ...x, was: x.price, price: p.price, url: p.url || x.url, note: `Offerta fino al ${new Date(p.to + 'T12:00Z').toLocaleDateString('it-IT', { day: 'numeric', month: 'long' })}${p.label ? ' · ' + p.label : ''}`, promo: true, best: true } : { ...x, best: false })); };
-app.get('/api/settings', (req, res) => { const { trialBonus, coachingPay, lessonPay, promo, ...pub } = db.settings; res.set('Access-Control-Allow-Origin', '*'); const pr = promoNow(); res.json({ ...pub, plans: plansNow(), promo: pr ? { price: pr.price, to: pr.to, plan: Number(pr.plan || 0), label: pr.label || '' } : null }); }); // pubblico: lo legge anche la landing (sito a parte)
+app.get('/api/settings', (req, res) => { const { trialBonus, coachingPay, lessonPay, promo, ...pub } = db.settings; res.set('Access-Control-Allow-Origin', '*'); const pr = promoNow(); res.json({ ...pub, referral: !!REF?.isOn(), plans: plansNow(), promo: pr ? { price: pr.price, to: pr.to, plan: Number(pr.plan || 0), label: pr.label || '' } : null }); }); // pubblico: lo legge anche la landing (sito a parte)
 // programmi visibili sulla landing: solo titolo, attrezzatura, livello e numeri (niente contenuto degli allenamenti)
 app.get('/api/public/programs', (req, res) => {
   res.set({ 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'public, max-age=600' }); const t = today();
@@ -736,7 +751,7 @@ function startTrial(u) {
 me.delete('/account', (req, res) => {
   const u = req.user;
   if (String(req.body?.confirm || '').trim().toUpperCase() !== 'ELIMINA') return res.status(400).json({ error: 'Scrivi ELIMINA per confermare' });
-  db.users = db.users.filter((x) => x.id !== u.id);
+  db.users = db.users.filter((x) => x.id !== u.id); REF.forget(u.id);
   for (const [k, s] of Object.entries(db.sessions)) if (s.userId === u.id) delete db.sessions[k];
   fs.rm(path.join(PRIVATE, u.id), { recursive: true, force: true }, () => {});
   (db.deletedAccounts ||= []).push({ email: u.email, date: today() }); // solo per sapere chi se n'è andato
@@ -1639,6 +1654,7 @@ admin.delete('/staff/:id', (req, res) => {
 admin.delete('/users/:id', (req, res) => {
   if (req.role !== 'owner') return res.status(403).json({ error: 'Solo il proprietario può eliminare un membro' });
   db.users = db.users.filter((u) => u.id !== req.params.id);
+  REF.forget(req.params.id);
   for (const [k, s] of Object.entries(db.sessions)) if (s.userId === req.params.id) delete db.sessions[k];
   fs.rm(path.join(PRIVATE, req.params.id), { recursive: true, force: true }, () => {});
   save();
@@ -2499,6 +2515,10 @@ const KBF = require('./foundations')(me, admin, { getDb: () => db, save: () => s
 require('./academy')(app, admin, { getDb: () => db, save: () => save(), newId, currentUser, isCoach, isOwner: (u) => crypto.createHash('sha256').update(String(u.email || '').toLowerCase()).digest('hex') === OWNER_HASH, today, hashPassword, startSession });
 // PROGRAMMI SINGOLI (shop.js): programmi comprati una volta (REBUILD Fase 1/2), area personale su /programmi
 SHOP = require('./shop')(app, admin, { getDb: () => db, save: () => save(), newId, currentUser, isCoach, isOwner: (u) => crypto.createHash('sha256').update(String(u.email || '').toLowerCase()).digest('hex') === OWNER_HASH, today, hashPassword, startSession, rebuild: REBUILD, mail: (m) => mailer.send(m), stripeSub, appUrl: process.env.APP_URL || process.env.PUBLIC_URL || 'https://app.un-member.com' });
+// INVITA E VINCI (referral.js): link personale, punti per ogni amico che paga, mesi gratis su richiesta
+REF = require('./referral')(app, me, admin, { getDb: () => db, save: () => save(), newId, today, isClient, hasAccess, inTrial, grant, grantUntil, dayOf, mail: (m) => mailer.send(m), coachMail: stripeMail, pushTo, trialKey, contactedToday, markContact,
+  isStaff: (u) => !!u && (isCoach(u) || crypto.createHash('sha256').update(String(u.email || '').toLowerCase()).digest('hex') === OWNER_HASH),
+  knownEmail: (em) => db.trialEmails.includes(trialKey(em)) || !!db.kalos?.clients?.[em] || (db.deletedAccounts || []).some((x) => x.email === em) });
 app.use('/api/admin', admin);
 // il pannello vero sta su www.un-member.com/admin (sito della landing); in locale resta qui
 app.get(['/admin', '/admin.html'], (req, res) => (/un-member\.(com|onrender\.com)$/i.test(req.hostname) ? res.redirect(302, 'https://www.un-member.com/admin') : res.sendFile(path.join(__dirname, 'public', 'admin.html'))));

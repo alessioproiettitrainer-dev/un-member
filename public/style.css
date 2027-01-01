@@ -111,6 +111,7 @@ a { color: inherit; }
 .brand { font-weight: 900; letter-spacing: 1px; text-transform: uppercase; }
 .topbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
 .card { background: var(--card); border-radius: var(--radius); padding: 16px; margin-bottom: 12px; }
+:where(a).card { display: block; text-decoration: none; } /* i riquadri-link, senza questo, si spezzano riga per riga; :where = le classi specifiche vincono ancora */
 .row.between { justify-content: space-between; }
 .lab { font-size: 11px; font-weight: 800; letter-spacing: .8px; color: var(--accent); text-transform: uppercase; }
 .pill.ok { background: rgba(60, 207, 122, .15); color: var(--ok); }
@@ -939,6 +940,7 @@ body.qt-open { overflow: hidden; }
 .rb-up.off { opacity: .4; cursor: default; }
 .rb-hi { outline: 2px solid var(--accent); }
 .rb-tc { border: 1px solid rgba(255,122,0,.35); }
+.rb-tc .go { color: var(--accent); font-weight: 800; margin-top: 10px; }
 /* vocali nella chat del coaching */
 .micbtn { font-size: 19px; }
 .recbar { align-items: center; }

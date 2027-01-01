@@ -547,8 +547,9 @@ export async function kbfTrainCard() {
   try { await load(); } catch { return ''; }
   if (!ST.open) return '';
   const cy = ST.cycle;
-  return `<a class="card rb-tc" href="#/kbf"><span class="pill ok">${ST.preview ? 'Bozza · solo staff' : 'Nuovo programma'}</span><div class="h2" style="margin:10px 0 4px">${esc(ST.title)}</div>
-    <div class="muted small">${cy ? `${cy.status === 'paused' ? 'In pausa · ' : ''}Ciclo ${cy.n} · ${cy.doneKeys.length}/36 sedute${cy.next ? ` · prossima: settimana ${cy.next.week}, Workout ${cy.next.wk}` : ''}` : esc(ST.subtitle)}</div><div class="go">${cy ? 'Apri ›' : 'Scopri e inizia ›'}</div></a>`;
+  return `<a class="prog rb-tc" href="#/kbf"><div class="cover" style="background-image:url('/img/cover-foundations.jpg')"></div>
+    <div class="body"><div class="row"><span class="pill ok">${ST.preview ? 'Bozza · solo staff' : 'Nuovo programma'}</span><span class="pill">12 settimane</span><span class="pill">1 kettlebell</span></div><div class="title">${esc(ST.title)}</div>
+    <div class="muted small">${cy ? `${cy.status === 'paused' ? 'In pausa · ' : ''}Ciclo ${cy.n} · ${cy.doneKeys.length}/36 sedute${cy.next ? ` · prossima: settimana ${cy.next.week}, Workout ${cy.next.wk}` : ''}` : esc(ST.subtitle)}</div><div class="go">${cy ? 'Apri ›' : 'Scopri e inizia ›'}</div></div></a>`;
 }
 export async function kbfHomeCard(el) {
   try { await load(); } catch { return; }

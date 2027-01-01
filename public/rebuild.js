@@ -837,8 +837,9 @@ export async function rbTrainCard() {
   try { await load(); } catch { return ''; }
   if (!ST.open) return '';
   const cy = ST.cycle;
-  return `<a class="card rb-tc" href="#/rebuild"><span class="pill ok">${ST.preview ? 'Anteprima' : 'Nuovo percorso'}</span><div class="h2" style="margin:10px 0 4px">REBUILD</div>
-    <div class="muted small">${cy ? `${cy.status === 'paused' ? 'In pausa · ' : ''}Ciclo ${cy.n} · ${cy.doneKeys.length} sedute fatte${cy.next ? ` · prossima: ${esc(cy.next.title)}` : ''}` : `Fasi da 12 settimane, 3 sedute a settimana. Si avanza solo quando ti alleni.`}</div><div class="go">${cy ? 'Apri ›' : 'Scopri e inizia ›'}</div></a>`;
+  return `<a class="prog rb-tc" href="#/rebuild"><div class="cover" style="background-image:url('/img/cover-rebuild.jpg')"></div>
+    <div class="body"><div class="row"><span class="pill ok">${ST.preview ? 'Anteprima' : 'Nuovo percorso'}</span><span class="pill">2 fasi · 24 settimane</span><span class="pill">1 o 2 kettlebell</span></div><div class="title">REBUILD</div>
+    <div class="muted small">${cy ? `${cy.status === 'paused' ? 'In pausa · ' : ''}Ciclo ${cy.n} · ${cy.doneKeys.length} sedute fatte${cy.next ? ` · prossima: ${esc(cy.next.title)}` : ''}` : `Fasi da 12 settimane, 3 sedute a settimana. Si avanza solo quando ti alleni.`}</div><div class="go">${cy ? 'Apri ›' : 'Scopri e inizia ›'}</div></div></a>`;
 }
 export async function rbHomeCard(el) {
   try { await load(); } catch { return; }

@@ -28,7 +28,7 @@ const EX = {
     v: { floor: { name: 'Clean da terra + push press' }, swing: { name: 'Clean dallo swing + push press' } } },
   gblunge: { name: 'Goblet back lunge alternato', unit: 'alt', kb: true, how: 'Kettlebell al petto, affondi indietro alternati: 8 totali, 4 per gamba.' },
   brow: { name: 'Ballistic row', unit: 'alt', kb: true, how: '12 remate totali: alterna destra e sinistra a ogni ripetizione (6 per lato). Il contatore segna 12 per giro.' },
-  rrlunge: { name: 'Affondo indietro in rack', unit: 'side', kb: true, how: 'Kettlebell in rack dal lato della gamba che va indietro: finisci un lato, poi cambia.' },
+  rrlunge: { name: 'Affondo indietro in rack', unit: 'side', kb: true, how: 'Kettlebell in rack a destra: affondi indietro alternando le gambe. Poi kettlebell a sinistra, stesse ripetizioni. Più difficile del goblet.' },
   thr: { name: 'Thruster a una mano', unit: 'side', kb: true, how: 'Dal rack: squat e spinta sopra la testa in un solo movimento. Tre su un lato, poi cambia.',
     v: { thr: { name: 'Thruster a una mano' } } },
   // tecnica (fase 2): poche ripetizioni, recupero ampio, nessun obiettivo di giri

@@ -17,7 +17,7 @@ const EX = {
   dlhp: { name: 'Stacco + high pull a due mani', unit: 'total', kb: true, fixed: true, how: 'Una kettlebell, due mani: stacco e tirata alta, ogni ripetizione riparte da terra. Non è lo swing high pull e non si fa con 2 kettlebell.' },
   fpress: { name: 'Floor press', unit: 'side', kb: true, how: 'Sdraiato a terra, gomito appoggiato: spingi la kettlebell fino al braccio teso. Tutte su un lato, poi sull\'altro.' },
   rlunge: { name: 'Affondo indietro', unit: 'leg', kb: true, how: 'La kettlebell sta nella mano della gamba che va indietro. 4 per gamba.',
-    v: { kb: { name: 'Affondo indietro con kettlebell' }, sup: { name: 'Affondo indietro con appoggio', kb: false }, bw: { name: 'Affondo indietro a corpo libero', kb: false } } },
+    v: { kb: { name: 'Affondo indietro con kettlebell' }, bw: { name: 'Affondo indietro a corpo libero', kb: false } } },
   swing2: { name: 'Swing a due mani', unit: 'total', kb: true, how: 'Spinta delle anche, braccia rilassate, kettlebell all\'altezza del petto.' },
   rsq: { name: 'Rack squat', unit: 'side', kb: true, how: 'Kettlebell in rack: tutte le ripetizioni su un lato, poi sull\'altro (8 per lato = 16 per giro).',
     v: { rack: { name: 'Rack squat' } } },
@@ -25,7 +25,7 @@ const EX = {
   swing1: { name: 'Swing a una mano', unit: 'side', kb: true, how: '5 per lato: finisci un lato, appoggia, poi l\'altro.',
     v: { one: { name: 'Swing a una mano' }, two: { name: 'Swing a due mani (regressione)', unit: 'total', reps: 10, how: 'Regressione: 10 swing a due mani.' } } },
   cpp: { name: 'Clean + push press', unit: 'combo', kb: true, how: 'Push press: piccola spinta delle gambe, braccio teso sopra la testa, poi giù al rack in circa 2 secondi. Clean e push press si contano separati.',
-    v: { floor: { name: 'Clean da terra + push press' }, swing: { name: 'Clean dallo swing + push press' }, rack: { name: 'Rack assistito + push press', how: 'Regressione: porta la kettlebell al rack aiutandoti con l\'altra mano, poi push press.' } } },
+    v: { floor: { name: 'Clean da terra + push press' }, swing: { name: 'Clean dallo swing + push press' } } },
   gblunge: { name: 'Goblet back lunge alternato', unit: 'alt', kb: true, how: 'Kettlebell al petto, affondi indietro alternati: 8 totali, 4 per gamba.' },
   brow: { name: 'Ballistic row', unit: 'alt', kb: true, how: '12 remate totali: alterna destra e sinistra a ogni ripetizione (6 per lato). Il contatore segna 12 per giro.' },
   rrlunge: { name: 'Affondo indietro in rack', unit: 'side', kb: true, how: 'Kettlebell in rack dal lato della gamba che va indietro: finisci un lato, poi cambia.' },
@@ -56,8 +56,8 @@ const EX = {
   press: { name: 'Strict military press a una mano', test: true },
 };
 // tutte le demo che il programma può chiedere (chiave = esercizio o esercizio.variante)
-const DEMO_KEYS = ['press', 'gsq', 'row', 'dl', 'push.standard', 'push.incline', 'push.knee', 'dlhp', 'fpress', 'rlunge.kb', 'rlunge.sup', 'rlunge.bw', 'swing2', 'rsq.rack', 'srow',
-  'swing1.one', 'swing1.two', 'cpp.floor', 'cpp.swing', 'cpp.rack', 'ppress', 'gblunge', 'brow', 'rrlunge', 'thr.thr', 'thr.split', 'hpull1', 'hsnatch', 'snatch',
+const DEMO_KEYS = ['press', 'gsq', 'row', 'dl', 'push.standard', 'push.incline', 'push.knee', 'dlhp', 'fpress', 'rlunge.kb', 'rlunge.bw', 'swing2', 'rsq.rack', 'srow',
+  'swing1.one', 'swing1.two', 'cpp.floor', 'cpp.swing', 'ppress', 'gblunge', 'brow', 'rrlunge', 'thr.thr', 'thr.split', 'hpull1', 'hsnatch', 'snatch',
   'hollow.full', 'hollow.tuck', 'toetouch', 'legraise.full', 'legraise.bent', 'mclimb', 'plank', 'spl.full', 'spl.knee', 'spr.full', 'spr.knee', 'stap.full', 'stap.straight', 'superman', 'rplank',
   'scl.walk', 'scl.march', 'scr.walk', 'scr.march', 'pull.free', 'pull.band'];
 const DEMO_LABEL = { press: 'Test · strict military press a una mano', ppress: 'Push press a una mano (parte del clean + push press)', hpull1: 'High pull a una mano', hsnatch: 'Half snatch', snatch: 'Snatch completo (facoltativo)', 'pull.free': 'Test trazioni · libere', 'pull.band': 'Test trazioni · con elastico' };
@@ -75,7 +75,7 @@ const PLAN = {
   b78: { title: 'Settimane 7–8', weeks: [7, 8], A: { tech: ['tswing2'], circ: [{ ex: 'rsq', reps: 8 }, { ex: 'srow', reps: 6 }, { ex: 'swing2', reps: 10 }, { ex: 'push', reps: 'half' }] },
     B: { tech: ['tclean'], circ: [{ ex: 'cpp', parts: { clean: 1, pp: 3 }, v: 'floor', vs: ['floor'] }, { ex: 'gblunge', reps: 8 }, { ex: 'brow', reps: 12 }] } },
   b910: { title: 'Settimane 9–10', weeks: [9, 10], A: { tech: ['tswing1'], circ: [{ ex: 'rsq', reps: 8 }, { ex: 'srow', reps: 6 }, { ex: 'swing1', reps: 5 }, { ex: 'push', reps: 'half' }] },
-    B: { tech: ['tclean2'], circ: [{ ex: 'cpp', parts: { clean: 3, pp: 3 }, seqs: 3, v: 'swing', vs: ['swing', 'floor', 'rack'] }, { ex: 'rsq', reps: 8 }, { ex: 'rrlunge', reps: 6 }, { ex: 'brow', reps: 12 }] } },
+    B: { tech: ['tclean2'], circ: [{ ex: 'cpp', parts: { clean: 3, pp: 3 }, seqs: 3, v: 'swing', vs: ['swing', 'floor'] }, { ex: 'rsq', reps: 8 }, { ex: 'rrlunge', reps: 6 }, { ex: 'brow', reps: 12 }] } },
   b1112: { title: 'Settimane 11–12', weeks: [11, 12], A: { tech: ['thp', 'thsn'], circ: [{ ex: 'rsq', reps: 8 }, { ex: 'srow', reps: 6 }, { ex: 'swing1', reps: 5 }, { ex: 'push', reps: 'half' }] },
     B: { tech: ['tthr'], circ: [{ ex: 'thr', reps: 3 }, { ex: 'rrlunge', reps: 6 }, { ex: 'brow', reps: 12 }, { ex: 'swing2', reps: 8 }] } },
 };

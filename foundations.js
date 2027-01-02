@@ -30,14 +30,14 @@ const EX = {
   brow: { name: 'Ballistic row', unit: 'alt', kb: true, how: '12 remate totali: alterna destra e sinistra a ogni ripetizione (6 per lato). Il contatore segna 12 per giro.' },
   rrlunge: { name: 'Affondo indietro in rack', unit: 'side', kb: true, how: 'Kettlebell in rack dal lato della gamba che va indietro: finisci un lato, poi cambia.' },
   thr: { name: 'Thruster a una mano', unit: 'side', kb: true, how: 'Dal rack: squat e spinta sopra la testa in un solo movimento. Tre su un lato, poi cambia.',
-    v: { thr: { name: 'Thruster a una mano' }, split: { name: 'Rack squat + push press separati (regressione)', how: 'Regressione: per ogni ripetizione uno squat in rack e poi un push press, separati.' } } },
+    v: { thr: { name: 'Thruster a una mano' } } },
   // tecnica (fase 2): poche ripetizioni, recupero ampio, nessun obiettivo di giri
   tswing2: { name: 'Swing a due mani · tecnica', unit: 'total', kb: true, tech: true, demo: 'swing2', how: 'Partenza, hike, chiusura in piedi, atterraggio. Partenze da ferma, serie da 3–5.' },
   tclean: { name: 'Clean da terra a una mano · tecnica', unit: 'side', kb: true, tech: true, demo: 'cpp.floor', how: 'Partenza da ferma, poche ripetizioni per lato.' },
   tswing1: { name: 'Swing a una mano · tecnica', unit: 'side', kb: true, tech: true, demo: 'swing1.one', how: 'Serie da 3 per lato: appoggia la kettlebell prima di cambiare mano.' },
   tclean2: { name: 'Clean a una mano · tecnica', unit: 'side', kb: true, tech: true, demo: 'cpp.swing', how: 'Quando il clean da terra è controllato introduci il clean dallo swing: 2–3 per lato.' },
   thp: { name: 'High pull a una mano · tecnica', unit: 'side', kb: true, tech: true, demo: 'hpull1', how: 'High pull 2–3 per lato.' },
-  thsn: { name: 'Half snatch · tecnica', unit: 'side', kb: true, tech: true, demo: 'hsnatch', how: 'Solo quando l\'high pull è controllato: 1–2 per lato. Su sopra la testa, giù controllato al rack, poi tra le gambe. Lo snatch completo è facoltativo, mai obbligatorio.' },
+  thsn: { name: 'Half snatch · tecnica', unit: 'side', kb: true, tech: true, demo: 'hsnatch', how: 'Come l\'high pull, ma chiudi sopra la testa: poi torni al rack e riparti. 2–3 per lato. Lo snatch completo è facoltativo, mai obbligatorio.' },
   tthr: { name: 'Thruster a una mano · tecnica', unit: 'side', kb: true, tech: true, demo: 'thr.thr', how: 'Poche ripetizioni per lato, recupero ampio.' },
   // core: 5 stazioni a tempo
   hollow: { name: 'Hollow hold', core: true, v: { full: { name: 'Hollow hold' }, tuck: { name: 'Tuck hollow (ginocchia piegate)' } } },
@@ -57,7 +57,7 @@ const EX = {
 };
 // tutte le demo che il programma può chiedere (chiave = esercizio o esercizio.variante)
 const DEMO_KEYS = ['press', 'gsq', 'row', 'dl', 'push.standard', 'push.incline', 'push.knee', 'dlhp', 'fpress', 'rlunge.kb', 'rlunge.bw', 'swing2', 'rsq.rack', 'srow',
-  'swing1.one', 'swing1.two', 'cpp.floor', 'cpp.swing', 'ppress', 'gblunge', 'brow', 'rrlunge', 'thr.thr', 'thr.split', 'hpull1', 'hsnatch', 'snatch',
+  'swing1.one', 'swing1.two', 'cpp.floor', 'cpp.swing', 'ppress', 'gblunge', 'brow', 'rrlunge', 'thr.thr', 'hpull1', 'hsnatch', 'snatch',
   'hollow.full', 'hollow.tuck', 'toetouch', 'legraise.full', 'legraise.bent', 'mclimb', 'plank', 'spl.full', 'spl.knee', 'spr.full', 'spr.knee', 'stap.full', 'stap.straight', 'superman', 'rplank',
   'scl.walk', 'scl.march', 'scr.walk', 'scr.march', 'pull.free', 'pull.band'];
 const DEMO_LABEL = { press: 'Test · strict military press a una mano', ppress: 'Push press a una mano (parte del clean + push press)', hpull1: 'High pull a una mano', hsnatch: 'Half snatch', snatch: 'Snatch completo (facoltativo)', 'pull.free': 'Test trazioni · libere', 'pull.band': 'Test trazioni · con elastico' };
@@ -76,8 +76,8 @@ const PLAN = {
     B: { tech: ['tclean'], circ: [{ ex: 'cpp', parts: { clean: 1, pp: 3 }, v: 'floor', vs: ['floor'] }, { ex: 'gblunge', reps: 8 }, { ex: 'brow', reps: 12 }] } },
   b910: { title: 'Settimane 9–10', weeks: [9, 10], A: { tech: ['tswing1'], circ: [{ ex: 'rsq', reps: 8 }, { ex: 'srow', reps: 6 }, { ex: 'swing1', reps: 5 }, { ex: 'push', reps: 'half' }] },
     B: { tech: ['tclean2'], circ: [{ ex: 'cpp', parts: { clean: 3, pp: 3 }, seqs: 3, v: 'swing', vs: ['swing', 'floor'] }, { ex: 'rsq', reps: 8 }, { ex: 'rrlunge', reps: 6 }, { ex: 'brow', reps: 12 }] } },
-  b1112: { title: 'Settimane 11–12', weeks: [11, 12], A: { tech: ['thp', 'thsn'], circ: [{ ex: 'rsq', reps: 8 }, { ex: 'srow', reps: 6 }, { ex: 'swing1', reps: 5 }, { ex: 'push', reps: 'half' }] },
-    B: { tech: ['tthr'], circ: [{ ex: 'thr', reps: 3 }, { ex: 'rrlunge', reps: 6 }, { ex: 'brow', reps: 12 }, { ex: 'swing2', reps: 8 }] } },
+  b1112: { title: 'Settimane 11–12', weeks: [11, 12], A: { tech: ['thp'], circ: [{ ex: 'rsq', reps: 8 }, { ex: 'srow', reps: 6 }, { ex: 'swing1', reps: 5 }, { ex: 'push', reps: 'half' }] },
+    B: { tech: ['thsn'], circ: [{ ex: 'thr', reps: 3 }, { ex: 'rrlunge', reps: 6 }, { ex: 'brow', reps: 12 }, { ex: 'swing2', reps: 8 }] } },
 };
 const CORE = { A: ['hollow', 'toetouch', 'legraise', 'mclimb', 'plank'], B1: ['spl', 'spr', 'stap', 'superman', 'rplank'], B2: ['spl', 'spr', 'stap', 'scl', 'scr'] };
 const TIMING = [[30, 30], [45, 15], [50, 10]]; // per coppia di settimane della fase: 1–2/7–8, 3–4/9–10, 5–6/11–12
@@ -95,6 +95,8 @@ module.exports = function (me, admin, D) {
   const K = () => { const db = getDb(); if (!db.kbf) db.kbf = DEFAULT_DB(); return db.kbf; };
   const exLib = () => new Map(getDb().exercises.map((e) => [e.id, e]));
   const open = (u) => isStaff(u) || (K().published && canUse(u) && !isClient(u));
+  const TUT_BASE = { tclean: 'cpp', tclean2: 'cpp', tswing2: 'swing2', tswing1: 'swing1', thp: 'hpull1', thsn: 'hsnatch', tthr: 'thr', rrlunge: 'rlunge', gblunge: 'gblunge' };
+  const tutOf = (...keys) => { const T = K().tuts || {}; for (const k of keys) if (k && T[k]) return { url: T[k], title: 'Tutorial' }; return null; };
   const vid = (k) => (K().videos[k]?.url ? { key: k, ...K().videos[k] } : null);
   function demoOf(key, lib) {
     const d = K().demos[key]; if (!d?.id) return null;
@@ -125,8 +127,8 @@ module.exports = function (me, admin, D) {
     const add = phase === 1 && !E.fixed && typeof reps === 'number' ? Number(cy?.adj?.[wk]?.[sp.ex] || 0) : 0;
     const V2 = vk ? E.v[vk] : {};
     const demoKey = E.demo || (vk ? `${sp.ex}.${vk}` : sp.ex);
-    return { ex: sp.ex, variant: vk, variants: keys ? keys.map((k) => ({ k, name: E.v[k].name, unit: E.v[k].unit || E.unit, reps: E.v[k].reps ?? null, kb: !!E.kb && E.v[k].kb !== false, demoKey: E.demo || `${sp.ex}.${k}`, demo: demoOf(E.demo || `${sp.ex}.${k}`, lib) })) : null, baseReps: typeof reps === 'number' && V.reps == null ? reps + add : (sp.reps === 'half' ? (typeof reps === 'number' ? reps + add : null) : (typeof sp.reps === 'number' ? sp.reps + add : null)), name: V2.name || E.name, how: V2.how || E.how || '', unit, reps: typeof reps === 'number' ? reps + add : reps, add,
-      parts: unit === 'combo' ? sp.parts : null, seqs: sp.seqs || 0, pushBase: base, kb: !!E.kb && V2.kb !== false, fixed: !!E.fixed, demoKey, demo: demoOf(demoKey, lib),
+    return { ex: sp.ex, variant: vk, variants: keys ? keys.map((k) => ({ k, name: E.v[k].name, unit: E.v[k].unit || E.unit, reps: E.v[k].reps ?? null, kb: !!E.kb && E.v[k].kb !== false, demoKey: E.demo || `${sp.ex}.${k}`, demo: demoOf(E.demo || `${sp.ex}.${k}`, lib), tut: tutOf(E.demo || `${sp.ex}.${k}`, sp.ex, TUT_BASE[sp.ex]) })) : null, baseReps: typeof reps === 'number' && V.reps == null ? reps + add : (sp.reps === 'half' ? (typeof reps === 'number' ? reps + add : null) : (typeof sp.reps === 'number' ? sp.reps + add : null)), name: V2.name || E.name, how: V2.how || E.how || '', unit, reps: typeof reps === 'number' ? reps + add : reps, add,
+      parts: unit === 'combo' ? sp.parts : null, seqs: sp.seqs || 0, pushBase: base, kb: !!E.kb && V2.kb !== false, fixed: !!E.fixed, demoKey, demo: demoOf(demoKey, lib), tut: tutOf(demoKey, sp.ex, TUT_BASE[sp.ex], E.demo?.split('.')[0]),
       extraDemo: sp.ex === 'cpp' ? { key: 'ppress', demo: demoOf('ppress', lib) } : sp.ex === 'thsn' ? { key: 'snatch', demo: demoOf('snatch', lib), label: 'Snatch completo (facoltativo)' } : null };
   }
   const listSec = (id, title, items) => ({ id, kind: 'list', title, items: (items || []).map((x) => ({ name: x.name, how: x.how || '', demo: x.demo ? (() => { const e = exLib().get(x.demo); return e?.video ? { name: e.name, video: e.videoBox || e.video } : /^(https?:|\/uploads\/)/.test(x.demo) ? { video: x.demo } : null; })() : null })), todo: !(items || []).length, video: vid(id) });
@@ -317,7 +319,7 @@ module.exports = function (me, admin, D) {
   admin.get('/kbf', (req, res) => {
     const k = K(), lib = exLib(), db = getDb();
     const users = db.users.filter((u) => u.kbf?.cycles?.length).map((u) => { const c = active(u) || u.kbf.cycles.at(-1); return { name: u.name, cycle: c.n, status: c.status, kg: c.kg, next: c.pos || '', done: u.kbf.runs.filter((r) => r.cycleId === c.id && ['done', 'reduced'].includes(r.status)).length }; });
-    res.json({ title: k.title, subtitle: k.subtitle, published: k.published, videos: k.videos, demos: k.demos, warm: k.warm, cool: k.cool, extras: k.extras, version: VERSION, total: SEQ.length,
+    res.json({ title: k.title, subtitle: k.subtitle, published: k.published, videos: k.videos, demos: k.demos, tuts: k.tuts || {}, warm: k.warm, cool: k.cool, extras: k.extras, version: VERSION, total: SEQ.length,
       demoKeys: DEMO_KEYS.map((d) => ({ key: d, label: exLabel(d), name: k.demos[d]?.id ? (lib.get(k.demos[d].id)?.name || k.demos[d].id) : '', hasVideo: !!demoOf(d, lib) })),
       slots: VIDEO_SLOTS.map(([key, label]) => ({ key, label })), missing: missing(), users,
       plan: Object.entries(PLAN).map(([g, P]) => ({ id: g, title: P.title, A: { tech: (P.A.tech || []).map((x) => EX[x].name), circ: P.A.circ.map((x) => ({ name: EX[x.ex].name, reps: x.reps, parts: x.parts, unit: EX[x.ex].unit })) },
@@ -329,6 +331,7 @@ module.exports = function (me, admin, D) {
     if (typeof b.subtitle === 'string') k.subtitle = b.subtitle.trim().slice(0, 160);
     if (b.videos && typeof b.videos === 'object') { const V = {}; for (const [key, v] of Object.entries(b.videos)) if (VIDEO_SLOTS.some(([s]) => s === key) && v && String(v.url || '').trim()) V[key] = { url: String(v.url).trim().slice(0, 500), title: String(v.title || '').slice(0, 120), poster: String(v.poster || '').slice(0, 500) }; k.videos = V; }
     if (b.demos && typeof b.demos === 'object') { const Dm = {}; for (const d of DEMO_KEYS) { const x = b.demos[d]; if (x?.id) Dm[d] = { id: String(x.id).slice(0, 500), ok: !!x.ok }; } k.demos = Dm; }
+    if (b.tuts && typeof b.tuts === 'object') { const T = {}; for (const [key, url] of Object.entries(b.tuts)) if ((DEMO_KEYS.includes(key) || EX[key]) && /^(https?:|\/uploads\/)/.test(String(url || ''))) T[key] = String(url).slice(0, 500); k.tuts = T; }
     const cleanList = (L) => (Array.isArray(L) ? L : []).map((x) => ({ name: String(x?.name || '').trim().slice(0, 80), how: String(x?.how || '').slice(0, 300), demo: String(x?.demo || '').slice(0, 500) })).filter((x) => x.name).slice(0, 15);
     if (b.warm) k.warm = cleanList(b.warm);
     if (b.cool) k.cool = cleanList(b.cool);

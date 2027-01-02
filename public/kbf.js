@@ -27,6 +27,8 @@ function playVideo(v, onClose) {
   m.querySelector('.icon').onclick = () => { m.querySelector('video')?.pause(); m.remove(); onClose?.(); };
   document.body.append(m);
 }
+// tutorial con la voce di Alessio (🎓): non tocca il timer
+const bindTuts = (root, A) => root.querySelectorAll('[data-tut]').forEach((b) => (b.onclick = () => { const it = A.find((i) => i.demoKey === b.dataset.tut && i.tut); if (it) playVideo({ ...it.tut, title: `Tutorial · ${it.name || ''}` }); }));
 const vidBtn = (v, label, attr) => (v?.url ? `<button class="sbtn rb-vb" ${attr}>▶ ${esc(label)}</button>` : '');
 let AC = null;
 function beep(f = 880, ms = 160) { try { AC ||= new (window.AudioContext || window.webkitAudioContext)(); const o = AC.createOscillator(), g = AC.createGain(); o.frequency.value = f; g.gain.value = 0.25; o.connect(g); g.connect(AC.destination); o.start(); o.stop(AC.currentTime + ms / 1000); } catch {} }
@@ -210,9 +212,9 @@ function itemHtml(it, choose) {
   const r = it.reps === undefined && it.unit === undefined ? '' : repsTxt(it);
   return `<div class="rb-it"><div class="rb-itn"><b>${esc(it.name)}</b>${r ? ` <span class="rb-reps">${esc(r)}</span>` : ''}${it.add ? ` <span class="pill">+${it.add} tue</span>` : ''}</div>${sel}
     ${it.how ? `<div class="muted small">${esc(it.how)}</div>` : ''}${it.pushBase ? `<div class="muted small">Dal test del ${dIt(it.pushBase.date)}: ${it.pushBase.max} ${esc(PUSHV[it.pushBase.variant].toLowerCase())}.</div>` : ''}
-    <div class="row" style="gap:6px;flex-wrap:wrap">${it.demo ? `<button class="sbtn" data-demo="${esc(it.demoKey)}">▶ Demo</button>` : '<span class="muted small">Demo in arrivo: segui le istruzioni scritte.</span>'}${it.extraDemo?.demo ? `<button class="sbtn" data-demo="${esc(it.extraDemo.key)}">▶ ${esc(it.extraDemo.label || 'Demo push press')}</button>` : ''}</div></div>`;
+    <div class="row" style="gap:6px;flex-wrap:wrap">${it.demo ? `<button class="sbtn" data-demo="${esc(it.demoKey)}">▶ Demo</button>` : '<span class="muted small">Demo in arrivo: segui le istruzioni scritte.</span>'}${it.extraDemo?.demo ? `<button class="sbtn" data-demo="${esc(it.extraDemo.key)}">▶ ${esc(it.extraDemo.label || 'Demo push press')}</button>` : ''}${it.tut ? `<button class="sbtn" data-tut="${esc(it.demoKey)}">🎓 Tutorial</button>` : ''}</div></div>`;
 }
-const allItems = (s) => s.sections.flatMap((x) => (x.items || []).flatMap((i) => [i, ...(i.variants || []).map((v) => ({ demoKey: v.demoKey, demo: v.demo })), ...(i.extraDemo ? [{ demoKey: i.extraDemo.key, demo: i.extraDemo.demo }] : [])]));
+const allItems = (s) => s.sections.flatMap((x) => (x.items || []).flatMap((i) => [i, ...(i.variants || []).map((v) => ({ demoKey: v.demoKey, demo: v.demo, tut: v.tut, name: v.name })), ...(i.extraDemo ? [{ demoKey: i.extraDemo.key, demo: i.extraDemo.demo }] : [])]));
 function secSum(s) {
   if (s.kind === 'list') return s.todo ? 'da completare' : `${s.items.length} esercizi · non conta nei 30 minuti`;
   if (s.kind === 'tech') return '5\' · prima parte del blocco principale';
@@ -231,6 +233,7 @@ async function previewView(key) {
     ${isNext ? `<button class="btn primary block" id="kbgo">${ip ? 'Riprendi l\'allenamento' : 'Inizia allenamento'}</button><div class="muted small" style="text-align:center;margin-top:6px">I timer partono solo quando li avvii tu, parte per parte.</div>` : '<div class="card muted small">Anteprima: la prossima seduta da fare è un\'altra.</div>'}`);
   const A = allItems(s);
   document.querySelectorAll('[data-demo]').forEach((b) => (b.onclick = () => playVideo(A.find((i) => i.demoKey === b.dataset.demo && i.demo)?.demo)));
+  bindTuts(document, A);
   document.querySelectorAll('[data-sv]').forEach((b) => (b.onclick = () => playVideo(s.sections.find((x) => x.id === b.dataset.sv)?.video)));
   document.querySelectorAll('[data-sv2]').forEach((b) => (b.onclick = () => playVideo(s[b.dataset.sv2])));
   document.querySelectorAll('.rb-var').forEach((el) => (el.onchange = async () => { ST = await H.api('/api/me/kbf/cycle', 'PUT', { prefs: { [el.dataset.ex]: el.value } }); H.toast('Variante salvata: la puoi cambiare quando vuoi'); previewView(key); }));
@@ -283,11 +286,12 @@ function drawSec() {
   const s = S(), box = document.getElementById('kbsec'); if (!box) return;
   if (s.id === 'sum') return sumView(box);
   const t = (RUN.state.sec[s.id] ||= {});
-  const demos = (s.items || []).flatMap((i) => { const v = i.variants?.find((x) => x.k === (t.v?.[i.ex] || i.variant)); const d = v?.demo || i.demo; return [d ? `<button class="sbtn" data-rdemo="${esc(v?.demo ? v.demoKey : i.demoKey)}">▶ ${esc(v?.name || i.name)}</button>` : '', i.extraDemo?.demo ? `<button class="sbtn" data-rdemo="${esc(i.extraDemo.key)}">▶ ${esc(i.extraDemo.label || 'Push press')}</button>` : '']; }).join('');
+  const demos = (s.items || []).flatMap((i) => { const v = i.variants?.find((x) => x.k === (t.v?.[i.ex] || i.variant)); const d = v?.demo || i.demo; const tu = v?.tut || i.tut; return [d ? `<button class="sbtn" data-rdemo="${esc(v?.demo ? v.demoKey : i.demoKey)}">▶ ${esc(v?.name || i.name)}</button>` : '', tu ? `<button class="sbtn" data-tut="${esc(v?.tut ? v.demoKey : i.demoKey)}">🎓</button>` : '', i.extraDemo?.demo ? `<button class="sbtn" data-rdemo="${esc(i.extraDemo.key)}">▶ ${esc(i.extraDemo.label || 'Push press')}</button>` : '']; }).join('');
   box.innerHTML = `<div class="h2" style="margin-top:6px">${esc(s.title)}</div>${s.note || typeof s.rest === 'string' ? `<div class="muted small">${esc(s.note || s.rest)}</div>` : ''}
     <div class="row" style="gap:6px;flex-wrap:wrap;margin:8px 0">${vidBtn(s.video, 'Spiegazione', 'data-rsv')}${s.kind !== 'list' ? demos : ''}</div>` + ({ list: secList, tech: secTech, circuit: secCirc, core: secCore }[s.kind])(s, t);
   const A = allItems(RUN.presc);
   box.querySelectorAll('[data-rdemo],[data-demo]').forEach((b) => (b.onclick = () => playVideo(A.find((i) => i.demoKey === (b.dataset.rdemo || b.dataset.demo) && i.demo)?.demo))); // la demo non tocca il timer
+  bindTuts(box, A);
   const sv = box.querySelector('[data-rsv]');
   if (sv) sv.onclick = () => { if (T.running(t)) { if (!confirm('Metto in pausa il timer mentre guardi la spiegazione?')) return playVideo(s.video); pauseSec(s.id, 'video'); drawSec(); } playVideo(s.video); };
   bindSec(s, t, box);
